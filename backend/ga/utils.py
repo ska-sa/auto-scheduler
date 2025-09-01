@@ -20,8 +20,8 @@ TO_RAD = math.pi/180.0
 
 # PLANE TIME CONSTANTS
 PLANE_WEEK_DAY: int = 2  # Wednesday = 2 according to date.weekday()
-PLANE_ARRIVAL_TIME_BLOCK: tuple[time, time] = (time(8, 0, 0), time(9, 0, 0))
-PLANE_DEPARTURE_TIME_BLOCK: tuple[time, time] = (time(15, 0, 0), time(17, 0, 0))
+PLANE_ARRIVAL_TIME_BLOCK: tuple[time, time] = (time(6, 0, 0), time(7, 0, 0)) # These values are in UTC
+PLANE_DEPARTURE_TIME_BLOCK: tuple[time, time] = (time(13, 0, 0), time(15, 0, 0)) # These values are in UTC
 
 def degrees_string_to_float(degrees: str) -> float:
     """

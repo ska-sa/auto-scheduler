@@ -6,20 +6,20 @@ from ga.proposal import Proposal
     "proposed_start_datetime, expected_result",
     [
         # Wednesday
-        (datetime(2025, 8, 27, 6, 30, 0), True),    # No clash with both arrival and departure
-        (datetime(2025, 8, 27, 7, 55, 0), False),   # Clash with arrival time block
-        (datetime(2025, 8, 27, 8, 0, 0), False),   # Clash with arrival time block
-        (datetime(2025, 8, 27, 9, 0, 0), False),    # Clash with arrival time block
-        (datetime(2025, 8, 27, 10, 0, 0), True),   # No clash with both arrival and departure
-        (datetime(2025, 8, 27, 10, 1, 0), True),    # No clash with both arrival and departure
-        (datetime(2025, 8, 27, 13, 0, 0), True),    # No clash with both arrival and departure
-        (datetime(2025, 8, 27, 17, 0, 0), False),  # Clash with depature time block
-        (datetime(2025, 8, 27, 22, 11, 0), True),    # No clash with both arrival and departure
+        (datetime(2025, 8, 27, 4, 30, 0), True),    # No clash with both arrival and departure
+        (datetime(2025, 8, 27, 5, 55, 0), False),   # Clash with arrival time block
+        (datetime(2025, 8, 27, 6, 0, 0), False),   # Clash with arrival time block
+        (datetime(2025, 8, 27, 7, 0, 0), False),    # Clash with arrival time block
+        (datetime(2025, 8, 27, 8, 0, 0), True),   # No clash with both arrival and departure
+        (datetime(2025, 8, 27, 8, 1, 0), True),    # No clash with both arrival and departure
+        (datetime(2025, 8, 27, 11, 0, 0), True),    # No clash with both arrival and departure
+        (datetime(2025, 8, 27, 15, 0, 0), False),  # Clash with depature time block
+        (datetime(2025, 8, 27, 20, 11, 0), True),    # No clash with both arrival and departure
 
         # Friday
-        (datetime(2025, 8, 29, 7, 55, 0), True),    # No clash with both arrival and departure
-        (datetime(2025, 8, 29, 14, 11, 0), True),  # No clash with both arrival and departure
-        (datetime(2025, 8, 29, 22, 0, 0), True),    # No clash with both arrival and departure
+        (datetime(2025, 8, 29, 5, 55, 0), True),    # No clash with both arrival and departure
+        (datetime(2025, 8, 29, 12, 11, 0), True),  # No clash with both arrival and departure
+        (datetime(2025, 8, 29, 20, 0, 0), True),    # No clash with both arrival and departure
 
     ]
 )
