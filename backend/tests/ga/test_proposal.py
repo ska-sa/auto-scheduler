@@ -100,7 +100,7 @@ def test_maintanance_time_block_constraint_met(proposed_start_datetime: datetime
     )
 
     # Check the maintenance time block constraint
-    result: bool = proposal.maintanance_time_block_constraint_met(proposed_start_datetime)
+    result: bool = proposal.maintenance_time_block_constraint_met(proposed_start_datetime)
 
     # Assert the result matches the expected outcome
     assert isinstance(result, bool), "Result should be a boolean."

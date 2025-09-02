@@ -178,7 +178,7 @@ class Proposal():
 
         return True  # No clashes found
     
-    def maintanance_time_block_constraint_met(self, proposed_start_datetime: datetime) -> bool:
+    def maintenance_time_block_constraint_met(self, proposed_start_datetime: datetime) -> bool:
         """
         Checks if the proposed start datetime does not cause a clash between the observation and the maintenance time block.
 
@@ -219,15 +219,16 @@ class Proposal():
         is_time_constraint_met = self.lst_start_end_time_constraint_met(proposed_start_datetime)
         is_night_obs_constraint_met = self.night_obs_constraint_met(proposed_start_datetime)
         is_avoid_sunrise_sunset_constraint_met = self.avoid_sunrise_sunset_constraint_met(proposed_start_datetime)
-        is_plane_arrival_and_depature_contraint_met = self.plane_arrival_and_departure_constraint_met(proposed_start_datetime)
-        is_maintanance_time_block_contraint_met = self.maintan
+        is_plane_arrival_and_departure_constraint_met = self.plane_arrival_and_departure_constraint_met(proposed_start_datetime)
+        is_maintenance_time_block_constraint_met = self.maintenance_time_block_constraint_met(proposed_start_datetime)
 
         # Return True only if all constraints are satisfied
-        return all([is_time_constraint_met,
+        return all([
+            is_time_constraint_met,
             is_night_obs_constraint_met,
             is_avoid_sunrise_sunset_constraint_met,
-            is_plane_arrival_and_depature_contraint_met,
-            is_m
+            is_plane_arrival_and_departure_constraint_met,
+            is_maintenance_time_block_constraint_met
         ])
     
     def to_dict(self) -> dict:
