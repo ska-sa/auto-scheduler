@@ -155,7 +155,7 @@ class Proposal():
 
         return True
     
-    def plane_arrival_and_departure_constraint_met(self, proposed_start_datetime: datetime) -> bool:
+    def avoid_flight_constraint_met(self, proposed_start_datetime: datetime) -> bool:
         """
         Checks if the proposed start datetime does not clash with existing plane arrival and departure blocks.
 
@@ -177,6 +177,33 @@ class Proposal():
                 return False  # There is a clash
 
         return True  # No clashes found
+    
+    def maintenance_time_block_constraint_met(self, proposed_start_datetime: datetime) -> bool:
+        """
+        Checks if the proposed start datetime does not cause a clash between the observation and the maintenance time block.
+
+        Args:
+            proposed_start_datetime (datetime): The proposed start datetime for the proposal.
+
+        Returns:
+            bool: True if there's no clash between the observation and maintenance time block, 
+                False otherwise.
+        """
+        # Get both arrival and departure time blocks based on the proposed start date
+        plane_blocks: list[tuple[datetime, datetime]] = get_plane_arrival_and_departure_blocks(
+            proposed_start_datetime.date()
+        )
+        if len(plane_blocks) != 0: # Check if we have flight blocks
+            # Compute maintenance block start and end time
+            start_datetime: datetime = plane_blocks[0][0]  # Arrival start time
+            end_datetime: datetime = plane_blocks[-1][1]   # Departure end time
+
+            # Check if the proposed start datetime or its duration overlaps with the maintenance block
+            for dt in [proposed_start_datetime, proposed_start_datetime + timedelta(seconds=self.simulated_duration)]:
+                if start_datetime <= dt <= end_datetime:
+                    return False  # Clash detected
+
+        return True  # No clash
             
     def all_constraints_met(self, proposed_start_datetime: datetime) -> bool:
         """
@@ -192,13 +219,17 @@ class Proposal():
         is_time_constraint_met = self.lst_start_end_time_constraint_met(proposed_start_datetime)
         is_night_obs_constraint_met = self.night_obs_constraint_met(proposed_start_datetime)
         is_avoid_sunrise_sunset_constraint_met = self.avoid_sunrise_sunset_constraint_met(proposed_start_datetime)
-        is_plane_arrival_and_depature_contraint_met = self.plane_arrival_and_departure_constraint_met(proposed_start_datetime)
+        is_avoid_flight_constraint_met = self.avoid_flight_constraint_met(proposed_start_datetime)
+        is_maintenance_time_block_constraint_met = self.maintenance_time_block_constraint_met(proposed_start_datetime)
 
         # Return True only if all constraints are satisfied
-        return (is_time_constraint_met and
-                is_night_obs_constraint_met and
-                is_avoid_sunrise_sunset_constraint_met and
-                is_plane_arrival_and_depature_contraint_met)
+        return all([
+            is_time_constraint_met,
+            is_night_obs_constraint_met,
+            is_avoid_sunrise_sunset_constraint_met,
+            is_avoid_flight_constraint_met,
+            is_maintenance_time_block_constraint_met
+        ])
     
     def to_dict(self) -> dict:
         """
