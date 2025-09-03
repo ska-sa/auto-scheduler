@@ -45,7 +45,7 @@ def test_plane_arrival_and_departure_constraint_met(proposed_start_datetime: dat
         general_comments="",
     )
 
-    result = proposal.plane_arrival_and_departure_constraint_met(proposed_start_datetime)
+    result = proposal.avoid_flight_constraint_met(proposed_start_datetime)
     assert result == expected_result, f"Expected {expected_result} but got {result} for proposed start time {proposed_start_datetime}"
 
 @pytest.mark.parametrize(

@@ -155,7 +155,7 @@ class Proposal():
 
         return True
     
-    def plane_arrival_and_departure_constraint_met(self, proposed_start_datetime: datetime) -> bool:
+    def avoid_flight_constraint_met(self, proposed_start_datetime: datetime) -> bool:
         """
         Checks if the proposed start datetime does not clash with existing plane arrival and departure blocks.
 
@@ -219,7 +219,7 @@ class Proposal():
         is_time_constraint_met = self.lst_start_end_time_constraint_met(proposed_start_datetime)
         is_night_obs_constraint_met = self.night_obs_constraint_met(proposed_start_datetime)
         is_avoid_sunrise_sunset_constraint_met = self.avoid_sunrise_sunset_constraint_met(proposed_start_datetime)
-        is_plane_arrival_and_departure_constraint_met = self.plane_arrival_and_departure_constraint_met(proposed_start_datetime)
+        is_avoid_flight_constraint_met = self.avoid_flight_constraint_met(proposed_start_datetime)
         is_maintenance_time_block_constraint_met = self.maintenance_time_block_constraint_met(proposed_start_datetime)
 
         # Return True only if all constraints are satisfied
@@ -227,7 +227,7 @@ class Proposal():
             is_time_constraint_met,
             is_night_obs_constraint_met,
             is_avoid_sunrise_sunset_constraint_met,
-            is_plane_arrival_and_departure_constraint_met,
+            is_avoid_flight_constraint_met,
             is_maintenance_time_block_constraint_met
         ])
     
