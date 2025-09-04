@@ -1,6 +1,6 @@
 import pytest
 from datetime import date, time, datetime, timezone, timedelta
-from ga.utils import lst_to_utc, get_sunrise_sunset, get_plane_arrival_and_departure_blocks
+from ga.utils import lst_to_utc, get_sunrise_sunset, get_plane_arrival_and_departure_blocks, get_night_window
 
 SARAO_CPT_LAT: float = -33.94470
 SARAO_CPT_LON: float = 18.47810
@@ -211,3 +211,38 @@ def test_get_plane_arrival_and_departure_blocks(test_date: date, expected_blocks
 
     plane_blocks: list[tuple[datetime, datetime]] = get_plane_arrival_and_departure_blocks(test_date)
     assert plane_blocks == expected_blocks, f"Expected {expected_blocks}, but got {plane_blocks}"
+
+@pytest.mark.parametrize(
+    "test_date, expected_night_window",
+    [
+        (date(2025, 4, 29), (datetime(2025, 4, 29, 18, 12, 15), datetime(2025, 4, 30, 7, 14, 56))),
+        (date(2025, 9, 3), (datetime(2025, 9, 3, 18, 34, 56), datetime(2025, 9, 4, 6, 55, 0)))
+    ]
+)
+def test_get_night_window(test_date: date, expected_night_window: tuple[datetime, datetime]):
+    """
+    Test the get_night_window function for various dates.
+
+    Args:
+        test_date (date): The date for which to calculate the night window.
+        expected_night_window (tuple[datetime, datetime]): The expected start and end of the night window.
+    """
+    # Get the night window for the specified test date at the given coordinates
+    night_window = get_night_window(test_date, latitude=-33.94460, longitude=18.47870)
+
+    # Define the acceptable tolerance in seconds (2.5 minutes)
+    tolerance_seconds = 2.5 * 60
+
+    # Assert that the calculated night window matches the expected values within the defined tolerance
+    for calculated_night_time, expected_night_time in zip(night_window, expected_night_window):
+        # Convert expected night time to UTC
+        expected_night_time_utc = expected_night_time - timedelta(hours=2)
+
+        # Calculate the absolute difference in seconds
+        delta_time = abs((calculated_night_time - expected_night_time_utc).total_seconds())
+        
+        # Assert that the difference is within the acceptable tolerance
+        assert delta_time < tolerance_seconds, (
+            f"Expected {expected_night_time_utc} but got {calculated_night_time}. "
+            f"Difference: {delta_time:.2f} seconds."
+        )

@@ -167,24 +167,6 @@ def lst_to_utc(date_obj: date, lst_time: time, longitude: float = SKA_LONGITUDE)
 
     return utc_datetime.replace(microsecond=0)
 
-def get_night_window(date: date) -> tuple[datetime, datetime]:
-    """
-    Returns the night datetime window for the given date in Cape Town.
-
-    Args:
-        date (date): The date for which to calculate the night window.
-
-    Returns:
-        tuple[datetime, datetime]: The start and end datetime of the night window.
-    """
-    # Start of the night at 18:00 (6 PM)
-    start_datetime = datetime(date.year, date.month, date.day, 18, 0, 0)
-
-    # End of the night at 06:00 (6 AM) the next day
-    end_datetime = start_datetime + timedelta(hours=12)  # 18:00 to 06:00 next day
-
-    return (start_datetime, end_datetime)
-
 def get_sunrise_sunset(date: date, latitude: float = SKA_LATITUDE, longitude: float = SKA_LONGITUDE) -> tuple[datetime, datetime]:
     """
     Calculate sunrise and sunset times for a given date, latitude, and longitude.
@@ -300,6 +282,25 @@ def force_range(value: float, max_value: float):
     elif value >= max_value:
         return value - max_value
     return value
+
+def get_night_window(date: date, latitude: float = SKA_LATITUDE, longitude: float = SKA_LONGITUDE) -> tuple[datetime, datetime]:
+    """
+    Calculate the night window for a given date and geographic location. The night window is defined as starting 5 minutes after sunset on the specified date and ending 5 minutes before sunrise on the following day.
+
+    Args:
+        date (date): The date for which to calculate the night window. 
+        latitude (float): The latitude of the location for which the night window is calculated. Default is set to SKA_LATITUDE.
+        longitude (float): The longitude of the location for which the night window is calculated. Default is set to SKA_LONGITUDE.
+
+    Returns:
+        tuple[datetime, datetime]: A tuple containing night start and end datetime.
+    """
+    # Getting sunset and sunrise of the current and next day
+    _, current_day_sunset = get_sunrise_sunset(date, latitude, longitude)
+    next_day_sunsrise, _ = get_sunrise_sunset(date + timedelta(days=1), latitude, longitude)
+    
+    # Assuming night starts 5 min after sunset of the current day and ends 5 minutes before sunrise the next day
+    return (current_day_sunset + timedelta(minutes=5), next_day_sunsrise - timedelta(minutes=5))
 
 def get_plane_arrival_and_departure_blocks(
     date: date,
