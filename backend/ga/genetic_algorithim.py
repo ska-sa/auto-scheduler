@@ -97,9 +97,9 @@ class Genetic_Algorithm:
         least_fittest_two = sorted_scores[-2:]  # Last two (least fittest)
 
         # Print the results
-        print(f"Generation {generation + 1}:\t", end="")
-        print(", ".join(f"{score:3.2f}" for score in fittest_two), end=", ..., ")
-        print(", ".join(f"{score:3.2f}" for score in least_fittest_two))
+        #print(f"Generation {generation + 1}:\t", end="")
+        #print(", ".join(f"{score:3.2f}" for score in fittest_two), end=", ..., ")
+        #print(", ".join(f"{score:3.2f}" for score in least_fittest_two))
         return
 
     def get_best_fit_individual(self) -> Individual:
