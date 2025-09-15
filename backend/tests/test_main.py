@@ -1,4 +1,6 @@
+import json
 import pytest
+from fastapi.encoders import jsonable_encoder
 from fastapi.testclient import TestClient
 from main import app, timetables, router_url_prefix
 from model import CreateTimetableModel, TimetableModel, ProposalModel
@@ -65,29 +67,33 @@ PROPOSAL_MODELS: list[ProposalModel] = [
 def clear_timetables():
     """Clear timetables before each test."""
     timetables.clear()
- 
 
-@pytest.mark.parametrize("create_timetable", [
-    CreateTimetableModel(
-        start_date="2023-10-01",
-        end_date="2023-10-31",
-        proposals=PROPOSAL_MODELS[:2]
-    ),
-    CreateTimetableModel(
-        start_date="2024-11-01",
-        end_date="2024-11-30",
-        proposals=PROPOSAL_MODELS
-    ),
-    CreateTimetableModel(
-        start_date="2023-12-01",
-        end_date="2023-12-15",
-        proposals=[]
-    )
+@pytest.fixture(autouse=True)
+def clear_timetables():
+    """Clear timetables before each test."""
+    timetables.clear()
+
+@pytest.mark.parametrize("create_timetable_json", [
+    json.dumps({
+        "start_date": "2023-10-01",
+        "end_date": "2023-10-31",
+        "proposals": jsonable_encoder(PROPOSAL_MODELS[:2])
+    }),
+    json.dumps({
+        "start_date": "2024-11-01",
+        "end_date": "2024-11-30",
+        "proposals": jsonable_encoder(PROPOSAL_MODELS)
+    }),
+    json.dumps({
+        "start_date": "2023-12-01",
+        "end_date": "2023-12-15",
+        "proposals": jsonable_encoder([])
+    })
 ])
-def test_create_timetable(create_timetable: CreateTimetableModel):
+def test_create_timetable(create_timetable_json: str):
     """Tests the creation of a new timetable."""
     with TestClient(app) as client:
-        response = client.post(router_url_prefix, json=create_timetable.model_dump())
+        response = client.post(router_url_prefix, content=create_timetable_json, headers={"Content-Type": "application/json"})
         assert response.status_code == 200
         
         data = response.json()
@@ -100,9 +106,9 @@ def test_create_timetable(create_timetable: CreateTimetableModel):
         assert all(key in data.keys() for key in required_keys)
         
         # Validate the values returned
-        assert data["start_date"] == create_timetable.start_date
-        assert data["end_date"] == create_timetable.end_date
-        assert len(data["proposals"]) == len(create_timetable.proposals)
+        assert data["start_date"] == json.loads(create_timetable_json)["start_date"]
+        assert data["end_date"] == json.loads(create_timetable_json)["end_date"]
+        assert len(data["proposals"]) == len(json.loads(create_timetable_json)["proposals"])
 
 
 def test_get_timetables():
