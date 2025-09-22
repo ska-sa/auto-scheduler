@@ -42,7 +42,7 @@ class Genetic_Algorithm:
             self.individuals.append(Individual())
         return
 
-    def evolve(self, crossover_rate: float = 0.2, mutation_rate: float = 0.1) -> None:
+    def evolve(self, crossover_rate: float = 0.3, mutation_rate: float = 0.3) -> None:
         """
         Evolves the population of Individuals through the genetic algorithm process.
 
@@ -60,6 +60,9 @@ class Genetic_Algorithm:
         starting_index: int = self.num_of_individuals - 1 - int(self.num_of_individuals * crossover_rate)
         
         for index in range(starting_index, self.num_of_individuals, 1):
+            # Early break if best fit individual has perfect fitness
+            if self.individuals[0].compute_fitness() == 1.0:
+                break
             parent_individual_1: Individual = random.choice(elite_individuals)
             parent_individual_2: Individual = random.choice(elite_individuals)
             num_offsprings: int = random.randint(4, 8)
@@ -97,9 +100,9 @@ class Genetic_Algorithm:
         least_fittest_two = sorted_scores[-2:]  # Last two (least fittest)
 
         # Print the results
-        #print(f"Generation {generation + 1}:\t", end="")
-        #print(", ".join(f"{score:3.2f}" for score in fittest_two), end=", ..., ")
-        #print(", ".join(f"{score:3.2f}" for score in least_fittest_two))
+        print(f"Generation {generation + 1}:\t", end="")
+        print(", ".join(f"{score:3.2f}" for score in fittest_two), end=", ..., ")
+        print(", ".join(f"{score:3.2f}" for score in least_fittest_two))
         return
 
     def get_best_fit_individual(self) -> Individual:
