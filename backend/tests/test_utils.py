@@ -1,0 +1,167 @@
+import pytest
+from utils import generate_timetable, regenerate_timetable
+from model import ProposalModel, CreateTimetableModel, TimetableModel
+from datetime import date
+
+# Sample proposal models for testing
+PROPOSAL_MODELS: list[ProposalModel] = [
+    ProposalModel(
+        id="20230110085746",
+        description="Enhance Instrument Calibration",
+        proposal_id="RSA-202110141-DC-50",
+        owner_email="abcd@pytest.com",
+        instrument_product="c1234M4k",
+        instrument_integration_time="11",
+        instrument_band="s",
+        instrument_pool_resources="3KzWvP",
+        lst_start="16:00",
+        lst_start_end="19:44",
+        simulated_duration="10800",
+        night_obs="Yes",
+        avoid_sunrise_sunset="No",
+        minimum_antennas="72",
+        general_comments="Improve instrument calibration for improved accuracy.",
+        scheduled_start_datetime=""
+    ),
+    ProposalModel(
+        id="20230110085749",
+        description="Enhance Data Visualization",
+        proposal_id="SCI-20214615-DC-12",
+        owner_email="real@py.ac.za",
+        instrument_product="c84Mk",
+        instrument_integration_time="15",
+        instrument_band="l",
+        instrument_pool_resources="pRg3Kz",
+        lst_start="22:00",
+        lst_start_end="23:44",
+        simulated_duration="2468",
+        night_obs="Yes",
+        avoid_sunrise_sunset="No",
+        minimum_antennas="100",
+        general_comments="Improve data visualization for better insights.",
+        scheduled_start_datetime=""
+    ),
+    ProposalModel(
+        id="20230110085747",
+        description="Integrate with External Data Server",
+        proposal_id="RSA-201007534-BS-31",
+        owner_email="hansi@flick.com",
+        instrument_product="c856M4k",
+        instrument_integration_time="10",
+        instrument_band="l",
+        instrument_pool_resources="wKo3Q6",
+        lst_start="18:00",
+        lst_start_end="21:44",
+        simulated_duration="8200",
+        night_obs="Yes",
+        avoid_sunrise_sunset="Yes",
+        minimum_antennas="80",
+        general_comments="Integrate with external data server for improved data processing.",
+        scheduled_start_datetime=""
+    ),
+]
+
+@pytest.mark.parametrize("create_timetable, expected_timetable", [
+    (
+        CreateTimetableModel(
+            start_date="2023-10-01",
+            end_date="2023-10-03",
+            proposals=PROPOSAL_MODELS[:2]
+        ),
+        TimetableModel(
+            id=1,
+            name="Test Timetable 1",
+            start_date="2023-10-01",
+            end_date="2023-10-03",
+            proposals=PROPOSAL_MODELS[:2]
+        )
+    ),
+    (
+        CreateTimetableModel(
+            start_date="2023-09-05",
+            end_date="2023-09-05",
+            proposals=[]
+        ),
+        TimetableModel(
+            id=1,
+            name="Test Timetable 1",
+            start_date="2023-09-05",
+            end_date="2023-09-05",
+            proposals=[]
+        )
+    ),
+])
+def test_generate_timetable(create_timetable: CreateTimetableModel, expected_timetable: TimetableModel):
+    """Tests the generate_timetable function to ensure it produces the expected timetable structure.
+
+    Args:
+        create_timetable (CreateTimetableModel): The model containing the start and end dates along with proposals.
+    """
+    timetable_id = 1
+    timetable_name = "Test Timetable 1"
+    
+    # Generate the timetable using the function under test
+    generated_timetable = generate_timetable(timetable_id, timetable_name, date.fromisoformat(create_timetable.start_date), date.fromisoformat(create_timetable.end_date), create_timetable.proposals)
+    
+    # Assertions to verify the generated timetable matches expectations
+    assert generated_timetable.id == timetable_id
+    assert generated_timetable.name == timetable_name
+    assert generated_timetable.start_date == create_timetable.start_date
+    assert generated_timetable.end_date == create_timetable.end_date
+    assert isinstance(generated_timetable.proposals, list)
+    assert len(generated_timetable.proposals) == len(expected_timetable.proposals)
+    
+    # Check that all fields are the same except for scheduled_start_datetime
+    for gen_prop, exp_prop in zip(generated_timetable.proposals, expected_timetable.proposals):
+        for field in ProposalModel.model_fields.keys():
+            if field == "scheduled_start_datetime":
+                continue  # Allow differences in scheduled_start_datetime
+            elif type(field) == str:
+                assert getattr(gen_prop, field).lower() == getattr(exp_prop, field).lower()
+            else:
+                assert getattr(gen_prop, field) == getattr(exp_prop, field)
+
+@pytest.mark.parametrize("timetable", [
+    TimetableModel(
+        id=1,
+        name="Test Timetable 1",
+        start_date="2023-10-01",
+        end_date="2023-10-31",
+        proposals=PROPOSAL_MODELS[1:]
+    ),
+    TimetableModel(
+        id=2,
+        name="Test Timetable 2",
+        start_date="2024-11-01",
+        end_date="2024-11-30",
+        proposals=PROPOSAL_MODELS
+    ),
+    TimetableModel(
+        id=3,
+        name="Test Timetable 3",
+        start_date="2023-12-01",
+        end_date="2023-12-15",
+        proposals=[]
+    )
+])
+def test_regenerate_timetable(timetable: TimetableModel):
+    """Tests the regenerate_timetable function to ensure it produces the expected timetable structure.
+
+    Args:
+        timetable (TimetableModel): The initial timetable model containing the details for regeneration.
+    """
+    regenerated_timetable: TimetableModel = regenerate_timetable(timetable)
+
+    # Assertions to verify the regenerated timetable matches expectations
+    assert regenerated_timetable.id == timetable.id
+    assert regenerated_timetable.name == timetable.name
+    assert regenerated_timetable.start_date == timetable.start_date
+    assert regenerated_timetable.end_date == timetable.end_date
+    assert isinstance(regenerated_timetable.proposals, list)
+    
+    # Count empty scheduled_start_datetime in both original and regenerated timetables
+    original_empty_count = sum(1 for proposal in timetable.proposals if proposal.scheduled_start_datetime == "")
+    regenerated_empty_count = sum(1 for proposal in regenerated_timetable.proposals if proposal.scheduled_start_datetime == "")
+    
+    # Assert that the regenerated timetable has fewer empty scheduled times
+    assert regenerated_empty_count <= original_empty_count
