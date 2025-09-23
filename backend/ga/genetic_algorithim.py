@@ -27,7 +27,7 @@ class Genetic_Algorithm:
             # Early break if best fit individual's schedules list is empty, or has perfect fitness
             if (len(self.individuals) and len(self.individuals[0].schedules) == 0) or self.individuals[0].compute_fitness() == 1.0:
                 break
-            self.print_fitness(generation)
+            #self.print_fitness(generation)
             self.evolve()
             
     def generate_individuals(self) -> None:
