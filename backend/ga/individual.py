@@ -33,8 +33,6 @@ def generate_random_start_datetime(proposal: Proposal) -> datetime|None:
         datetime|None: A randomly generated start datetime that meets all constraints, or None if no valid datetime could be found.
     """
     for _ in range(5):
-        if random.random() > 0.75:
-            break
         start_date = generate_random_date()
         earliest_datetime = datetime.combine(date=start_date, time=proposal.lst_start_time)
         latest_datetime = datetime.combine(date=start_date, time=proposal.lst_start_end_time)
@@ -80,7 +78,7 @@ class Individual:
         """
         global PROPOSALS
         for proposal in PROPOSALS:
-            start_datetime = generate_random_start_datetime(proposal) if random.random() > 0.75 else None
+            start_datetime = generate_random_start_datetime(proposal) if random.random() > 0.25 else None
             schedule_proposal: Proposal = proposal
             schedule_proposal.scheduled_start_datetime = start_datetime
             self.schedules.append(schedule_proposal)
@@ -159,19 +157,32 @@ class Individual:
         num_of_mutable_schedules: int = int(len(self.schedules) * mutation_rate)
         mutation_indexes: list[int] = list()  # Use a set for unique mutation indexes
 
-        # Create a deep copy of the schedules to avoid modifying the original
-        original_schedules = copy.deepcopy(self.schedules)
+        # Before mutation copy schedules and fitness
+        schedules_before_mutation: list[Proposal] = copy.deepcopy(self.schedules)
+        schedules_to_mutate: list[Proposal] = copy.deepcopy(self.schedules)
+        fitnes_before_mutation: float = self.compute_fitness()
 
         while len(mutation_indexes) < num_of_mutable_schedules:
-            mutation_index = random.randint(0, len(original_schedules) - 1)
+            mutation_index = random.randint(0, len(self.schedules) - 1)
             
             if mutation_index not in mutation_indexes:
-                proposal: Proposal = original_schedules[mutation_index]
-                start_datetime = generate_random_start_datetime(proposal) if random.random() > 0.75 else None  # Compute new start_datetime
-                
-                # Mutate the copied schedule
-                original_schedules[mutation_index].scheduled_start_datetime = start_datetime  # Mutate the start_datetime at this mutation index
+                proposal: Proposal = schedules_to_mutate[mutation_index]
+                proposed_start_datetime: datetime|None = proposal.scheduled_start_datetime
+
+                # Setting higher mutation chance for unscheduled proposals, and lower for scheduled ones
+                threshold = 0.25 if proposal.scheduled_start_datetime is None else 0.75
+                if random.random() > threshold:
+                    proposed_start_datetime = generate_random_start_datetime(proposal) if random.random() > 0.25 else None  # Compute new start_datetime
+
+                # Mutate the schedule
+                schedules_to_mutate[mutation_index].scheduled_start_datetime = proposed_start_datetime  # Mutate the start_datetime at this mutation index
                 mutation_indexes.append(mutation_index)
 
-        # Update self.schedules with the mutated schedules
-        self.schedules = original_schedules
+        # After mutation
+        self.schedules = schedules_to_mutate
+        fitnes_after_mutation: float = self.compute_fitness()
+        
+        # Randomly decide wether to revert mutation that worsen the fitness
+        if random.random() > 0.25 and fitnes_before_mutation > fitnes_after_mutation:
+            self.schedules = schedules_before_mutation
+        return
