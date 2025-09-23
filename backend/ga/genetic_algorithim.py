@@ -5,14 +5,14 @@ class Genetic_Algorithm:
     """
     Implements a Genetic Algorithm to optimize the scheduling of a set of proposals.
     """
-    def __init__(self, initial_individuals: list[Individual] = list(),num_of_individuals: int = 5 * 10, num_of_generations: int = 15 * 1000) -> None:
+    def __init__(self, initial_individuals: list[Individual] = list(), num_of_individuals: int = 10, num_of_generations: int = 1000) -> None:
         """
         Initializes the GeneticAlgorithm with the given parameters.
 
         Args:
             initial_individuals (list[Individual]): A list of initial Individuals to start the genetic algorithm.
-            num_of_individuals (int, optional): The number of Individuals in the population. Defaults to 5 * 10.
-            num_of_generations (int, optional): The number of generations to evolve the population. Defaults to 15 * 1000.
+            num_of_individuals (int, optional): The number of Individuals in the population. Defaults to 10.
+            num_of_generations (int, optional): The number of generations to evolve the population. Defaults to 1000.
 
         Returns:
             None
@@ -24,6 +24,9 @@ class Genetic_Algorithm:
 
         for generation in range(num_of_generations):
             self.individuals.sort(key=lambda individual: individual.compute_fitness(), reverse=True)
+            # Early break if best fit individual's schedules list is empty, or has perfect fitness
+            if (len(self.individuals) and len(self.individuals[0].schedules) == 0) or self.individuals[0].compute_fitness() == 1.0:
+                break
             self.print_fitness(generation)
             self.evolve()
             
@@ -60,9 +63,6 @@ class Genetic_Algorithm:
         starting_index: int = self.num_of_individuals - 1 - int(self.num_of_individuals * crossover_rate)
         
         for index in range(starting_index, self.num_of_individuals, 1):
-            # Early break if best fit individual has perfect fitness
-            if self.individuals[0].compute_fitness() == 1.0:
-                break
             parent_individual_1: Individual = random.choice(elite_individuals)
             parent_individual_2: Individual = random.choice(elite_individuals)
             num_offsprings: int = random.randint(4, 8)
