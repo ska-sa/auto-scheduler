@@ -4,7 +4,7 @@ from datetime import date
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from model import CreateTimetableModel, TimetableModel
-from utils import generate_timetable, regenerate_timetable
+from shared.timetable_generator import generate_timetable, regenerate_timetable
 
 app = FastAPI()
 router_url_prefix = "/api/v1/timetables/"
