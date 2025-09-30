@@ -34,13 +34,11 @@ def generate_random_start_datetime(proposal: Proposal) -> datetime|None:
     """
     for _ in range(5):
         start_date = generate_random_date()
-        earliest_datetime = datetime.combine(date=start_date, time=proposal.lst_start_time)
-        latest_datetime = datetime.combine(date=start_date, time=proposal.lst_start_end_time)
-        delta_seconds = (latest_datetime - earliest_datetime).seconds
-        seconds = random.randint(0, delta_seconds)
-        proposed_start_datetime:datetime = earliest_datetime + timedelta(seconds=seconds)
-        if proposal.all_constraints_met(proposed_start_datetime):
-            return proposed_start_datetime
+        for _ in range(30):
+            # Attempting to randomly generate seconds offsets 30 times for this start date
+            proposed_start_datetime:datetime = datetime.combine(date=start_date, time=datetime.min.time()) + timedelta(seconds=random.randint(0, 24 * 60 * 60))
+            if proposal.all_constraints_met(proposed_start_datetime):
+                return proposed_start_datetime
     return None
 
 class Individual:
@@ -110,7 +108,6 @@ class Individual:
                             proposal_end_datetime = proposal.scheduled_start_datetime + timedelta(seconds=proposal.simulated_duration)
                             another_proposal_end_datetime = another_proposal.scheduled_start_datetime + timedelta(seconds=another_proposal.simulated_duration)
 
-                            # Check for clash
                             # Calculate clash time
                             max_start = max(proposal.scheduled_start_datetime, another_proposal.scheduled_start_datetime)
                             min_end = min(proposal_end_datetime, another_proposal_end_datetime)
