@@ -59,7 +59,7 @@ def generate_timetable(timetable_id: int, timetable_name: str, start_date: date,
         TimetableModel: An instance of TimetableModel containing the generated timetable data.
     """
     proposals: list[Proposal] = [proposal_model_to_proposal(p) for p in proposal_models]
-
+    random.shuffle(proposals)
     update_global_vars(start_date=start_date, end_date=end_date, proposals=[p.to_dict() for p in proposals])
 
     initial_individuals: list[Individual] = []
@@ -69,7 +69,7 @@ def generate_timetable(timetable_id: int, timetable_name: str, start_date: date,
         # If so, seed the initial population with the existing scheduled proposals
         initial_individuals.append(Individual(schedules=proposals))
 
-    ga = Genetic_Algorithm(num_of_individuals=10, num_of_generations=random.randint(50, 100), initial_individuals=initial_individuals)
+    ga = Genetic_Algorithm(num_of_individuals=10, num_of_generations=random.randint(100, 250), initial_individuals=initial_individuals)
     scheduled_proposals = ga.get_best_fit_individual().schedules
 
     best_timetable = Timetable(schedules=scheduled_proposals)
