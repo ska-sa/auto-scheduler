@@ -4,8 +4,10 @@ __pycache__/
 
 .pytest_cache/
 
-backend/proposals/csv
+proposals/csv
+proposals/csv/*csv
 
+*.csv
 backend/proposals/*.json
 
 *.DS_Store
