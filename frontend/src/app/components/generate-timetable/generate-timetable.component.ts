@@ -30,7 +30,7 @@ export class GenerateTimetableComponent {
 
   constructor(private formBuilder: FormBuilder, private timetableService: TimetableService, private proposalService: ProposalService, public router: Router) {
     this.generateTimetableForm = this.formBuilder.group({
-      startDate: ['', [Validators.required, this.dateValidator(), this.startDateValidator()]],
+      startDate: ['', [Validators.required, this.dateValidator()/*, this.startDateValidator()*/]],
       endDate: ['', [Validators.required, this.dateValidator()]],
       proposals: this.formBuilder.array(this.proposals.map(() => this.formBuilder.control(false))),
     }, { validators: [this.dateRangeValidator] });
