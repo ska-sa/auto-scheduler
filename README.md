@@ -32,15 +32,9 @@
 
 - Activate Virtual Environment `. venv/bin/activate`.
 
-- Please download the sensitive CSV file from [Proposals CSV File](https://drive.google.com/file/d/1uKx0ocyvraKuRoVFqLJ_8v3jRMwQrhCL/view).
-
-- Move the downloaded CSV file into the `proposals/csv/`.
-
-- Rename the file to `ObsList.csv`.
-
 - Install dependecies `pip install -r requirements.txt`.
 
-- Run backend script `python main.py`, this should generate timetable images into `outputs/`.
+- Run backend script `python main.py`.
 
 ### Running entire Application with Docker Compose
 
