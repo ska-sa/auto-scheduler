@@ -98,6 +98,9 @@ class Proposal():
         # Convert LST start and end times to UTC for the proposed date
         lst_start_time_utc = lst_to_utc(proposed_start_datetime.date(), self.lst_start_time)
         lst_end_time_utc = lst_to_utc(proposed_start_datetime.date(), self.lst_start_end_time)
+        # Ensure that the lst_end_time_utc is greater than lst_start_time_utc
+        if lst_start_time_utc > lst_end_time_utc:
+            lst_end_time_utc += timedelta(days=1)
         
         # Check if the proposed start datetime is within the allowed LST range
         is_within_lst_range = lst_start_time_utc <= proposed_start_datetime <= lst_end_time_utc

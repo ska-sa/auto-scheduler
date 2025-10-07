@@ -5,14 +5,14 @@ class Genetic_Algorithm:
     """
     Implements a Genetic Algorithm to optimize the scheduling of a set of proposals.
     """
-    def __init__(self, initial_individuals: list[Individual] = list(),num_of_individuals: int = 5 * 10, num_of_generations: int = 15 * 1000) -> None:
+    def __init__(self, initial_individuals: list[Individual] = list(), num_of_individuals: int = 10, num_of_generations: int = 1000) -> None:
         """
         Initializes the GeneticAlgorithm with the given parameters.
 
         Args:
             initial_individuals (list[Individual]): A list of initial Individuals to start the genetic algorithm.
-            num_of_individuals (int, optional): The number of Individuals in the population. Defaults to 5 * 10.
-            num_of_generations (int, optional): The number of generations to evolve the population. Defaults to 15 * 1000.
+            num_of_individuals (int, optional): The number of Individuals in the population. Defaults to 10.
+            num_of_generations (int, optional): The number of generations to evolve the population. Defaults to 1000.
 
         Returns:
             None
@@ -25,6 +25,11 @@ class Genetic_Algorithm:
         for generation in range(num_of_generations):
             self.individuals.sort(key=lambda individual: individual.compute_fitness(), reverse=True)
             self.print_fitness(generation)
+            # Early break if best fit individual's schedules list is empty, or has perfect fitness
+            if (len(self.individuals) and len(self.individuals[0].schedules) == 0) or self.individuals[0].compute_fitness() == 1.0 and len(initial_individuals) == 0:
+                print("Early")
+                break
+
             self.evolve()
             
     def generate_individuals(self) -> None:
@@ -42,7 +47,7 @@ class Genetic_Algorithm:
             self.individuals.append(Individual())
         return
 
-    def evolve(self, crossover_rate: float = 0.2, mutation_rate: float = 0.1) -> None:
+    def evolve(self, crossover_rate: float = 0.3, mutation_rate: float = 0.3) -> None:
         """
         Evolves the population of Individuals through the genetic algorithm process.
 
@@ -55,24 +60,18 @@ class Genetic_Algorithm:
         """
         # Elitism: Keep the best timetables
         self.individuals.sort(key=lambda individual: individual.compute_fitness(), reverse=True)
-        elite_individuals: list[Individual] = self.individuals[:int(self.num_of_individuals * 0.75)]
+        starting_index: int = max(1, int(self.num_of_individuals * crossover_rate))
         
-        starting_index: int = self.num_of_individuals - 1 - int(self.num_of_individuals * crossover_rate)
+        current_generation: list[Individual] = self.individuals.copy()
+        for index in range(starting_index, len(current_generation)):
+            parent_individual_1: Individual = random.choice(current_generation[:len(current_generation) // 2])
+            parent_individual_2: Individual = Individual(schedules=list() if random.random() > 0.75 else random.choice(current_generation).schedules)
+       
+            offspring: Individual = Individual(parent_individual_1.crossover(parent_individual_2.schedules))
+            offspring.mutation(mutation_rate=mutation_rate)
+           
+            self.individuals[index] = offspring if offspring not in self.individuals else Individual()
         
-        for index in range(starting_index, self.num_of_individuals, 1):
-            parent_individual_1: Individual = random.choice(elite_individuals)
-            parent_individual_2: Individual = random.choice(elite_individuals)
-            num_offsprings: int = random.randint(4, 8)
-            offsprings: list[Individual] = list()
-        
-            for _ in range(num_offsprings):
-                offspring: Individual = Individual(parent_individual_1.crossover(parent_individual_2.schedules))
-                offspring.mutation(mutation_rate=mutation_rate)
-                offsprings.append(offspring)
-        
-            offsprings.sort(key=lambda individual: individual.compute_fitness(), reverse=True)
-            offspring_individual: Individual = random.choice(offsprings[:max(2, int(num_offsprings * 0.4))])
-            self.individuals[index] = offspring_individual
         return
 
 
@@ -97,9 +96,9 @@ class Genetic_Algorithm:
         least_fittest_two = sorted_scores[-2:]  # Last two (least fittest)
 
         # Print the results
-        #print(f"Generation {generation + 1}:\t", end="")
-        #print(", ".join(f"{score:3.2f}" for score in fittest_two), end=", ..., ")
-        #print(", ".join(f"{score:3.2f}" for score in least_fittest_two))
+        print(f"Generation {generation + 1}:\t", end="")
+        print(", ".join(f"{score:3.2f}" for score in fittest_two), end=", ..., ")
+        print(", ".join(f"{score:3.2f}" for score in least_fittest_two))
         return
 
     def get_best_fit_individual(self) -> Individual:
