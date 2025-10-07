@@ -36,6 +36,16 @@
 
 - Run backend script `python main.py`.
 
+### Running the Frontend:
+
+- Open new terminal, and `cd frontend`.
+
+- Ensure you have `nodejs`, and `angular 19` on your mechine if use this [guide](https://angular.dev/installation).
+
+- Install dependecies `npm install`.
+
+- Run the frontend angular app `ng serve`.
+
 ### Running entire Application with Docker Compose
 
 - Open new terminal.
@@ -44,9 +54,11 @@
 
 ### File Structure
 
-- **backend/**: For the backend files including the GA module.
+- **backend/**: For the backend files including the FASTAPI for Timetables, and GA module.
 
-- **fake/**: For Fake KATStore and ObsData API (Todo).
+- **fake/**: For the fake KATStore and ObsData API.
+
+- **frontend/**: For the fake frontend angular application for generating Timetables.
 
 - **res**: Contains images used in the README.md.
 
@@ -66,15 +78,15 @@
 
 - Generating a list of individuals to form a Population.
 
-- Computing an Individual's fitness in terms of the constraints.
+- Evolution of Individuals in a Population over N Generations, which includes:
+    
+    - Computing an Individual's fitness in terms of the constraints such as `clash time` and `schedule ratio`.
 
-- Evolution of Individuals in a Population over N Generations.
+    - Selection of the fittest Individuals as Parents.
 
-- Selection of the fittest Individuals as Parents.
+    - Crossover or Mating, which copies genetic material from Parents to Offspring.
 
-- Crossover or Mating, which copies genetic material from Parents to Offspring.
-
-- Mutation, which modifies the genetic material of the generated Offspring.
+    - Mutation, which modifies the genetic material of the generated Offspring.
 
 - Decoding the fittest individuals after N Generations, yielding the best solution.
 
@@ -104,11 +116,15 @@
 
 - Proposal's avoid sunrise and sunset.
 
-- Plane arrival and departure timeslots*.
+- Plane arrival and departure timeslots.
+
+- Maintenance time of the telescopes.
 
 - Proposal's build time*.
 
 - Proposal's required number of antennas*.
+
+- Proposal's required resouces*.
 
 ## Objectives
 
