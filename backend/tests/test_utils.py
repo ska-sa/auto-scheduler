@@ -1,5 +1,5 @@
 import pytest
-from utils import generate_timetable, regenerate_timetable
+from shared.timetable_generator import generate_timetable, regenerate_timetable
 from model import ProposalModel, CreateTimetableModel, TimetableModel
 from datetime import date
 

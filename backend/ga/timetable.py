@@ -3,7 +3,7 @@ from datetime import timedelta, date
 from matplotlib import pyplot as plt
 from .proposal import Proposal
 from .individual import Individual
-from .utils import get_global_vars
+from katmlutils.utils  import get_global_vars
 
 START_DATE: date = date.today()
 END_DATE: date = date.today()

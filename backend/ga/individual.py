@@ -2,7 +2,9 @@ import random
 import copy
 from datetime import date, datetime, timedelta
 from .proposal import Proposal
-from .utils import get_global_vars
+from katmlutils.utils import get_global_vars    
+
+
 
 START_DATE: date = date.today()
 END_DATE: date = date.today()

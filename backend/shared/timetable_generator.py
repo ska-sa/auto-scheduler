@@ -1,6 +1,6 @@
 import random
 from datetime import date, datetime
-from ga import Proposal, Timetable, Individual, Genetic_Algorithm, update_global_vars, parse_time, parse_time
+from ga import Proposal, Timetable, Individual, Genetic_Algorithm, update_global_vars, parse_time
 from model import ProposalModel, TimetableModel
 
 def proposal_model_to_proposal(proposal_model: ProposalModel) -> Proposal:

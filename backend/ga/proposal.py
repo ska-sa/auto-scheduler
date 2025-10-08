@@ -1,5 +1,5 @@
 from datetime import datetime, date, time, timedelta
-from .utils import lst_to_utc, get_night_window, get_sunrise_sunset, get_plane_arrival_and_departure_blocks
+from katmlutils.utils import lst_to_utc, get_night_window, get_sunrise_sunset, get_plane_arrival_and_departure_blocks
 
 class Proposal():
     """ A class representing proposals to be scheduled.
