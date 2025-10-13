@@ -9,6 +9,7 @@ from katmlutils.utils import get_global_vars
 START_DATE: date = date.today()
 END_DATE: date = date.today()
 PROPOSALS: list[Proposal] = []
+BUILD_DURAION: int = 30 * 60 # 30 minutes in seconds
 
 def generate_random_date() -> date:
     """
@@ -104,7 +105,7 @@ class Individual:
             if proposal.scheduled_start_datetime is not None:
                 num_scheduled_proposals += 1
                 for another_proposal in self.schedules:
-                    if (proposal.id != another_proposal.id):
+                    if proposal.id != another_proposal.id:
                         if another_proposal.scheduled_start_datetime is not None:
                             # Calculate end times for both proposals
                             proposal_end_datetime = proposal.scheduled_start_datetime + timedelta(seconds=proposal.simulated_duration)
@@ -112,6 +113,22 @@ class Individual:
 
                             # Calculate clash time
                             max_start = max(proposal.scheduled_start_datetime, another_proposal.scheduled_start_datetime)
+                            
+                            # Check if these proposal uses same antenna resources
+                            if any([
+                                proposal.instrument_pool_resources == another_proposal.instrument_pool_resources,
+                                proposal.minimum_antennas == another_proposal.minimum_antennas,
+                                proposal.instrument_product == another_proposal.instrument_product
+                            ]): 
+                                """
+                                instrument_product: str,
+                                instrument_band: str,
+                                instrument_pool_resources: str, 
+                                minimum_antennas: int,  
+                                """
+                                # Subtracting build duration before start of proposal to account for build time
+                                max_start -= timedelta(seconds=BUILD_DURAION)
+
                             min_end = min(proposal_end_datetime, another_proposal_end_datetime)
                             
                             # Calculate clash time in seconds
