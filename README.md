@@ -144,28 +144,31 @@
     <img src="res/use-case.png" alt="Use Case" />
 </div>
 
-### User Interface
+### User Interfaces
 
-#### Home Page
+#### Timetables Page
 
 <div align="center">
-    <img src="res/home-page-ui.png" alt="Home Page User Interface" />
+    <img src="res/timetables-page-ui.png" alt="Timetables Page User Interface" />
 </div>
 
-#### Generate Page
+#### Generate Timetable Page
 
 <div align="center">
-    <img src="res/generate-page-ui.png" alt="Generate Page User Interface" />
+    <img src="res/generate-timetable-page-ui.png" alt="Generate Timetable Page User Interface" />
 </div>
 
-### Genetic Algorithm Flow Charts
+#### View Timetable Page
 
 <div align="center">
-    <img src="res/ga-flow-chart-1.png" alt="Genetic Algorithim Flow Chart 1" />
+    <img src="res/view-timetable-page-ui.png" alt="View Timetable Page User Interface" />
 </div>
 
+
+### Genetic Algorithm Flow Chart
+
 <div align="center">
-    <img src="res/ga-flow-chart-2.png" alt="Genetic Algorithm Flow Chart 2" />
+    <img src="res/ga-flow-chart.png" alt="Genetic Algorithim Flow Chart" />
 </div>
 
 ### Working Principles
