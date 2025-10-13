@@ -14,7 +14,17 @@
 
 - `git clone https://github.com/ska-sa/genetic-algorithm-auto-scheduler`
 
-### Running thr Backend:
+### Running the Fake API:
+
+- Open new terminal, and `cd fake`.
+
+- Install `json-server` package using `npm install json-server`.
+
+- Download the latest [obs_data.json](https://drive.google.com/file/d/1UPLtzHVAgxMaIVx9trm67oDKz342xu6x/view?usp=sharing) file [here](https://drive.google.com/file/d/1UPLtzHVAgxMaIVx9trm67oDKz342xu6x/view?usp=sharing).
+
+- Run the the server `json-server obs_data.json`.
+
+### Running the Backend:
 
 - Open new terminal, and `cd backend`.
 
@@ -22,15 +32,19 @@
 
 - Activate Virtual Environment `. venv/bin/activate`.
 
-- Please download the sensitive CSV file from [Proposals CSV File](https://drive.google.com/file/d/1uKx0ocyvraKuRoVFqLJ_8v3jRMwQrhCL/view).
-
-- Move the downloaded CSV file into the `proposals/csv/`.
-
-- Rename the file to `ObsList.csv`.
-
 - Install dependecies `pip install -r requirements.txt`.
 
-- Run backend script `python main.py`, this should generate timetable images into `outputs/`.
+- Run backend script `python main.py`.
+
+### Running the Frontend:
+
+- Open new terminal, and `cd frontend`.
+
+- Ensure you have `nodejs`, and `angular 19` on your mechine if use this [guide](https://angular.dev/installation).
+
+- Install dependecies `npm install`.
+
+- Run the frontend angular app `ng serve`.
 
 ### Running entire Application with Docker Compose
 
@@ -40,9 +54,11 @@
 
 ### File Structure
 
-- **backend/**: For the backend files including the GA module.
+- **backend/**: For the backend files including the FASTAPI for Timetables, and GA module.
 
-- **fake/**: For Fake KATStore and ObsData API (Todo).
+- **fake/**: For the fake KATStore and ObsData API.
+
+- **frontend/**: For the fake frontend angular application for generating Timetables.
 
 - **res**: Contains images used in the README.md.
 
@@ -62,15 +78,15 @@
 
 - Generating a list of individuals to form a Population.
 
-- Computing an Individual's fitness in terms of the constraints.
+- Evolution of Individuals in a Population over N Generations, which includes:
+    
+    - Computing an Individual's fitness in terms of the constraints such as `clash time` and `schedule ratio`.
 
-- Evolution of Individuals in a Population over N Generations.
+    - Selection of the fittest Individuals as Parents.
 
-- Selection of the fittest Individuals as Parents.
+    - Crossover or Mating, which copies genetic material from Parents to Offspring.
 
-- Crossover or Mating, which copies genetic material from Parents to Offspring.
-
-- Mutation, which modifies the genetic material of the generated Offspring.
+    - Mutation, which modifies the genetic material of the generated Offspring.
 
 - Decoding the fittest individuals after N Generations, yielding the best solution.
 
@@ -100,11 +116,15 @@
 
 - Proposal's avoid sunrise and sunset.
 
-- Plane arrival and departure timeslots*.
+- Plane arrival and departure timeslots.
+
+- Maintenance time of the telescopes.
 
 - Proposal's build time*.
 
 - Proposal's required number of antennas*.
+
+- Proposal's required resouces*.
 
 ## Objectives
 
@@ -124,28 +144,31 @@
     <img src="res/use-case.png" alt="Use Case" />
 </div>
 
-### User Interface
+### User Interfaces
 
-#### Home Page
+#### Timetables Page
 
 <div align="center">
-    <img src="res/home-page-ui.png" alt="Home Page User Interface" />
+    <img src="res/timetables-page-ui.png" alt="Timetables Page User Interface" />
 </div>
 
-#### Generate Page
+#### Generate Timetable Page
 
 <div align="center">
-    <img src="res/generate-page-ui.png" alt="Generate Page User Interface" />
+    <img src="res/generate-timetable-page-ui.png" alt="Generate Timetable Page User Interface" />
 </div>
 
-### Genetic Algorithm Flow Charts
+#### View Timetable Page
 
 <div align="center">
-    <img src="res/ga-flow-chart-1.png" alt="Genetic Algorithim Flow Chart 1" />
+    <img src="res/view-timetable-page-ui.png" alt="View Timetable Page User Interface" />
 </div>
 
+
+### Genetic Algorithm Flow Chart
+
 <div align="center">
-    <img src="res/ga-flow-chart-2.png" alt="Genetic Algorithm Flow Chart 2" />
+    <img src="res/ga-flow-chart.png" alt="Genetic Algorithim Flow Chart" />
 </div>
 
 ### Working Principles
