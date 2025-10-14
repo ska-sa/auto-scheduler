@@ -6,6 +6,7 @@ export interface ProposalModel {
     instrument_product: string;
     instrument_integration_time: string;
     instrument_band: string;
+    instrument_center_freq: string;
     instrument_pool_resources: string;
     lst_start: string;
     lst_start_end: string;

@@ -9,6 +9,7 @@ class ProposalModel(BaseModel):
     instrument_product: str
     instrument_integration_time: str
     instrument_band: str
+    instrument_center_freq: str
     instrument_pool_resources: str
     lst_start: str
     lst_start_end: str
