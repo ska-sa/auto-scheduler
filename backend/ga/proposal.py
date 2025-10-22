@@ -14,6 +14,7 @@ class Proposal():
         instrument_product: str,
         instrument_integration_time: float,
         instrument_band: str,
+        instrument_center_freq: str,
         instrument_pool_resources: str,
         lst_start_time: time,
         lst_start_end_time: time,
@@ -42,6 +43,7 @@ class Proposal():
         instrument_product (str): The instrument product used for the observation.
         instrument_integration_time (float): The integration time for the instrument.
         instrument_band (str): The frequency band of the instrument.
+        instrument_center_freq (str): The center frequency of the instrument.
         instrument_pool_resources (str): The resources allocated for the instrument.
         lst_start_time (time):  The earliest start time of an observation in lst ( Local sidereal time).
         lst_start_end_time (time): The latest start time of an observation in lst ( Local sidereal time).
@@ -68,6 +70,7 @@ class Proposal():
         self.instrument_product: str = instrument_product
         self.instrument_integration_time: float = instrument_integration_time
         self.instrument_band: str = instrument_band
+        self.instrument_center_freq: str = instrument_center_freq
         self.instrument_pool_resources: str = instrument_pool_resources
         self.lst_start_time: time = lst_start_time
         self.lst_start_end_time: time = lst_start_end_time
@@ -234,6 +237,12 @@ class Proposal():
             is_maintenance_time_block_constraint_met
         ])
     
+    def get_build_info(self) -> tuple[list[str], str]:
+        return (
+            [self.instrument_product, self.instrument_center_freq, self.instrument_integration_time, self.instrument_band],
+            self.instrument_pool_resources            
+        )
+
     def to_dict(self) -> dict:
         """
         Converts the Proposal object to a dictionary representation.
@@ -252,6 +261,7 @@ class Proposal():
             "instrument_product": self.instrument_product,
             "instrument_integration_time": self.instrument_integration_time,
             "instrument_band": self.instrument_band,
+            "instrument_center_freq": self.instrument_center_freq,
             "instrument_pool_resources": self.instrument_pool_resources,
             "lst_start_time": self.lst_start_time.isoformat(),
             "lst_start_end_time": self.lst_start_end_time.isoformat(),
@@ -264,7 +274,8 @@ class Proposal():
             "prefered_dates_end_date": [d.isoformat() for d in self.prefered_dates_end_date],
             "avoid_dates_start_date": [d.isoformat() for d in self.avoid_dates_start_date],
             "avoid_dates_end_date": [d.isoformat() for d in self.avoid_dates_end_date],
-            "score": self.score
+            "score": self.score,
+            "scheduled_start_datetime": self.scheduled_start_datetime.isoformat() if self.scheduled_start_datetime else None,
         }
     
     @classmethod
@@ -286,6 +297,7 @@ class Proposal():
             instrument_product=data["instrument_product"],
             instrument_integration_time=data["instrument_integration_time"],
             instrument_band=data["instrument_band"],
+            instrument_center_freq=data["instrument_center_freq"],
             instrument_pool_resources=data["instrument_pool_resources"],
             lst_start_time=time(
                 hour=int(data["lst_start_time"].split(":")[0]),
@@ -306,6 +318,7 @@ class Proposal():
             prefered_dates_end_date=[date.fromisoformat(d) for d in data["prefered_dates_end_date"]],
             avoid_dates_start_date=[date.fromisoformat(d) for d in data["avoid_dates_start_date"]],
             avoid_dates_end_date=[date.fromisoformat(d) for d in data["avoid_dates_end_date"]],
-            score=data["score"]
+            score=data["score"],
+            scheduled_start_datetime=datetime.fromisoformat(data["scheduled_start_datetime"]) if data["scheduled_start_datetime"] else None,
         )
 
