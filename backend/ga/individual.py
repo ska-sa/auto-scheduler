@@ -4,12 +4,10 @@ from datetime import date, datetime, timedelta
 from .proposal import Proposal
 from katmlutils.utils import get_global_vars    
 
-
-
 START_DATE: date = date.today()
 END_DATE: date = date.today()
 PROPOSALS: list[Proposal] = []
-BUILD_DURAION: int = 30 * 60 # 30 minutes in seconds
+BUILD_DURATION: int = 30 * 60  # 30 minutes in seconds
 
 def generate_random_date() -> date:
     """
@@ -99,52 +97,67 @@ class Individual:
         total_clash_time: float = 0
         total_unscheduled_time: int = 0
         num_scheduled_proposals: int = 0
+        latest_resources_list: list[str] = list()
+        latest_pool_list: list[str] = list()
 
-        for proposal in self.schedules:
-            total_proposal_duration += proposal.simulated_duration
-            if proposal.scheduled_start_datetime is not None:
-                num_scheduled_proposals += 1
-                for another_proposal in self.schedules:
-                    if proposal.id != another_proposal.id:
-                        if another_proposal.scheduled_start_datetime is not None:
-                            # Calculate end times for both proposals
-                            proposal_end_datetime = proposal.scheduled_start_datetime + timedelta(seconds=proposal.simulated_duration)
-                            another_proposal_end_datetime = another_proposal.scheduled_start_datetime + timedelta(seconds=another_proposal.simulated_duration)
+        # Sort schedules by start datetime, placing unscheduled proposals at the end
+        self.schedules.sort(key=lambda p: p.scheduled_start_datetime or datetime.max)
 
-                            # Calculate clash time
-                            max_start = max(proposal.scheduled_start_datetime, another_proposal.scheduled_start_datetime)
-                            
-                            # Check if these proposal uses same antenna resources
-                            if any([
-                                proposal.instrument_pool_resources == another_proposal.instrument_pool_resources,
-                                proposal.minimum_antennas == another_proposal.minimum_antennas,
-                                proposal.instrument_product == another_proposal.instrument_product
-                            ]): 
-                                """
-                                instrument_product: str,
-                                instrument_band: str,
-                                instrument_pool_resources: str, 
-                                minimum_antennas: int,  
-                                """
-                                # Subtracting build duration before start of proposal to account for build time
-                                max_start -= timedelta(seconds=BUILD_DURAION)
+        # Enhached clash calculation that avoids double counting clashes
+        n: int = len(self.schedules)
 
-                            min_end = min(proposal_end_datetime, another_proposal_end_datetime)
-                            
-                            # Calculate clash time in seconds
-                            clash_time = max(0, (min_end - max_start).total_seconds())
-                            total_clash_time += clash_time
-                        else:
-                            total_unscheduled_time += proposal.simulated_duration
-            else:
-                total_unscheduled_time += proposal.simulated_duration
+        for i in range(n):
+            p1: Proposal = self.schedules[i]
+            total_proposal_duration += p1.simulated_duration
 
-        # If no proposals are scheduled, return a score of 0
+            if p1.scheduled_start_datetime is None:
+                total_unscheduled_time += p1.simulated_duration
+                continue
+            
+            num_scheduled_proposals += 1
+            # Setting build time to 30 minutes for the first scheduled proposal or if build resources changed
+            p1_build_time: int = 0
+            p1_resources_list, p1_pool_list = p1.get_build_info()
+
+            if latest_resources_list == list() or latest_pool_list == list() or not set(p1_resources_list).issubset(latest_resources_list) or not set(p1_pool_list).issubset(latest_pool_list):
+                latest_resources_list = p1_resources_list
+                latest_pool_list = p1_pool_list
+                p1_build_time = BUILD_DURATION
+
+            p1.build_time = p1_build_time # Updating build time
+            p1_start_with_build: datetime = p1.scheduled_start_datetime - timedelta(seconds=p1_build_time)
+            p1_end: datetime = p1.scheduled_start_datetime + timedelta(seconds=p1.simulated_duration)
+            for j in range(i + 1, n):
+                p2: Proposal = self.schedules[j]
+
+                if p2.scheduled_start_datetime is None:
+                    continue
+
+                # Setting build time to 30 minutes if p2 requires different build resources than p1
+                p2_build_time: int = 0
+                p2_resources_list, p2_pool_list = p2.get_build_info()
+
+                if not set(p2_resources_list).issubset(p1_resources_list) or not set(p2_pool_list).issubset(p1_pool_list):
+                    p2_build_time = BUILD_DURATION
+
+                p2.build_time = p2_build_time # Updating build time
+                p2_start_with_build: datetime = p2.scheduled_start_datetime - timedelta(seconds=p2_build_time)
+                p2_end: datetime = p2.scheduled_start_datetime + timedelta(seconds=p2.simulated_duration)
+
+                # Calculate overlap
+                overlap_start = max(p1_start_with_build, p2_start_with_build)
+                overlap_end = min(p1_end, p2_end)
+                clash_time = max(0, (overlap_end - overlap_start).total_seconds())
+                total_clash_time += clash_time
+
         if num_scheduled_proposals == 0:
-            return 0.0 
-        # Return the score as a fraction of non-clash time to total time
-        return ((total_proposal_duration - total_clash_time) / (total_proposal_duration)) * (0.95 ** (len(self.schedules) - num_scheduled_proposals))
- 
+            return 0.0
+
+        fitness = ((total_proposal_duration - total_clash_time) / total_proposal_duration)
+        fitness *= (0.95 ** (len(self.schedules) - num_scheduled_proposals))
+
+        return fitness
+
     def crossover(self, schedules: list[Proposal]) -> list[Proposal]:
         """
         Perform crossover between the schedules of the current Individual and the provided schedules.
