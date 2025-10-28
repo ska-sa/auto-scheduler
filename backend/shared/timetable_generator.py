@@ -13,6 +13,7 @@ def proposal_model_to_proposal(proposal_model: ProposalModel) -> Proposal:
         instrument_product=proposal_model.instrument_product,
         instrument_integration_time=int(proposal_model.instrument_integration_time),
         instrument_band=proposal_model.instrument_band,
+        instrument_center_freq=proposal_model.instrument_center_freq,
         instrument_pool_resources=proposal_model.instrument_pool_resources,
         lst_start_time=parse_time(proposal_model.lst_start),
         lst_start_end_time=parse_time(proposal_model.lst_start_end),
@@ -21,7 +22,8 @@ def proposal_model_to_proposal(proposal_model: ProposalModel) -> Proposal:
         avoid_sunrise_sunset=proposal_model.avoid_sunrise_sunset.lower() == "yes",
         minimum_antennas=int(proposal_model.minimum_antennas),
         general_comments=proposal_model.general_comments,
-        scheduled_start_datetime=None if proposal_model.scheduled_start_datetime == "" else datetime.strptime(proposal_model.scheduled_start_datetime, "%Y-%m-%d %H:%M:%S")
+        scheduled_start_datetime=None if proposal_model.scheduled_start_datetime == "" else datetime.strptime(proposal_model.scheduled_start_datetime, "%Y-%m-%d %H:%M:%S"),
+        build_time=int(proposal_model.build_time)
     )
 
 def proposal_to_proposal_model(proposal: Proposal) -> ProposalModel:
@@ -34,6 +36,7 @@ def proposal_to_proposal_model(proposal: Proposal) -> ProposalModel:
         instrument_product=proposal.instrument_product,
         instrument_integration_time=str(proposal.instrument_integration_time),
         instrument_band=proposal.instrument_band,
+        instrument_center_freq=proposal.instrument_center_freq,
         instrument_pool_resources=proposal.instrument_pool_resources,
         lst_start=proposal.lst_start_time.strftime("%H:%M"),
         lst_start_end=proposal.lst_start_end_time.strftime("%H:%M"),
@@ -42,7 +45,8 @@ def proposal_to_proposal_model(proposal: Proposal) -> ProposalModel:
         avoid_sunrise_sunset="yes" if proposal.avoid_sunrise_sunset else "no",
         minimum_antennas=str(proposal.minimum_antennas),
         general_comments=proposal.general_comments,
-        scheduled_start_datetime=proposal.scheduled_start_datetime.strftime("%Y-%m-%d %H:%M:%S") if proposal.scheduled_start_datetime else ""
+        scheduled_start_datetime=proposal.scheduled_start_datetime.strftime("%Y-%m-%d %H:%M:%S") if proposal.scheduled_start_datetime else "",
+        build_time=str(proposal.build_time)
     )
 
 def generate_timetable(timetable_id: int, timetable_name: str, start_date: date, end_date: date, proposal_models: list[ProposalModel]) -> TimetableModel:
@@ -68,7 +72,7 @@ def generate_timetable(timetable_id: int, timetable_name: str, start_date: date,
         # If so, seed the initial population with the existing scheduled proposals
         initial_individuals.append(Individual(schedules=proposals))
 
-    ga = Genetic_Algorithm(num_of_individuals=10, num_of_generations=random.randint(100, 250), initial_individuals=initial_individuals)
+    ga = Genetic_Algorithm(num_of_individuals=10, num_of_generations=random.randint(250, 500), initial_individuals=initial_individuals)
     scheduled_proposals = ga.get_best_fit_individual().schedules
 
     best_timetable = Timetable(schedules=scheduled_proposals)
