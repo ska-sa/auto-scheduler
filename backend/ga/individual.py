@@ -100,51 +100,59 @@ class Individual:
         latest_resources_list: list[str] = list()
         latest_pool_list: list[str] = list()
 
-        # Sort schedules by start datetime, placing unscheduled proposals at the end
-        self.schedules.sort(key=lambda p: p.scheduled_start_datetime or datetime.max)
-
-        # Enhached clash calculation that avoids double counting clashes
-        n: int = len(self.schedules)
+        # Use a sorted copy to avoid mutating the original list order
+        sorted_schedules = sorted(self.schedules, key=lambda p: p.scheduled_start_datetime or datetime.max)
+        n: int = len(sorted_schedules)
 
         for i in range(n):
-            p1: Proposal = self.schedules[i]
+            p1 = sorted_schedules[i]
             total_proposal_duration += p1.simulated_duration
 
             if p1.scheduled_start_datetime is None:
                 total_unscheduled_time += p1.simulated_duration
+                # Reset build_time if unscheduled (optional)
+                p1.build_time = 0
                 continue
             
             num_scheduled_proposals += 1
-            # Setting build time to 30 minutes for the first scheduled proposal or if build resources changed
-            p1_build_time: int = 0
-            p1_resources_list, p1_pool_list = p1.get_build_info()
 
-            if latest_resources_list == list() or latest_pool_list == list() or not set(p1_resources_list).issubset(latest_resources_list) or not set(p1_pool_list).issubset(latest_pool_list):
+            p1_resources_list, p1_pool_list = p1.get_build_info()
+            p1_build_time = 0
+
+            # Check if build required (first scheduled or resources changed)
+            if not latest_resources_list or not latest_pool_list \
+            or not set(p1_resources_list).issubset(latest_resources_list) \
+            or not set(p1_pool_list).issubset(latest_pool_list):
                 latest_resources_list = p1_resources_list
                 latest_pool_list = p1_pool_list
                 p1_build_time = BUILD_DURATION
 
-            p1.build_time = p1_build_time # Updating build time
-            p1_start_with_build: datetime = p1.scheduled_start_datetime - timedelta(seconds=p1_build_time)
-            p1_end: datetime = p1.scheduled_start_datetime + timedelta(seconds=p1.simulated_duration)
+            p1.build_time = p1_build_time  # Update build time directly on proposal
+
+            p1_start_with_build = p1.scheduled_start_datetime - timedelta(seconds=p1_build_time)
+            p1_end = p1.scheduled_start_datetime + timedelta(seconds=p1.simulated_duration)
+
             for j in range(i + 1, n):
-                p2: Proposal = self.schedules[j]
+                p2 = sorted_schedules[j]
 
                 if p2.scheduled_start_datetime is None:
+                    # Reset build_time if unscheduled (optional)
+                    p2.build_time = 0
                     continue
 
-                # Setting build time to 30 minutes if p2 requires different build resources than p1
-                p2_build_time: int = 0
                 p2_resources_list, p2_pool_list = p2.get_build_info()
+                p2_build_time = 0
 
+                # Check if build needed due to different resources than p1
                 if not set(p2_resources_list).issubset(p1_resources_list) or not set(p2_pool_list).issubset(p1_pool_list):
                     p2_build_time = BUILD_DURATION
 
-                p2.build_time = p2_build_time # Updating build time
-                p2_start_with_build: datetime = p2.scheduled_start_datetime - timedelta(seconds=p2_build_time)
-                p2_end: datetime = p2.scheduled_start_datetime + timedelta(seconds=p2.simulated_duration)
+                p2.build_time = p2_build_time  # Update build time directly on proposal
 
-                # Calculate overlap
+                p2_start_with_build = p2.scheduled_start_datetime - timedelta(seconds=p2_build_time)
+                p2_end = p2.scheduled_start_datetime + timedelta(seconds=p2.simulated_duration)
+
+                # Calculate overlap/clash time
                 overlap_start = max(p1_start_with_build, p2_start_with_build)
                 overlap_end = min(p1_end, p2_end)
                 clash_time = max(0, (overlap_end - overlap_start).total_seconds())
@@ -153,7 +161,7 @@ class Individual:
         if num_scheduled_proposals == 0:
             return 0.0
 
-        fitness = ((total_proposal_duration - total_clash_time) / total_proposal_duration)
+        fitness = (total_proposal_duration - total_clash_time) / total_proposal_duration
         fitness *= (0.95 ** (len(self.schedules) - num_scheduled_proposals))
 
         return fitness
