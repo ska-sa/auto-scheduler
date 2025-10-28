@@ -1,4 +1,5 @@
 from pydantic import BaseModel, ConfigDict
+from typing import Optional
 
 class ProposalModel(BaseModel):
     """Model representing a proposal."""
@@ -19,6 +20,7 @@ class ProposalModel(BaseModel):
     minimum_antennas: str
     general_comments: str
     scheduled_start_datetime: str
+    build_time: str
 
     
 class CreateTimetableModel(BaseModel):

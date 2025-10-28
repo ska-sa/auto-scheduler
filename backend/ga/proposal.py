@@ -29,6 +29,7 @@ class Proposal():
         avoid_dates_end_date: list[date] = [],
         score: float = 1,
         scheduled_start_datetime: datetime | None = None,
+        build_time: int = 0
     ) -> None:
         """ Initializing the Proposal object with its attributes
         
@@ -58,6 +59,7 @@ class Proposal():
         avoid_dates_end (list[date]): The end date that owner prefers the proposal to avoid
         score (int): The calculated score to penalize the observation for not adhearing to constraints.
         scheduled_start_datetime (datetime)| None: The actual scheduled start datetime for a proposal.
+        build_time (int): The build time required before starting the observation in seconds.
 
         Returns:
             None.
@@ -85,6 +87,7 @@ class Proposal():
         self.avoid_dates_end_date: list[date] = avoid_dates_end_date
         self.score: float = score
         self.scheduled_start_datetime: datetime | None = scheduled_start_datetime
+        self.build_time: int = build_time
 
    #----> Methods to check constraints <----#
 
@@ -237,10 +240,18 @@ class Proposal():
             is_maintenance_time_block_constraint_met
         ])
     
-    def get_build_info(self) -> tuple[list[str], str]:
+    def get_build_info(self) -> tuple[list[str], list[str]]:
+        # Split the pool resources by comma, strip spaces, and convert to list
+        pool_resources_list = list(res.strip() for res in self.instrument_pool_resources.split(',')) if self.instrument_pool_resources else list()
+
         return (
-            [self.instrument_product, self.instrument_center_freq, self.instrument_integration_time, self.instrument_band],
-            self.instrument_pool_resources            
+            [
+                self.instrument_product,
+                self.instrument_center_freq,
+                self.instrument_integration_time,
+                self.instrument_band
+            ],
+            pool_resources_list
         )
 
     def to_dict(self) -> dict:
