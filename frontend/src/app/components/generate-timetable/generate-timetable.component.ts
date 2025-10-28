@@ -97,6 +97,7 @@ export class GenerateTimetableComponent {
             instrument_product: pd.instrument_product,
             instrument_integration_time: Number(pd.instrument_integration_time),
             instrument_band: pd.instrument_band,
+            instrument_center_freq: pd.instrument_center_freq,
             instrument_pool_resources: pd.instrument_pool_resources,
             lst_start_time: pd.lst_start,
             lst_start_end_time: pd.lst_start_end,
@@ -110,7 +111,8 @@ export class GenerateTimetableComponent {
             prefered_dates_start_date: [],
             prefered_dates_end_date: [],
             avoid_dates_start_date: [],
-            avoid_dates_end_date: []
+            avoid_dates_end_date: [],
+            build_time: 0
           });
         }
         this.isLoading = false;
@@ -162,6 +164,7 @@ export class GenerateTimetableComponent {
           instrument_product: pd.instrument_product,
           instrument_integration_time: pd.instrument_integration_time.toString(),
           instrument_band: pd.instrument_band,
+          instrument_center_freq: pd.instrument_center_freq,
           instrument_pool_resources: pd.instrument_pool_resources,
           lst_start: pd.lst_start_time,
           lst_start_end: pd.lst_start_end_time,
@@ -170,7 +173,8 @@ export class GenerateTimetableComponent {
           avoid_sunrise_sunset: pd.avoid_sunrise_sunset ? 'yes' : 'no',
           minimum_antennas: pd.minimum_antennas.toString(),
           general_comments: pd.general_comments,
-          scheduled_start_datetime: ''
+          scheduled_start_datetime: '',
+          build_time: pd.build_time.toString()
         });
       }
     });

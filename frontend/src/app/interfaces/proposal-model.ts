@@ -16,4 +16,5 @@ export interface ProposalModel {
     minimum_antennas: string;
     general_comments: string;
     scheduled_start_datetime: string;
+    build_time: string;
 }

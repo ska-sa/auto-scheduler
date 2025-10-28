@@ -44,6 +44,7 @@ export class TimetablesComponent {
               instrument_product: pd.instrument_product,
               instrument_integration_time: Number(pd.instrument_integration_time),
               instrument_band: pd.instrument_band,
+              instrument_center_freq: pd.instrument_center_freq,
               instrument_pool_resources: pd.instrument_pool_resources,
               lst_start_time: pd.lst_start,
               lst_start_end_time: pd.lst_start_end,
@@ -57,7 +58,8 @@ export class TimetablesComponent {
               prefered_dates_start_date: [],
               prefered_dates_end_date: [],
               avoid_dates_start_date: [],
-              avoid_dates_end_date: []
+              avoid_dates_end_date: [],
+              build_time: Number(pd.build_time)
             });
           }
           this.timetables.push({
@@ -107,6 +109,7 @@ export class TimetablesComponent {
         instrument_product: p.instrument_product,
         instrument_integration_time: p.instrument_integration_time.toString(),
         instrument_band: p.instrument_band,
+        instrument_center_freq: p.instrument_center_freq,
         instrument_pool_resources: p.instrument_pool_resources,
         lst_start: p.lst_start_time,
         lst_start_end: p.lst_start_end_time,
@@ -115,7 +118,8 @@ export class TimetablesComponent {
         avoid_sunrise_sunset: p.avoid_sunrise_sunset ? 'yes' : 'no',
         minimum_antennas: p.minimum_antennas.toString(),
         general_comments: p.general_comments,
-        scheduled_start_datetime: p.scheduled_start_datetime? p.scheduled_start_datetime.toISOString().slice(0, 19).replace('T', ' ') : ''      
+        scheduled_start_datetime: p.scheduled_start_datetime? p.scheduled_start_datetime.toISOString().slice(0, 19).replace('T', ' ') : '',
+        build_time: String(p.build_time)      
       }))
     };
     this.isLoading = true;
