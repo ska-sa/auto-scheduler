@@ -1,18 +1,8 @@
+# Backend
 venv/
-
 __pycache__/
-
 .pytest_cache/
-
-proposals/csv
-proposals/csv/*csv
-
-*.csv
-backend/proposals/*.json
-
-*.DS_Store
-
-obs_data.json
-
 global_vars.json
 
+# Fake
+fake/*.json
