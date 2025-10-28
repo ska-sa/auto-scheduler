@@ -51,6 +51,7 @@ export class TimetableDetailsComponent implements OnInit{
             instrument_product: proposalModel.instrument_product,
             instrument_integration_time: Number(proposalModel.instrument_integration_time),
             instrument_band: proposalModel.instrument_band,
+            instrument_center_freq: proposalModel.instrument_center_freq,
             instrument_pool_resources: proposalModel.instrument_pool_resources,
             lst_start_time: proposalModel.lst_start,
             lst_start_end_time: proposalModel.lst_start_end,
@@ -64,7 +65,8 @@ export class TimetableDetailsComponent implements OnInit{
             avoid_dates_start_date: [],
             avoid_dates_end_date: [],
             score: Number(1),
-            scheduled_start_datetime: proposalModel.scheduled_start_datetime == "" ? null : new Date(proposalModel.scheduled_start_datetime)
+            scheduled_start_datetime: proposalModel.scheduled_start_datetime == "" ? null : new Date(proposalModel.scheduled_start_datetime),
+            build_time: Number(proposalModel.build_time),
           });
 
           // Skipping un scheduled proposals
@@ -75,6 +77,30 @@ export class TimetableDetailsComponent implements OnInit{
             // appending proposals into calender events list.
             const backgroundColor = (proposalModel.night_obs.toLowerCase() == "yes") ? "#0000a3" : "#ffa400";
             const textColor = (proposalModel.night_obs.toLowerCase() == "yes") ? "#ffffff" : "#000000";
+            // Adding build block if needed
+            if (Number(proposalModel.build_time) != 0) {
+              const buildBlockDurationSeconds = Number(proposalModel.build_time);
+              let buildBlockStartDatetime: Date = new Date(scheduledStartDatetime);
+              buildBlockStartDatetime.setSeconds(buildBlockStartDatetime.getSeconds() - buildBlockDurationSeconds);
+              // Append build block event
+              events.push({
+                id: `build-block-${proposalModel.id}`,
+                title: `Build Block for ${proposalModel.proposal_id}`,
+                start: buildBlockStartDatetime.toISOString(),
+                end: scheduledStartDatetime.toISOString(),
+                details: [
+                  `Array Config: [${proposalModel.instrument_product}, ${proposalModel.instrument_center_freq},${proposalModel.instrument_band}, ${proposalModel.instrument_integration_time}]`,
+                  `Resources: [${proposalModel.instrument_pool_resources}]`,
+                  `This is a build block before the proposal execution.`
+                ],
+                backgroundColor: "#808080",
+                borderColor: "#808080",
+                textColor: "#ffffff",
+                allDay: false
+              });
+          }
+            
+            // Append proposal event
             events.push({
               id: proposalModel.id,
               title: proposalModel.proposal_id,
@@ -85,6 +111,7 @@ export class TimetableDetailsComponent implements OnInit{
                 `Owner Email: ${proposalModel.owner_email}`,
                 `Instrument Product: ${proposalModel.instrument_product}`,
                 `Integration Time: ${Number(proposalModel.instrument_integration_time) } seconds`,
+                `Instrument Center Frequency: ${proposalModel.instrument_center_freq}`,
                 `Band: ${proposalModel.instrument_band}`,
                 `Pool Resources: ${proposalModel.instrument_pool_resources}`,
                 `LST Start: ${proposalModel.lst_start}`,
