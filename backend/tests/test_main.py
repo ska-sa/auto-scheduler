@@ -15,6 +15,7 @@ PROPOSAL_MODELS: list[ProposalModel] = [
         instrument_product="c1234M4k",
         instrument_integration_time="11",
         instrument_band="s",
+        instrument_center_freq="2",
         instrument_pool_resources="3KzWvP",
         lst_start="16:00",
         lst_start_end="19:44",
@@ -23,7 +24,8 @@ PROPOSAL_MODELS: list[ProposalModel] = [
         avoid_sunrise_sunset="No",
         minimum_antennas="72",
         general_comments="Improve instrument calibration for improved accuracy.",
-        scheduled_start_datetime=""
+        scheduled_start_datetime="",
+        build_time="30"
     ),
     ProposalModel(
         id="20230110085749",
@@ -33,6 +35,7 @@ PROPOSAL_MODELS: list[ProposalModel] = [
         instrument_product="c84Mk",
         instrument_integration_time="15",
         instrument_band="l",
+        instrument_center_freq="8",
         instrument_pool_resources="pRg3Kz",
         lst_start="22:00",
         lst_start_end="23:44",
@@ -41,7 +44,8 @@ PROPOSAL_MODELS: list[ProposalModel] = [
         avoid_sunrise_sunset="No",
         minimum_antennas="100",
         general_comments="Improve data visualization for better insights.",
-        scheduled_start_datetime=""
+        scheduled_start_datetime="",
+        build_time="30"
     ),
     ProposalModel(
         id="20230110085747",
@@ -51,6 +55,7 @@ PROPOSAL_MODELS: list[ProposalModel] = [
         instrument_product="c856M4k",
         instrument_integration_time="10",
         instrument_band="l",
+        instrument_center_freq="2",
         instrument_pool_resources="wKo3Q6",
         lst_start="18:00",
         lst_start_end="21:44",
@@ -59,7 +64,8 @@ PROPOSAL_MODELS: list[ProposalModel] = [
         avoid_sunrise_sunset="Yes",
         minimum_antennas="80",
         general_comments="Integrate with external data server for improved data processing.",
-        scheduled_start_datetime=""
+        scheduled_start_datetime="",
+        build_time="30"
     ),
 ]
 
