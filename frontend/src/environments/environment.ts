@@ -1,5 +1,4 @@
 export const environment = {
     production: true,
-    host: "localhost",
-    port: 8000
+    api_url: "http://api-scheduler.camlab.kat.ac.za"
 };

@@ -8,7 +8,7 @@ import { TimetableModel } from '../interfaces/timetable-model';
   providedIn: 'root'
 })
 export class TimetableService {
-  url: string = `http://${environment.host}:${environment.port}/api/v1/timetables/`;
+  url: string = `${environment.api_url}/api/v1/timetables/`;
   headers: HttpHeaders = new HttpHeaders({
       'Content-Type': 'application/json'
     });
