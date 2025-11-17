@@ -9,7 +9,7 @@ import { ProposalModel } from '../interfaces/proposal-model';
 })
 export class ProposalService {
 
-  private url: string = `${environment.api_url}:3000/proposals`;
+  private url: string = `${environment.apiUrl}:3000/proposals`;
   private headers: HttpHeaders = new HttpHeaders({
     'Content-Type': 'application/json',
     'Accept': 'application/json'
