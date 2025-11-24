@@ -83,6 +83,28 @@ class Proposal():
         self.score: float = score
         self.scheduled_start_datetime: datetime | None = scheduled_start_datetime
 
+    def get_utc_windows(self, proposed_date: date) -> list[tuple[datetime, datetime]]:
+        """
+        Computes the Local Sidereal Time (LST) windows in UTC for a given proposal on a specific date.
+
+        Args:
+            proposed_date (date): The date for which to compute the LST windows.
+
+        Returns:
+            list[tuple[datetime, datetime]]: A list of tuples representing the start and end datetimes of the LST windows in UTC.
+        """
+        lst_start_time_utc = lst_to_utc(proposed_date, self.lst_start_time)
+        lst_end_time_utc = lst_to_utc(proposed_date, self.lst_start_end_time)
+
+        if lst_start_time_utc > lst_end_time_utc:
+            # Two LST windows
+            first_window = (datetime.combine(proposed_date, datetime.min.time()), lst_end_time_utc)
+            second_window = (lst_start_time_utc, datetime.combine(proposed_date, datetime.max.time()))
+            return [first_window, second_window]
+        else:
+            # Single LST window
+            return [(lst_start_time_utc, lst_end_time_utc)]
+
    #----> Methods to check constraints <----#
 
     def lst_start_end_time_constraint_met(self, proposed_start_datetime: datetime) -> bool:
@@ -95,26 +117,8 @@ class Proposal():
         Returns:
             bool: True if the proposed start time is within the allowed LST range, False otherwise.
         """
-        # Convert LST start and end times to UTC for the proposed date
-        lst_start_time_utc = lst_to_utc(proposed_start_datetime.date(), self.lst_start_time)
-        lst_end_time_utc = lst_to_utc(proposed_start_datetime.date(), self.lst_start_end_time)
-
         is_within_lst_range: bool = False
-
-        # Check if we have two LST windows
-        if lst_start_time_utc > lst_end_time_utc:
-            # First window: 00:00:00 to lst_end_time_utc
-            first_window_start = datetime.combine(proposed_start_datetime.date(), datetime.min.time())
-            first_window_end = lst_end_time_utc
-
-            # Second window: lst_start_time_utc to 23:59:59
-            second_window_start = lst_start_time_utc
-            second_window_end = datetime.combine(proposed_start_datetime.date(), datetime.max.time())
-
-            # Check if proposed start datetime is within either window
-            is_within_lst_range = (first_window_start <= proposed_start_datetime <= first_window_end) or (second_window_start <= proposed_start_datetime <= second_window_end)
-        else:
-            # Single LST window
+        for lst_start_time_utc, lst_end_time_utc in get_lst_windows(self, proposed_start_datetime.date()):
             is_within_lst_range = lst_start_time_utc <= proposed_start_datetime <= lst_end_time_utc
 
         return is_within_lst_range
