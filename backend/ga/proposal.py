@@ -118,7 +118,7 @@ class Proposal():
             bool: True if the proposed start time is within the allowed LST range, False otherwise.
         """
         is_within_lst_range: bool = False
-        for lst_start_time_utc, lst_end_time_utc in get_lst_windows(self, proposed_start_datetime.date()):
+        for lst_start_time_utc, lst_end_time_utc in self.get_utc_windows(proposed_start_datetime.date()):
             is_within_lst_range = lst_start_time_utc <= proposed_start_datetime <= lst_end_time_utc
 
         return is_within_lst_range
