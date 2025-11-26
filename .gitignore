@@ -1,15 +1,11 @@
+# Backend files
 venv/
-
 __pycache__/
-
 .pytest_cache/
-
-*.DS_Store
-
-obs_data.json
-
-global_vars.json
 
 # Fake API files
 fake/*.json
+
+# Backend Temporal files
+backend/tmp/*json
 
