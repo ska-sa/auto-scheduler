@@ -1,10 +1,7 @@
 import random
-import copy
 from datetime import date, datetime, timedelta
 from .proposal import Proposal
-from katmlutils.utils import get_global_vars    
-
-
+from katmlutils.utils import get_global_vars
 
 START_DATE: date = date.today()
 END_DATE: date = date.today()
@@ -24,7 +21,7 @@ def generate_random_date() -> date:
     days: int = random.randint(0, delta_days)
     return START_DATE + timedelta(days=days)
 
-def generate_random_start_datetime(proposal: Proposal) -> datetime|None:
+def generate_random_start_datetime(proposal: Proposal) -> datetime | None:
     """
     Generates a random start datetime for a proposal, ensuring that all constraints are met.
 
@@ -34,19 +31,30 @@ def generate_random_start_datetime(proposal: Proposal) -> datetime|None:
     Returns:
         datetime|None: A randomly generated start datetime that meets all constraints, or None if no valid datetime could be found.
     """
-    for _ in range(5):
-        start_date = generate_random_date()
-        for _ in range(30):
-            # Attempting to randomly generate seconds offsets 30 times for this start date
-            proposed_start_datetime:datetime = datetime.combine(date=start_date, time=datetime.min.time()) + timedelta(seconds=random.randint(0, 24 * 60 * 60))
-            if proposal.all_constraints_met(proposed_start_datetime):
-                return proposed_start_datetime
+    observation_date: date = generate_random_date()
+    # Get LST windows for the proposal on the selected observation date
+    lst_windows = proposal.get_utc_windows(observation_date)
+
+    for lst_window_start_utc, lst_window_end_utc in lst_windows:
+        available_window_seconds = int((lst_window_end_utc - lst_window_start_utc).total_seconds())
+
+        random_offset_seconds = random.randint(0, available_window_seconds)
+
+
+        # Try start times at beginning, random offset, and end of the window (minus proposal duration)
+        candidate_offsets = {0, random_offset_seconds, available_window_seconds}
+
+        for offset_seconds in candidate_offsets:
+            candidate_start_datetime = lst_window_start_utc + timedelta(seconds=offset_seconds)
+        if proposal.all_constraints_met(candidate_start_datetime):
+                return candidate_start_datetime
     return None
 
 class Individual:
     """
     An Individual represents a candidate solution in an optimization problem, typically in the context of evolutionary algorithms.
     """
+
     def __init__(self, schedules: list[Proposal] = []):
         """
         Initialize an Individual object.
@@ -61,10 +69,17 @@ class Individual:
         START_DATE, END_DATE, proposals_dict = get_global_vars()
         PROPOSALS = [Proposal.from_dict(p) for p in proposals_dict]
         self.schedules: list[Proposal] = []
+
         if schedules == []:
             self.generate()
         else:
             self.schedules = schedules
+
+        # Metrics related attributs
+        self.total_num_of_proposals: int = len(self.schedules)
+        self.total_num_of_scheduled_proposals: int = 0
+        self.total_scheduled_non_clash_time: int = 0
+        self.total_proposals_duration_time: int = sum(p.simulated_duration for p in self.schedules)
 
     def generate(self) -> None:
         """
@@ -79,109 +94,96 @@ class Individual:
         global PROPOSALS
         for proposal in PROPOSALS:
             start_datetime = generate_random_start_datetime(proposal) if random.random() > 0.25 else None
-            schedule_proposal: Proposal = proposal
+            schedule_proposal: Proposal = Proposal(**vars(proposal)) # Creating a copy
             schedule_proposal.scheduled_start_datetime = start_datetime
             self.schedules.append(schedule_proposal)
         return
-        
+
     def compute_fitness(self) -> float:
         """
-        Compute the fitness of the Individual based on the scheduled proposals and potential clashes.
+        Compute the fitness for the individual's schedule, which is computed by total_correctly_scheduled_time / total_proposals_duration. 
 
         Args:
             None
 
         Returns:
-            float: The fitness score of the Individual, ranging from 0.0 (worst) to 1.0 (best).
+            float: Fitness in range [0, 1]
         """
-        total_proposal_duration: int = 0
-        total_clash_time: float = 0
-        total_unscheduled_time: int = 0
-        num_scheduled_proposals: int = 0
+        proposals = sorted(
+            self.schedules,
+            key=lambda p: p.scheduled_start_datetime or datetime.max
+        )
 
-        for proposal in self.schedules:
-            total_proposal_duration += proposal.simulated_duration
-            if proposal.scheduled_start_datetime is not None:
-                num_scheduled_proposals += 1
-                for another_proposal in self.schedules:
-                    if (proposal.id != another_proposal.id):
-                        if another_proposal.scheduled_start_datetime is not None:
-                            # Calculate end times for both proposals
-                            proposal_end_datetime = proposal.scheduled_start_datetime + timedelta(seconds=proposal.simulated_duration)
-                            another_proposal_end_datetime = another_proposal.scheduled_start_datetime + timedelta(seconds=another_proposal.simulated_duration)
+        scheduled: list[Proposal] = [p for p in proposals if p.scheduled_start_datetime is not None]
 
-                            # Calculate clash time
-                            max_start = max(proposal.scheduled_start_datetime, another_proposal.scheduled_start_datetime)
-                            min_end = min(proposal_end_datetime, another_proposal_end_datetime)
-                            
-                            # Calculate clash time in seconds
-                            clash_time = max(0, (min_end - max_start).total_seconds())
-                            total_clash_time += clash_time
-                        else:
-                            total_unscheduled_time += proposal.simulated_duration
-            else:
-                total_unscheduled_time += proposal.simulated_duration
+        # Update count
+        self.total_num_of_scheduled_proposals = len(scheduled)
 
-        # If no proposals are scheduled, return a score of 0
-        if num_scheduled_proposals == 0:
-            return 0.0 
-        # Return the score as a fraction of non-clash time to total time
-        return ((total_proposal_duration - total_clash_time) / (total_proposal_duration)) * (0.95 ** (len(self.schedules) - num_scheduled_proposals))
- 
-    def crossover(self, schedules: list[Proposal]) -> list[Proposal]:
-        """
-        Perform crossover between the schedules of the current Individual and the provided schedules.
+        if not scheduled or self.total_proposals_duration_time == 0:
+            return 0.0
 
-        Args:
-            schedules (list[Proposa]): The schedules of another Individual to be used in the crossover operation.
+        # Capture start and end for all proposals
+        starts: list[datetime] = [p.scheduled_start_datetime for p in scheduled]
+        ends: list[datetime] = [p.scheduled_start_datetime + timedelta(seconds=p.simulated_duration)
+                for p in scheduled]
 
-        Returns:
-            list[Proposal]: The offspring's schedules resulting from the crossover operation.
-        """
-        offspring_schedules: list[Proposal] = list()
-        for schedule_1, schedule_2 in zip(self.schedules, schedules):
-            offspring_schedules.append(schedule_1 if random.random() > 0.5 else schedule_2)
-        return offspring_schedules
+        # Compute total clash time
+        total_clash: int = 0
+        n = self.total_num_of_scheduled_proposals
+
+        for i in range(n):
+            for j in range(i + 1, n):
+                latest_start: datetime = max(starts[i], starts[j])
+                earliest_end: datetime = min(ends[i], ends[j])
+
+                overlap: int = (earliest_end - latest_start).total_seconds()
+                if overlap > 0:
+                    total_clash += overlap
+
+        # Total scheduled durations
+        total_scheduled: int = sum(p.simulated_duration for p in scheduled)
+
+        # Non-clashing scheduled time
+        self.total_scheduled_non_clash_time = int(max(0.0, total_scheduled - total_clash))
+
+        # Final fitness
+        fitness: float = self.total_scheduled_non_clash_time / self.total_proposals_duration_time
+
+        # Clamp safe range
+        return max(0.0, min(1.0, fitness))
     
-    def mutation(self, mutation_rate: float = 0.3) -> None:
-        """
-        Perform mutation on the schedules of the Individual.
-
-        Args:
-            mutation_rate (float, optional): The rate of mutation, ranging from 0.0 to 1.0. Defaults to 0.3.
-
-        Returns:
-            None
-        """
-        num_of_mutable_schedules: int = int(len(self.schedules) * mutation_rate)
-        mutation_indexes: list[int] = list()  # Use a set for unique mutation indexes
-
-        # Before mutation copy schedules and fitness
-        schedules_before_mutation: list[Proposal] = copy.deepcopy(self.schedules)
-        schedules_to_mutate: list[Proposal] = copy.deepcopy(self.schedules)
-        fitnes_before_mutation: float = self.compute_fitness()
-
-        while len(mutation_indexes) < num_of_mutable_schedules:
-            mutation_index = random.randint(0, len(self.schedules) - 1)
-            
-            if mutation_index not in mutation_indexes:
-                proposal: Proposal = schedules_to_mutate[mutation_index]
-                proposed_start_datetime: datetime|None = proposal.scheduled_start_datetime
-
-                # Setting higher mutation chance for unscheduled proposals, and lower for scheduled ones
-                threshold = 0.25 if proposal.scheduled_start_datetime is None else 0.75
-                if random.random() > threshold:
-                    proposed_start_datetime = generate_random_start_datetime(proposal) if random.random() > 0.25 else None  # Compute new start_datetime
-
-                # Mutate the schedule
-                schedules_to_mutate[mutation_index].scheduled_start_datetime = proposed_start_datetime  # Mutate the start_datetime at this mutation index
-                mutation_indexes.append(mutation_index)
-
-        # After mutation
-        self.schedules = schedules_to_mutate
-        fitnes_after_mutation: float = self.compute_fitness()
+    def crossover(self, schedules: list[Proposal]) -> list[Proposal]: 
+        """ 
+        Perform crossover between the schedules of the current Individual and the provided schedules. 
         
-        # Randomly decide wether to revert mutation that worsen the fitness
-        if random.random() > 0.25 and fitnes_before_mutation > fitnes_after_mutation:
-            self.schedules = schedules_before_mutation
+        Args: 
+            schedules (list[Proposa]): The schedules of another Individual to be used in the crossover operation. 
+            
+        Returns: 
+            list[Proposal]: The offspring's schedules resulting from the crossover operation. 
+        """ 
+        offspring_schedules: list[Proposal] = []
+        for schedule1, schedule2 in zip(self.schedules, schedules): 
+            # Pick s randomly from either s1 or s2 
+            schedule = schedule1 if random.random() > 0.5 else schedule2
+            offspring_schedules.append(Proposal(**vars(schedule))) # Creating a copy
+        return offspring_schedules 
+        
+    def mutation(self, mutation_rate: float = 0.3) -> None: 
+        """ 
+        Perform mutation on the schedules of the Individual. 
+        
+        Args: 
+            mutation_rate (float, optional): The rate of mutation, ranging from 0.0 to 1.0. Defaults to 0.3. 
+            
+        Returns: 
+            None 
+        """ 
+        n: int = len(self.schedules) 
+        num_mutations: int = int(n * mutation_rate) 
+        indexes: list[int] = random.sample(range(n), num_mutations) 
+        for idx in indexes:
+            p = self.schedules[idx]
+            proposed_start_datetime = generate_random_start_datetime(p) if random.random() > 0.25 else None
+            p.scheduled_start_datetime = proposed_start_datetime
         return

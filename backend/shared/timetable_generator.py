@@ -1,4 +1,3 @@
-import random
 from datetime import date, datetime
 from ga import Proposal, Timetable, Individual, Genetic_Algorithm, update_global_vars, parse_time
 from model import ProposalModel, TimetableModel
@@ -19,7 +18,7 @@ def proposal_model_to_proposal(proposal_model: ProposalModel) -> Proposal:
         simulated_duration=int(proposal_model.simulated_duration),
         night_obs=proposal_model.night_obs.lower() == "yes",
         avoid_sunrise_sunset=proposal_model.avoid_sunrise_sunset.lower() == "yes",
-        minimum_antennas=int(proposal_model.minimum_antennas),
+        minimum_antennas = int(proposal_model.minimum_antennas) if str(proposal_model.minimum_antennas).isdigit() else 58,
         general_comments=proposal_model.general_comments,
         scheduled_start_datetime=None if proposal_model.scheduled_start_datetime == "" else datetime.strptime(proposal_model.scheduled_start_datetime, "%Y-%m-%d %H:%M:%S")
     )
@@ -68,7 +67,7 @@ def generate_timetable(timetable_id: int, timetable_name: str, start_date: date,
         # If so, seed the initial population with the existing scheduled proposals
         initial_individuals.append(Individual(schedules=proposals))
 
-    ga = Genetic_Algorithm(num_of_individuals=10, num_of_generations=random.randint(100, 250), initial_individuals=initial_individuals)
+    ga = Genetic_Algorithm(num_of_individuals=10, num_of_generations=1000, initial_individuals=initial_individuals)
     scheduled_proposals = ga.get_best_fit_individual().schedules
 
     best_timetable = Timetable(schedules=scheduled_proposals)
