@@ -25,6 +25,7 @@ class CreateTimetableModel(BaseModel):
     start_date: str
     end_date: str
     proposals: list[ProposalModel]
+    scheduling_method: str = "genetic_algorithm"  # "genetic_algorithm" or "reinforcement_learning"
 
 
 class TimetableModel(CreateTimetableModel):
