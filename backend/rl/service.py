@@ -1,3 +1,4 @@
+import os
 import httpx
 from typing import List, Optional
 from pydantic import BaseModel, Field
@@ -21,13 +22,13 @@ class ScheduleRequest(BaseModel):
     skip_impossible_times: bool = Field(default=True, description="Skip impossible time slots automatically")
 
 
-async def call_rl_backend(schedule_request: ScheduleRequest, rl_backend_url: str = "http://localhost:8001") -> TimetableModel:
+async def call_rl_backend(schedule_request: ScheduleRequest, rl_backend_url: str = None) -> TimetableModel:
     """
     Calls the reinforcement learning backend to generate a timetable.
 
     Args:
         schedule_request (ScheduleRequest): The scheduling request containing timetable and parameters.
-        rl_backend_url (str): The base URL of the RL backend service.
+        rl_backend_url (str): The base URL of the RL backend service. If not provided, uses RL_BACKEND_URL env var or defaults to http://localhost:8001
 
     Returns:
         TimetableModel: The scheduled timetable returned from the RL backend.
@@ -35,11 +36,14 @@ async def call_rl_backend(schedule_request: ScheduleRequest, rl_backend_url: str
     Raises:
         httpx.HTTPError: If the request to the RL backend fails.
     """
+    if rl_backend_url is None:
+        rl_backend_url = os.getenv("RL_BACKEND_URL", "http://localhost:8001")
+    
     async with httpx.AsyncClient() as client:
         response = await client.post(
-            f"{rl_backend_url}/api/v1/schedule",
+            f"{rl_backend_url}/schedule",
             json=schedule_request.model_dump(),
             timeout=30.0
         )
         response.raise_for_status()
-        return TimetableModel(**response.json())
+        return TimetableModel(**response.json().get('timetable'))
