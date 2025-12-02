@@ -179,7 +179,8 @@ export class GenerateTimetableComponent {
       name: "", // Default name should be an empty str
       start_date: this.generateTimetableForm.get('startDate')?.value,
       end_date: this.generateTimetableForm.get('endDate')?.value,
-      proposals: selectedProposals
+      proposals: selectedProposals,
+      scheduling_method: 'reinforcement_learning',
     };
 
     this.timetableService.postTimetable(timetableData).subscribe({
