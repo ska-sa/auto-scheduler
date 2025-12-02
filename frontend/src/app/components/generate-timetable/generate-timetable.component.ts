@@ -7,6 +7,7 @@ import { TimetableService } from '../../services/timetable.service';
 import { ProposalService } from '../../services/proposal.service';
 import { TimetableModel } from '../../interfaces/timetable-model';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-generate-timetable',
@@ -14,6 +15,7 @@ import { CommonModule } from '@angular/common';
     RouterOutlet,
     CommonModule,
     ReactiveFormsModule,
+    FormsModule,
   ],
   templateUrl: './generate-timetable.component.html',
   styleUrl: './generate-timetable.component.css'
@@ -22,11 +24,13 @@ export class GenerateTimetableComponent {
   proposals: Proposal[] = [];
   proposalsSelection: boolean[] = [];
   remainingHours: number = 0.0;
+  schedulingMethod: string = 'genetic_algorithm';
 
   generateTimetableForm: FormGroup;
 
   isLoading: boolean = true;
-  showProposalsList: boolean = false;  
+  showProposalsList: boolean = false;
+  showModelSelection: boolean = false;  
 
   constructor(private formBuilder: FormBuilder, private timetableService: TimetableService, private proposalService: ProposalService, public router: Router) {
     this.generateTimetableForm = this.formBuilder.group({
@@ -180,7 +184,7 @@ export class GenerateTimetableComponent {
       start_date: this.generateTimetableForm.get('startDate')?.value,
       end_date: this.generateTimetableForm.get('endDate')?.value,
       proposals: selectedProposals,
-      scheduling_method: 'reinforcement_learning',
+      scheduling_method: this.schedulingMethod,
     };
 
     this.timetableService.postTimetable(timetableData).subscribe({
@@ -220,6 +224,17 @@ export class GenerateTimetableComponent {
         break;
       }
     }
+    return;
+  }
+
+  nextFromProposals(): void {
+    this.showProposalsList = false;
+    this.showModelSelection = true;
+    return;
+  }
+
+  selectModel(model: string): void {
+    this.schedulingMethod = model;
     return;
   }
 }
