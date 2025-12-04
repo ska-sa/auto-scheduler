@@ -34,8 +34,17 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - RL_BACKEND_URL=http://kat-rlscheduler-api:8000
+      - RL_BACKEND_URL=http://auto-scheduler-rlscheduler-api:8000
     volumes:
       - ./backend/outputs:/app/outputs
+    networks:
+      - shared-network
+  scheduler-api:
+    image: kat-rlscheduler-scheduler-api:latest
+    container_name: auto-scheduler-rlscheduler-api
+    ports:
+      - "8001:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
     networks:
       - shared-network

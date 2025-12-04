@@ -43,7 +43,7 @@ async def call_rl_backend(schedule_request: ScheduleRequest, rl_backend_url: str
         response = await client.post(
             f"{rl_backend_url}/schedule",
             json=schedule_request.model_dump(),
-            timeout=30.0
+            timeout=6000.0
         )
         response.raise_for_status()
         return TimetableModel(**response.json().get('timetable'))
