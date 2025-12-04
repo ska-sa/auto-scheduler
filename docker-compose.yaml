@@ -40,6 +40,7 @@ services:
     networks:
       - shared-network
   scheduler-api:
+    # NB! You need to build this image separately using docker-compose in kat-rlscheduler repo
     image: kat-rlscheduler-scheduler-api:latest
     container_name: auto-scheduler-rlscheduler-api
     ports:
