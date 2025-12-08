@@ -133,9 +133,9 @@
                 </p>
                 <div class="form-group pb-4">
                     <div class="form-check">
-                        <input class="form-check-input dark-radio" type="radio" id="genetic_algorithm" name="schedulingMethod"
-                            value="genetic_algorithm" [(ngModel)]="schedulingMethod" 
-                            (change)="selectModel('genetic_algorithm')" [disabled]="isLoading">
+                        <input class="form-check-input dark-radio" type="radio" id="genetic_algorithm" 
+                            name="schedulingMethod" value="genetic_algorithm" [(ngModel)]="schedulingMethod" 
+                            (change)="selectModel('genetic_algorithm')" [disabled]="isLoading" checked>
                         <label class="form-check-label" for="genetic_algorithm">
                             <strong>Genetic Algorithm</strong>
                             <div class="fw-lighter fst-italic">Uses evolutionary algorithms for optimization.</div>
