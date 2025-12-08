@@ -1,5 +1,9 @@
 version: '3.8'
 
+networks:
+  shared-network:
+    driver: bridge
+
 services:
   fake-obs-data-service:
     image: fake-obs-data-image
@@ -9,6 +13,8 @@ services:
       dockerfile: Dockerfile
     ports:
       - "3000:3000"
+    networks:
+      - shared-network
   auto-scheduler-frontend-service:
     image: auto-scheduler-frontend-image
     container_name: auto-scheduler-frontend-container
@@ -17,6 +23,8 @@ services:
       dockerfile: Dockerfile
     ports:
       - "4200:4200"
+    networks:
+      - shared-network
   auto-scheduler-backend-service:
     image: auto-scheduler-backend-image
     container_name: auto-scheduler-backend-container
@@ -25,5 +33,19 @@ services:
       dockerfile: Dockerfile
     ports:
       - "8000:8000"
+    environment:
+      - RL_BACKEND_URL=http://auto-scheduler-rlscheduler-api:8000
     volumes:
       - ./backend/outputs:/app/outputs
+    networks:
+      - shared-network
+  scheduler-api:
+    # NB! You need to build this image separately using docker-compose in kat-rlscheduler repo
+    image: kat-rlscheduler-scheduler-api:latest
+    container_name: auto-scheduler-rlscheduler-api
+    ports:
+      - "8001:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+    networks:
+      - shared-network

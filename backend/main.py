@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from model import CreateTimetableModel, TimetableModel
 from shared.timetable_generator import generate_timetable, regenerate_timetable
+from rl.service import call_rl_backend, ScheduleRequest
 
 app = FastAPI()
 router_url_prefix = "/api/v1/timetables/"
@@ -72,12 +73,12 @@ def get_timetable(timetable_id: int):
     return next((t for t in timetables if t.id == timetable_id), None)
 
 @app.post(router_url_prefix, response_model=TimetableModel)
-def create_timetable(create_timetable: CreateTimetableModel):
+async def create_timetable(create_timetable: CreateTimetableModel):
     """
-    Generates a new timetable based on the provided proposals using Genetic Algorithm.
+    Generates a new timetable based on the provided proposals using either Genetic Algorithm or Reinforcement Learning.
 
     Args:
-        create_timetable (CreateTimetableModel): Input for creating a timetable that contains start date, end date, and proposals.
+        create_timetable (CreateTimetableModel): Input for creating a timetable that contains start date, end date, proposals, and scheduling method.
 
     Returns:
         JSON object of the newly generated timetable.
@@ -87,7 +88,22 @@ def create_timetable(create_timetable: CreateTimetableModel):
     timetable_name: str = random.choice(names)
     start_date = date.fromisoformat(create_timetable.start_date)
     end_date = date.fromisoformat(create_timetable.end_date)
-    generated_timetable = generate_timetable(timetable_id, timetable_name, start_date, end_date, create_timetable.proposals)
+    
+    if create_timetable.scheduling_method == "reinforcement_learning":
+        # Create a temporary timetable for the RL request
+        temp_timetable = TimetableModel(
+            id=timetable_id,
+            name=timetable_name,
+            start_date=create_timetable.start_date,
+            end_date=create_timetable.end_date,
+            proposals=create_timetable.proposals
+        )
+        num_days = (end_date - start_date).days
+        schedule_request = ScheduleRequest(timetable=temp_timetable, num_days=num_days)
+        generated_timetable = await call_rl_backend(schedule_request)
+    else:  # Default to genetic_algorithm
+        generated_timetable = generate_timetable(timetable_id, timetable_name, start_date, end_date, create_timetable.proposals)
+    
     timetables.append(generated_timetable)
     return generated_timetable
 

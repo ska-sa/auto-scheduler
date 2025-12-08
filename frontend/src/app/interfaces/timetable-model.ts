@@ -6,4 +6,5 @@ export interface TimetableModel {
     start_date: string;
     end_date: string;
     proposals: ProposalModel[];
+    scheduling_method?: string; // default: 'genetic_algorithm'
 }

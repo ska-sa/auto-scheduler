@@ -117,8 +117,48 @@
                         <i class="fa fa-trash"></i> Clear
                     </button>
                     &nbsp;
-                    <button class="btn btn-outline-success" type="submit" 
-                        [disabled]="generateTimetableForm.invalid || !proposalsSelection.includes(true) || remainingHours < 0">
+                    <button class="btn btn-outline-primary" type="button" 
+                        (click)="nextFromProposals()"
+                        [disabled]="!proposalsSelection.includes(true) || remainingHours < 0">
+                        <i class="fa fa-arrow-right"></i> Next
+                    </button>
+                </div>
+            </ng-container>
+
+            <ng-container *ngIf="showModelSelection == true">
+                <p>
+                    <span class="fw-bold">Step 3:</span>
+                    &nbsp;
+                    <span class="fw-lighter fst-italic">Select which model to use for scheduling.</span>
+                </p>
+                <div class="form-group pb-4">
+                    <div class="form-check">
+                        <input class="form-check-input dark-radio" type="radio" id="genetic_algorithm" 
+                            name="schedulingMethod" value="genetic_algorithm" [(ngModel)]="schedulingMethod" 
+                            (change)="selectModel('genetic_algorithm')" [disabled]="isLoading" checked>
+                        <label class="form-check-label" for="genetic_algorithm">
+                            <strong>Genetic Algorithm</strong>
+                            <div class="fw-lighter fst-italic">Uses evolutionary algorithms for optimization.</div>
+                        </label>
+                    </div>
+                    <div class="form-check mt-3">
+                        <input class="form-check-input dark-radio" type="radio" id="reinforcement_learning" name="schedulingMethod"
+                            value="reinforcement_learning" [(ngModel)]="schedulingMethod" 
+                            (change)="selectModel('reinforcement_learning')" [disabled]="isLoading">
+                        <label class="form-check-label" for="reinforcement_learning">
+                            <strong>Reinforcement Learning</strong>
+                            <div class="fw-lighter fst-italic">Uses machine learning for optimal scheduling.</div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="text-end pt-3">
+                    <button class="btn btn-outline-secondary" type="button" (click)="cancelTimetableGeneration()">
+                        <i class="fa fa-arrow-left"></i> Back
+                    </button>
+                    &nbsp;
+                    <button class="btn btn-outline-success" type="submit" [disabled]="generateTimetableForm.invalid || isLoading">
                         <i class="fa-solid fa-wand-magic-sparkles"></i> Generate
                     </button>
                 </div>
