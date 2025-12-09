@@ -3,8 +3,6 @@ venv/
 __pycache__/
 .pytest_cache/
 
-# Fake API files
-fake/*.json
 
 # Backend Temporal files
 backend/tmp/*json
