@@ -14,5 +14,7 @@ export interface ProposalModel {
     avoid_sunrise_sunset: string;
     minimum_antennas: string;
     general_comments: string;
+    prefered_dates_start_date: string[];
+    prefered_dates_end_date: string[];
     scheduled_start_datetime: string;
 }
