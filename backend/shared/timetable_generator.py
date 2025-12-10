@@ -20,6 +20,8 @@ def proposal_model_to_proposal(proposal_model: ProposalModel) -> Proposal:
         avoid_sunrise_sunset=proposal_model.avoid_sunrise_sunset.lower() == "yes",
         minimum_antennas = int(proposal_model.minimum_antennas) if str(proposal_model.minimum_antennas).isdigit() else 58,
         general_comments=proposal_model.general_comments,
+        prefered_dates_start_date=[date.fromisoformat(d) for d in proposal_model.prefered_dates_start_date],
+        prefered_dates_end_date=[date.fromisoformat(d) for d in proposal_model.prefered_dates_end_date],
         scheduled_start_datetime=None if proposal_model.scheduled_start_datetime == "" else datetime.strptime(proposal_model.scheduled_start_datetime, "%Y-%m-%d %H:%M:%S")
     )
 
@@ -41,6 +43,8 @@ def proposal_to_proposal_model(proposal: Proposal) -> ProposalModel:
         avoid_sunrise_sunset="yes" if proposal.avoid_sunrise_sunset else "no",
         minimum_antennas=str(proposal.minimum_antennas),
         general_comments=proposal.general_comments,
+        prefered_dates_start_date=[d.isoformat() for d in proposal.prefered_dates_start_date],
+        prefered_dates_end_date=[d.isoformat() for d in proposal.prefered_dates_end_date],
         scheduled_start_datetime=proposal.scheduled_start_datetime.strftime("%Y-%m-%d %H:%M:%S") if proposal.scheduled_start_datetime else ""
     )
 
