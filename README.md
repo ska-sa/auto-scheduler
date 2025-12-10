@@ -14,16 +14,6 @@
 
 - `git clone https://github.com/ska-sa/genetic-algorithm-auto-scheduler`
 
-### Running the Fake API:
-
-- Open new terminal, and `cd fake`.
-
-- Install `json-server` package using `npm install json-server`.
-
-- Download the latest [obs_data.json](https://drive.google.com/file/d/1UPLtzHVAgxMaIVx9trm67oDKz342xu6x/view?usp=sharing) file [here](https://drive.google.com/file/d/1UPLtzHVAgxMaIVx9trm67oDKz342xu6x/view?usp=sharing).
-
-- Run the the server `json-server obs_data.json`.
-
 ### Running the Backend:
 
 - Open new terminal, and `cd backend`.
@@ -56,9 +46,7 @@
 
 - **backend/**: For the backend files including the FASTAPI for Timetables, and GA module.
 
-- **fake/**: For the fake KATStore and ObsData API.
-
-- **frontend/**: For the fake frontend angular application for generating Timetables.
+- **frontend/**: For the frontend angular application for generating Timetables.
 
 - **res**: Contains images used in the README.md.
 
