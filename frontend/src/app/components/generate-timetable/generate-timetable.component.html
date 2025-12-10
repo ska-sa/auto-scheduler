@@ -1,175 +1,168 @@
-<h3 class="p-3 pb-0 d-flex justify-content-between">
-    <span>Generate New Timetable</span>
+<!-- heading -->
+<h3 class="p-3 pb-0 d-flex justify-content-between align-items-center">
+    <span class="fs-5 fw-bold">Generate New Timetable</span>
+    <small class="text-muted">Create a clash-free observing schedule</small>
 </h3>
-<ng-container *ngIf="isLoading == false">
-    <div class="container-fluid">
-        <form class="border p-3" [formGroup]="generateTimetableForm" (ngSubmit)="generateTimetable()">
-            <div>
-                <span class="fw-bold">Step 1:</span>
-                &nbsp;
-                <span class="fw-lighter fst-italic">Set the start and end dates for the timetable.</span>
-            </div>
 
-            <!-- Start Date -->
-            <div class="form-group pb-4">
-                <label for="startDate">Start&nbsp;Date</label>
-                <input id="startDate" type="date" formControlName="startDate" class="form-control" placeholder="Start Date"  (change)="showProposalsList ? next(): null">
-                <ng-container *ngIf="generateTimetableForm.get('startDate')?.invalid && generateTimetableForm.get('startDate')?.touched && generateTimetableForm.get('startDate')?.errors?.['required']">
-                    <div class="text-danger">Start Date is required.</div>
-                </ng-container>
-                <ng-container *ngIf="generateTimetableForm.get('startDate')?.errors?.['invalidDate'] && generateTimetableForm.get('startDate')?.touched">
-                    <div class="text-danger">Start Date must be in a valid format (dd/mm/yyyy).</div>
-                </ng-container>
-                <ng-container *ngIf="generateTimetableForm.get('startDate')?.errors?.['startDateInvalid'] && generateTimetableForm.get('startDate')?.touched">
-                    <div class="text-danger">Start Date cannot be in the past. Please select today or a future date.</div>
-                </ng-container>
-            </div>
+<div class="container-fluid">
+    <form [formGroup]="generateTimetableForm" (ngSubmit)="generateTimetable()" class="border rounded p-3 bg-white">
 
-            <!-- End Date -->
-            <div class="form-group pb-4">
-                <label for="endDate">End&nbsp;Date</label>
-                <input id="endDate" type="date" formControlName="endDate" class="form-control" placeholder="End Date" (change)="showProposalsList ? next(): null">
-                <ng-container *ngIf="generateTimetableForm.get('endDate')?.invalid && generateTimetableForm.get('endDate')?.touched">
-                    <div class="text-danger">End Date is required.</div>
-                </ng-container>
-                <ng-container *ngIf="generateTimetableForm.get('endDate')?.errors?.['invalidDate'] && generateTimetableForm.get('endDate')?.touched">
-                    <div class="text-danger">End Date must be in a valid format (dd/mm/yyyy).</div>
-                </ng-container>
-                <ng-container *ngIf="generateTimetableForm?.errors?.['dateRangeInvalid'] && (generateTimetableForm.get('startDate')?.touched || generateTimetableForm.get('endDate')?.touched)">
-                    <div class="text-danger">End Date must be greater than or equal to Start Date.</div>
-                </ng-container>
-            </div>
-
-
-            <ng-container *ngIf="showProposalsList == false">
-                <div class="form-group pb-4">
-                    <button class="btn btn-primary" type="button" (click)="next()" [disabled]="generateTimetableForm.invalid">
-                        <i class="fa fa-arrow-right"></i> Next
-                    </button>
-                </div>
-            </ng-container>
-            <ng-container *ngIf="showProposalsList == true">
-                <p>
-                    <span class="fw-bold">Step 2:</span>
-                    &nbsp;
-                    <span class="fw-lighter fst-italic">Choose which proposals to include by ticking their corresponding boxes.</span>
-                </p>
+        <!-- STEP 1: Dates + CSV -->
+        <section id="dates-step" class="mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
                 <div>
-                    <div class="row fw-bold bg-light py-2">
-                        <div class="col-1">
-                            #
-                        </div>
-                        <div class="col-2">
-                            Proposal ID
-                        </div>
-                        <div class="col-2">
-                            Duration (in sec)
-                        </div>
-                        <div class="col">
-                            Description
-                        </div>
-                        <div class="col-1">
-                            Action
-                        </div>
-                    </div>
-                    <!-- List of Proposals -->
-                    <div class="row border-bottom py-1" *ngFor="let proposal of proposals; let i = index;">
-                        <div class="col-1" [ngClass]="!proposalsSelection[i] ? 'text-decoration-line-through opacity-50' : ''">
-                            {{ i + 1 }}
-                        </div>
-                        <div class="col-2" [ngClass]="!proposalsSelection[i] ? 'text-decoration-line-through opacity-50' : ''">
-                            {{ proposal.proposal_id }}
-                        </div>
-                        <div class="col-2" [ngClass]="!proposalsSelection[i] ? 'text-decoration-line-through opacity-50' : ''">
-                            {{ proposal.simulated_duration  }}
-                        </div>
-                        <div class="col" [ngClass]="!proposalsSelection[i] ? 'text-decoration-line-through opacity-50' : ''">
-                            {{ proposal.description  }}
-                        </div>
-                        <div class="col-1">
-                            <input type="checkbox" class="form-check-input" [checked]="proposalsSelection[i]" (change)="updateProposalSelection(i)" [disabled]="isLoading">
-                        </div>
-                    </div>
-                    <div class="row border-bottom py-1">
-                        <div class="col text-end py-3">
-                            <strong>Remaining Time: </strong>
-                            <span [ngClass]="remainingHours > 0 ? 'text-primary' : 'text-danger'">{{ remainingHours | number:'1.2-2' }} hours</span>
-                        </div>
+                    <span class="fw-bold">Step 1 — Dates & CSV</span>
+                    <div class="text-muted small">Set start/end dates and upload proposal CSV (required).</div>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Start Date</label>
+                    <input type="date" class="form-control" formControlName="startDate" [disabled]="isLoading">
+                    <div class="text-danger small mt-1"
+                        *ngIf="generateTimetableForm.get('startDate')?.touched && generateTimetableForm.get('startDate')?.errors?.['required']">
+                        Start date is required.</div>
+                    <div class="text-danger small mt-1"
+                        *ngIf="generateTimetableForm.get('startDate')?.errors?.['invalidDate']">Invalid date format.
                     </div>
                 </div>
 
-                <!-- Error Messages -->
-                <ng-container *ngIf="remainingHours < 0">
-                    <div class="text-danger">
-                        Total proposal duration exceeds the allowed timetable duration.
-                    </div>
-                </ng-container>
-
-                <ng-container *ngIf="!proposalsSelection.includes(true)">
-                    <div class="text-danger">
-                        At least 1 proposal should be selected.
-                    </div>
-                </ng-container>
-
-                <!-- Action Buttons -->
-                <div class="text-end pt-3">
-                    <button class="btn btn-outline-danger" type="button" (click)="cancelTimetableGeneration()">
-                        <i class="fa fa-trash"></i> Clear
-                    </button>
-                    &nbsp;
-                    <button class="btn btn-outline-primary" type="button" 
-                        (click)="nextFromProposals()"
-                        [disabled]="!proposalsSelection.includes(true) || remainingHours < 0">
-                        <i class="fa fa-arrow-right"></i> Next
-                    </button>
-                </div>
-            </ng-container>
-
-            <ng-container *ngIf="showModelSelection == true">
-                <p>
-                    <span class="fw-bold">Step 3:</span>
-                    &nbsp;
-                    <span class="fw-lighter fst-italic">Select which model to use for scheduling.</span>
-                </p>
-                <div class="form-group pb-4">
-                    <div class="form-check">
-                        <input class="form-check-input dark-radio" type="radio" id="genetic_algorithm" 
-                            name="schedulingMethod" value="genetic_algorithm" [(ngModel)]="schedulingMethod" 
-                            (change)="selectModel('genetic_algorithm')" [disabled]="isLoading" checked>
-                        <label class="form-check-label" for="genetic_algorithm">
-                            <strong>Genetic Algorithm</strong>
-                            <div class="fw-lighter fst-italic">Uses evolutionary algorithms for optimization.</div>
-                        </label>
-                    </div>
-                    <div class="form-check mt-3">
-                        <input class="form-check-input dark-radio" type="radio" id="reinforcement_learning" name="schedulingMethod"
-                            value="reinforcement_learning" [(ngModel)]="schedulingMethod" 
-                            (change)="selectModel('reinforcement_learning')" [disabled]="isLoading">
-                        <label class="form-check-label" for="reinforcement_learning">
-                            <strong>Reinforcement Learning</strong>
-                            <div class="fw-lighter fst-italic">Uses machine learning for optimal scheduling.</div>
-                        </label>
-                    </div>
+                <div class="col-md-4">
+                    <label class="form-label">End Date</label>
+                    <input type="date" class="form-control" formControlName="endDate" [disabled]="isLoading">
+                    <div class="text-danger small mt-1"
+                        *ngIf="generateTimetableForm.get('endDate')?.touched && generateTimetableForm.get('endDate')?.errors?.['required']">
+                        End date is required.</div>
                 </div>
 
-                <!-- Action Buttons -->
-                <div class="text-end pt-3">
-                    <button class="btn btn-outline-secondary" type="button" (click)="cancelTimetableGeneration()">
-                        <i class="fa fa-arrow-left"></i> Back
-                    </button>
-                    &nbsp;
-                    <button class="btn btn-outline-success" type="submit" [disabled]="generateTimetableForm.invalid || isLoading">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i> Generate
-                    </button>
+                <div class="col-md-4">
+                    <label class="form-label">Upload Proposals CSV</label>
+                    <input #fileInput type="file" accept=".csv" class="form-control" (change)="handleCsvUpload($event)"
+                        [disabled]="isLoading">
+                    <div class="text-danger small mt-1" *ngIf="csvError">{{ csvError }}</div>
+                    <div class="text-muted small mt-1">CSV must contain required columns (id, proposal_id,
+                        simulated_duration, ...).</div>
                 </div>
-            </ng-container>
-        </form>
+            </div>
+            <div class="text-end" *ngIf="step === 1">
+                <button type="button" class="btn btn-primary" (click)="step1Next()"
+                    [disabled]="generateTimetableForm.invalid || isLoading">
+                    Next <i class="fa fa-arrow-right ms-2"></i>
+                </button>
+            </div>
+        </section>
+
+        <hr>
+
+        <!-- STEP 2: Proposals list (always visible but disabled until CSV loaded) -->
+        <section id="proposals-step" class="mb-3" *ngIf="proposals.length > 0 && step >= 2">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div>
+                    <span class="fw-bold">Step 2 — Choose proposals</span>
+                    <div class="text-muted small">Select which proposals to include. Selections auto-populate to fit the
+                        timetable capacity.</div>
+                </div>
+            </div>
+
+            <div [class.opacity-50]="proposals.length === 0 || isLoading">
+                <div class="row fw-bold bg-light py-2 d-none d-md-flex">
+                    <div class="col-1">#</div>
+                    <div class="col-2">Proposal ID</div>
+                    <div class="col-2">Duration (s)</div>
+                    <div class="col">Description</div>
+                    <div class="col-1">Select</div>
+                </div>
+
+                <div *ngIf="proposals.length === 0" class="p-3 text-muted">
+                    No proposals loaded yet. Upload a CSV file in Step 1.
+                </div>
+
+                <div *ngFor="let p of proposals; let i = index" class="row align-items-center border-bottom py-2">
+                    <div class="col-1">{{ i + 1 }}</div>
+                    <div class="col-2 text-truncate">{{ p.proposal_id }}</div>
+                    <div class="col-2">{{ p.simulated_duration }}</div>
+                    <div class="col text-truncate">{{ p.description }}</div>
+                    <div class="col-1">
+                        <input type="checkbox" class="form-check-input" [checked]="proposalsSelection[i]"
+                            (change)="toggleProposalSelection(i)" [disabled]="isLoading || proposals.length === 0">
+                    </div>
+                </div>
+
+                <div class="row mt-2">
+                    <div class="col text-end">
+                        <strong>Remaining time:</strong>
+                        <span [ngClass]="remainingHours >= 0 ? 'text-primary' : 'text-danger'">
+                            {{ remainingHours | number:'1.2-2' }} hours
+                        </span>
+                        <div class="text-muted small">Timetable capacity: {{ timetableTotalHours() }} h</div>
+                    </div>
+                </div>
+            </div>
+            <div class="text-end" *ngIf="step === 2">
+                <button type="button" class="btn btn-outline-secondary me-2" (click)="back()" [disabled]="isLoading">
+                    <i class="fa fa-arrow-left"></i> Back
+                </button>
+
+                <button type="button" class="btn btn-primary" (click)="step2Next()"
+                    [disabled]="isLoading || proposals.length === 0 || !proposalsSelection.includes(true)">
+                    Next <i class="fa fa-arrow-right ms-2"></i>
+                </button>
+            </div>
+        </section>
+
+        <hr>
+
+        <!-- STEP 3: Model selection (always visible but disabled until previous) -->
+        <section id="model-step" class="mb-3" *ngIf="step === 3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div>
+                    <span class="fw-bold">Step 3 — Scheduling model</span>
+                    <div class="text-muted small">Pick algorithm to use for scheduling.</div>
+                </div>
+            </div>
+
+            <div [class.opacity-50]="!showModelSelection || isLoading">
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" id="ga" formControlName="schedulingMethod"
+                        value="genetic_algorithm" [disabled]="isLoading">
+                    <label class="form-check-label ms-2" for="ga">
+                        <strong>Genetic Algorithm</strong>
+                        <div class="small text-muted">Evolutionary optimization (fast, good default)</div>
+                    </label>
+                </div>
+
+                <div class="form-check mt-2">
+                    <input class="form-check-input" type="radio" id="rl" formControlName="schedulingMethod"
+                        value="reinforcement_learning" [disabled]="isLoading">
+                    <label class="form-check-label ms-2" for="rl">
+                        <strong>Reinforcement Learning</strong>
+                        <div class="small text-muted">RL-based scheduling (experimental)</div>
+                    </label>
+                </div>
+            </div>
+            <div class="text-end" *ngIf="showModelSelection">
+                <button type="button" class="btn btn-outline-secondary me-2" (click)="back()" [disabled]="isLoading">
+                    <i class="fa fa-arrow-left"></i> Back
+                </button>
+
+                <button type="submit" class="btn btn-success"
+                    [disabled]="isLoading || !proposalsSelection.includes(true) || generateTimetableForm.invalid">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Generate
+                </button>
+            </div>
+        </section>
+    </form>
+</div>
+
+<!-- Full-screen loading overlay while generating -->
+<div *ngIf="isLoading" class="position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center"
+    style="background: rgba(0,0,0,0.45); z-index: 2000;">
+    <div class="text-center text-white">
+        <div class="spinner-border" role="status" aria-hidden="true"></div>
+        <div class="mt-3"><strong>Generating timetable — please wait...</strong></div>
+        <div class="small mt-1">This may take a minute depending on selected model and proposals.</div>
     </div>
-</ng-container>
-<ng-container *ngIf="isLoading == true">
-    <div class="container-fluid text-center">
-        <i class="fa fa-spinner fa-5x">Loading...</i>
-    </div>
-</ng-container>
+</div>
 
 <router-outlet></router-outlet>

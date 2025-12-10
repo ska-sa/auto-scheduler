@@ -5,16 +5,6 @@ networks:
     driver: bridge
 
 services:
-  fake-obs-data-service:
-    image: fake-obs-data-image
-    container_name: fake-obs-data-container
-    build:
-      context: ./fake
-      dockerfile: Dockerfile
-    ports:
-      - "3000:3000"
-    networks:
-      - shared-network
   auto-scheduler-frontend-service:
     image: auto-scheduler-frontend-image
     container_name: auto-scheduler-frontend-container
