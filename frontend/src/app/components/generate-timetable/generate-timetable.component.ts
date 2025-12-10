@@ -8,6 +8,7 @@ import { ProposalService } from '../../services/proposal.service';
 import { TimetableModel } from '../../interfaces/timetable-model';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { proposalModelToProposal, proposalToProposalModel } from '../../utils';
 
 @Component({
   selector: 'app-generate-timetable',
@@ -93,29 +94,7 @@ export class GenerateTimetableComponent {
       next: (proposalsData: ProposalModel[]) => {
         this.proposalsSelection = new Array(proposalsData.length).fill(false);
         for (const pd of proposalsData) {
-          this.proposals.push({
-            id: Number(pd.id), // Convert the proposal ID to a number
-            owner_email: pd.owner_email,
-            description: pd.description,
-            proposal_id: pd.proposal_id,
-            instrument_product: pd.instrument_product,
-            instrument_integration_time: Number(pd.instrument_integration_time),
-            instrument_band: pd.instrument_band,
-            instrument_pool_resources: pd.instrument_pool_resources,
-            lst_start_time: pd.lst_start,
-            lst_start_end_time: pd.lst_start_end,
-            simulated_duration: Number(pd.simulated_duration),
-            night_obs: pd.night_obs.toLowerCase() == 'yes',
-            avoid_sunrise_sunset: pd.avoid_sunrise_sunset.toLowerCase() == 'yes',
-            minimum_antennas: Number(pd.minimum_antennas),
-            general_comments: pd.general_comments,
-            score: Number(1),
-            scheduled_start_datetime: pd.scheduled_start_datetime ? new Date(pd.scheduled_start_datetime) : null,
-            prefered_dates_start_date: [],
-            prefered_dates_end_date: [],
-            avoid_dates_start_date: [],
-            avoid_dates_end_date: []
-          });
+          this.proposals.push(proposalModelToProposal(pd));
         }
         this.isLoading = false;
       },
@@ -158,24 +137,7 @@ export class GenerateTimetableComponent {
     const selectedProposals: ProposalModel[] = [];
     this.proposals.forEach((pd, index) => {
       if (this.proposalsSelection[index]) {
-        selectedProposals.push({
-          id: pd.id.toString(),
-          description: pd.description,
-          proposal_id: pd.proposal_id,
-          owner_email: pd.owner_email,
-          instrument_product: pd.instrument_product,
-          instrument_integration_time: pd.instrument_integration_time.toString(),
-          instrument_band: pd.instrument_band,
-          instrument_pool_resources: pd.instrument_pool_resources,
-          lst_start: pd.lst_start_time,
-          lst_start_end: pd.lst_start_end_time,
-          simulated_duration: pd.simulated_duration.toString(),
-          night_obs: pd.night_obs ? 'yes' : 'no',
-          avoid_sunrise_sunset: pd.avoid_sunrise_sunset ? 'yes' : 'no',
-          minimum_antennas: pd.minimum_antennas.toString(),
-          general_comments: pd.general_comments,
-          scheduled_start_datetime: ''
-        });
+        selectedProposals.push(proposalToProposalModel(pd));
       }
     });
 

@@ -8,6 +8,7 @@ import { Proposal } from '../../interfaces/proposal';
 import { ProposalModel } from '../../interfaces/proposal-model';
 import { CommonModule } from '@angular/common';
 import { eventsSignal } from '../../signal';
+import { proposalModelToProposal } from '../../utils';
 
 @Component({
   selector: 'app-timetable-details',
@@ -43,29 +44,7 @@ export class TimetableDetailsComponent implements OnInit{
         let proposals: Proposal[] = [];
         let events: any[] = [];
         timetableModel.proposals.forEach((proposalModel: ProposalModel) => {
-          proposals.push({
-            id: Number(proposalModel.id),
-            description: proposalModel.description,
-            proposal_id: proposalModel.proposal_id,
-            owner_email: proposalModel.owner_email,
-            instrument_product: proposalModel.instrument_product,
-            instrument_integration_time: Number(proposalModel.instrument_integration_time),
-            instrument_band: proposalModel.instrument_band,
-            instrument_pool_resources: proposalModel.instrument_pool_resources,
-            lst_start_time: proposalModel.lst_start,
-            lst_start_end_time: proposalModel.lst_start_end,
-            simulated_duration: Number(proposalModel.simulated_duration),
-            night_obs: "yes" == proposalModel.night_obs.toLowerCase(),
-            avoid_sunrise_sunset: "yes" == proposalModel.avoid_sunrise_sunset.toLowerCase(),
-            minimum_antennas: Number(proposalModel.minimum_antennas),
-            general_comments: proposalModel.general_comments,
-            prefered_dates_start_date: [],
-            prefered_dates_end_date: [],
-            avoid_dates_start_date: [],
-            avoid_dates_end_date: [],
-            score: Number(1),
-            scheduled_start_datetime: proposalModel.scheduled_start_datetime == "" ? null : new Date(proposalModel.scheduled_start_datetime)
-          });
+          proposals.push(proposalModelToProposal(proposalModel));
 
           // Skipping un scheduled proposals
           if (proposalModel.scheduled_start_datetime != "") {     
@@ -93,7 +72,8 @@ export class TimetableDetailsComponent implements OnInit{
                 `Avoid Sunrise/Sunset: ${proposalModel.avoid_sunrise_sunset}`,
                 `Minimum Antennas: ${proposalModel.minimum_antennas}`,
                 `General Comments: ${proposalModel.general_comments}`,
-                `Simulated Duration: ${(Number(proposalModel.simulated_duration) / (60 * 60)).toFixed(2)} hours` // converting seconds to hours
+                `Simulated Duration: ${(Number(proposalModel.simulated_duration) / (60 * 60)).toFixed(2)} hours`, // converting seconds to hours
+                `Scheduled Start Datetime: ${proposalModel.scheduled_start_datetime}`
               ],
               backgroundColor: backgroundColor,
               borderColor: (proposalModel.avoid_sunrise_sunset.toLocaleLowerCase() == "yes") ? "#ff0000" : backgroundColor,
