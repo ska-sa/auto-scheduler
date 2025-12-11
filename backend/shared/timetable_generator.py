@@ -61,7 +61,16 @@ def generate_timetable(timetable_id: int, timetable_name: str, start_date: date,
     Returns:
         TimetableModel: An instance of TimetableModel containing the generated timetable data.
     """
-    proposals: list[Proposal] = [proposal_model_to_proposal(p) for p in proposal_models]
+    #proposals: list[Proposal] = [proposal_model_to_proposal(p) for p in proposal_models]
+    # handle proposal parsing exceptions here if needed
+    proposals: list[Proposal] = []
+    for p_model in proposal_models:
+        try:
+            p = proposal_model_to_proposal(p_model)
+            proposals.append(p)
+        except Exception as e:
+            print(f"Error parsing proposal ID {p_model.id}: {e}")
+
     update_global_vars(start_date=start_date, end_date=end_date, proposals=[p.to_dict() for p in proposals])
 
     initial_individuals: list[Individual] = []
