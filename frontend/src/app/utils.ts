@@ -18,9 +18,9 @@ export function proposalToProposalModel(proposal: Proposal): ProposalModel {
         avoid_sunrise_sunset: proposal.avoid_sunrise_sunset ? 'yes' : 'no',
         minimum_antennas: proposal.minimum_antennas.toString(),
         general_comments: proposal.general_comments,
-        // Added prefered dates conversion and handling empty prefered dates
-        prefered_dates_start_date: proposal.prefered_dates_start_date == null ? [] : proposal.prefered_dates_start_date.map(date => date.toISOString().split('T')[0]),
-        prefered_dates_end_date: proposal.prefered_dates_end_date == null ? [] : proposal.prefered_dates_end_date.map(date => date.toISOString().split('T')[0]),
+        // Added preferred dates conversion and handling empty preferred dates
+        preferred_dates_start_date: proposal.preferred_dates_start_date == null ? [] : proposal.preferred_dates_start_date.map(date => date.toISOString().split('T')[0]),
+        preferred_dates_end_date: proposal.preferred_dates_end_date == null ? [] : proposal.preferred_dates_end_date.map(date => date.toISOString().split('T')[0]),
         scheduled_start_datetime: proposal.scheduled_start_datetime ? proposal.scheduled_start_datetime.toISOString() : ''
     };
 }
@@ -42,9 +42,9 @@ export function proposalModelToProposal(proposalModel: ProposalModel): Proposal 
         avoid_sunrise_sunset: proposalModel.avoid_sunrise_sunset.toLowerCase() == 'yes',
         minimum_antennas: Number(proposalModel.minimum_antennas),
         general_comments: proposalModel.general_comments,
-        // Added prefered dates conversion and haddling empty prefered dates
-        prefered_dates_end_date: proposalModel.prefered_dates_end_date == null ? [] : proposalModel.prefered_dates_end_date.map(dateStr => new Date(dateStr)),
-        prefered_dates_start_date: proposalModel.prefered_dates_start_date == null ? [] : proposalModel.prefered_dates_start_date.map(dateStr => new Date(dateStr)),
+        // Added preferred dates conversion and haddling empty preferred dates
+        preferred_dates_end_date: proposalModel.preferred_dates_end_date == null ? [] : proposalModel.preferred_dates_end_date.map(dateStr => new Date(dateStr)),
+        preferred_dates_start_date: proposalModel.preferred_dates_start_date == null ? [] : proposalModel.preferred_dates_start_date.map(dateStr => new Date(dateStr)),
         avoid_dates_start_date: [],
         avoid_dates_end_date: [],
         score: Number(1),

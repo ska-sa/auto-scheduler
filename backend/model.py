@@ -17,11 +17,11 @@ class ProposalModel(BaseModel):
     avoid_sunrise_sunset: str
     minimum_antennas: str
     general_comments: str
-    prefered_dates_start_date: list[str]
-    prefered_dates_end_date: list[str]
+    preferred_dates_start_date: list[str]
+    preferred_dates_end_date: list[str]
     scheduled_start_datetime: str
 
-    
+
 class CreateTimetableModel(BaseModel):
     """Request model for creating a timetable."""
     start_date: str
