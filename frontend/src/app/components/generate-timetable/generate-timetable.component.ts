@@ -151,7 +151,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
         // Header from first row
         const header = rows[0];
 
-        // Helper for aliasing
+        // Alias helper
         const mapKey = (r: any, keys: string[]) => {
           for (const k of keys) if (k in r) return r[k];
           return undefined;
@@ -184,46 +184,29 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
 
         const allKeys = Object.keys(header);
 
-        const dynamicStart = allKeys
-          .filter(k =>
-            k.startsWith("preferred_dates_" ) && k.endsWith("_start_date")
-          )
-          .sort();
+        // Detect start/end cols (simple)
+        const prefStartCols = allKeys.filter(k =>
+          k.toLowerCase().includes("preferred_dates") && k.endsWith("_start_date")
+        );
 
-        const dynamicEnd = allKeys
-          .filter(k =>
-            k.startsWith("preferred_dates_" ) && k.endsWith("_start_date")
-          )
-          .sort();
-          
-        // Match start & end pairs by detected numeric index
-        const pairDates = (r: any) => {
+        const prefEndCols = allKeys.filter(k =>
+          k.toLowerCase().includes("preferred_dates") && k.endsWith("_end_date")
+        );
+
+        // Extract preferred dates
+        const extractPreferredDates = (row: any) => {
           const starts: Date[] = [];
           const ends: Date[] = [];
 
-          const extractIndex = (name: string) => {
-            const m = name.match(/^preferred_dates(?:_(\d+))?_start_date$/);
-            return m ? Number(m[1] ?? 0) : 0;
-          };
+          for (const c of prefStartCols) {
+            const v = row[c];
+            if (v && String(v).trim() !== "") starts.push(new Date(v));
+          }
 
-          const startMap = new Map<number, string>();
-          dynamicStart.forEach(c => startMap.set(extractIndex(c), c));
-
-          const endMap = new Map<number, string>();
-          dynamicEnd.forEach(c => endMap.set(extractIndex(c), c));
-
-          const allIndices = new Set([...startMap.keys(), ...endMap.keys()]);
-
-          allIndices.forEach(idx => {
-            const sc = startMap.get(idx);
-            const ec = endMap.get(idx);
-
-            const sv = sc ? r[sc] : '';
-            const ev = ec ? r[ec] : '';
-
-            if (sv && String(sv).trim() !== '') starts.push(new Date(sv));
-            if (ev && String(ev).trim() !== '') ends.push(new Date(ev));
-          });
+          for (const c of prefEndCols) {
+            const v = row[c];
+            if (v && String(v).trim() !== "") ends.push(new Date(v));
+          }
 
           return { starts, ends };
         };
@@ -232,7 +215,16 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
         this.proposals = rows.map(r => {
           const bool = (v: any) => ['1','yes','true'].includes(String(v).toLowerCase());
 
-          const { starts, ends } = pairDates(r);
+          const { starts, ends } = extractPreferredDates(r);
+
+          // Log proposals with preferred dates
+          if (starts.length > 0 || ends.length > 0) {
+            console.log("Proposal with preferred dates detected:", {
+              id: r.id,
+              starts,
+              ends
+            });
+          }
 
           return {
             id: Number(mapKey(r, ['id'])) || 0,
@@ -331,7 +323,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
         if (this.proposalsArray.at(i)) this.proposalsArray.at(i).setValue(true);
       } else {
         // selecting this one would overflow — stop auto-selection
-        break;
+        //break;
       }
     }
 

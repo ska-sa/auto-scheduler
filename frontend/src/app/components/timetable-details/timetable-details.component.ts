@@ -54,9 +54,10 @@ export class TimetableDetailsComponent implements OnInit{
             // appending proposals into calender events list.
             const backgroundColor = (proposalModel.night_obs.toLowerCase() == "yes") ? "#0000a3" : "#ffa400";
             const textColor = (proposalModel.night_obs.toLowerCase() == "yes") ? "#ffffff" : "#000000";
+            const preferredDatesMarker = (proposalModel.preferred_dates_start_date.length > 0) ? "⭐ " : "";
             events.push({
               id: proposalModel.id,
-              title: proposalModel.proposal_id,
+              title: ` ${preferredDatesMarker} ${proposalModel.proposal_id}`,
               start: scheduledStartDatetime.toISOString(),
               end: scheduledEndDatetime.toISOString(),
               details: [
