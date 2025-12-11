@@ -74,6 +74,8 @@ export class TimetableDetailsComponent implements OnInit{
                 `Minimum Antennas: ${proposalModel.minimum_antennas}`,
                 `General Comments: ${proposalModel.general_comments}`,
                 `Simulated Duration: ${(Number(proposalModel.simulated_duration) / (60 * 60)).toFixed(2)} hours`, // converting seconds to hours
+                `Preferred Start Dates: ${proposalModel.preferred_dates_start_date.join(", ")}`,
+                `Preferred End Dates: ${proposalModel.preferred_dates_end_date.join(", ")}`,
                 `Scheduled Start Datetime: ${proposalModel.scheduled_start_datetime}`
               ],
               backgroundColor: backgroundColor,
