@@ -43,6 +43,8 @@ def test_plane_arrival_and_departure_constraint_met(proposed_start_datetime: dat
         avoid_sunrise_sunset=False,
         minimum_antennas=1,
         general_comments="",
+        preferred_dates_start_date=[],
+        preferred_dates_end_date=[]
     )
 
     result = proposal.avoid_flight_constraint_met(proposed_start_datetime)
@@ -97,6 +99,8 @@ def test_maintanance_time_block_constraint_met(proposed_start_datetime: datetime
         avoid_sunrise_sunset=False,
         minimum_antennas=70,
         general_comments="This is a test",
+        preferred_dates_start_date=[],
+        preferred_dates_end_date=[]
     )
 
     # Check the maintenance time block constraint
