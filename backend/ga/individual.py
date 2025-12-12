@@ -18,6 +18,8 @@ def generate_random_date() -> date:
         date: A randomly generated date between START_DATE and END_DATE.
     """
     delta_days: int = (END_DATE - START_DATE).days
+    if delta_days <= 0:
+        return START_DATE
     days: int = random.randint(0, delta_days)
     return START_DATE + timedelta(days=days)
 
