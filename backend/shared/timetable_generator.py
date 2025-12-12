@@ -1,5 +1,6 @@
-from datetime import date, datetime
-from ga import Proposal, Timetable, Individual, Genetic_Algorithm, update_global_vars, parse_time
+from datetime import date, datetime, timedelta
+import random
+from ga import Proposal, Individual, Genetic_Algorithm, update_global_vars, parse_time
 from model import ProposalModel, TimetableModel
 
 def proposal_model_to_proposal(proposal_model: ProposalModel) -> Proposal:
@@ -44,45 +45,97 @@ def proposal_to_proposal_model(proposal: Proposal) -> ProposalModel:
         scheduled_start_datetime=proposal.scheduled_start_datetime.strftime("%Y-%m-%d %H:%M:%S") if proposal.scheduled_start_datetime else ""
     )
 
-def generate_timetable(timetable_id: int, timetable_name: str, start_date: date, end_date: date, proposal_models: list[ProposalModel]) -> TimetableModel:
-    """Generates a timetable using a genetic algorithm based on the provided timetable model.
+def generate_timetable(
+    timetable_id: int,
+    timetable_name: str,
+    start_date: date,
+    end_date: date,
+    proposal_models: list[ProposalModel]
+) -> TimetableModel:
+    proposals: list[Proposal] = [proposal_model_to_proposal(pm) for pm in proposal_models]
 
-    Args:
-        timetable_id (int): The unique identifier for the generated timetable.
-        timetable_name (str): The name of the generated timetable.
-        start_date (date): The start date of the timetable.
-        end_date (date): The end date of the timetable.
-        proposal_models (list[ProposalModel]): A list of proposal models to be considered in the timetable generation.
+    # 1) build hourly buckets
+    buckets: list[list[Proposal]] = [[] for _ in range(24)]
+    for bucket_hour in range(24):
+        for p in proposals:
+            # Check if proposal can run in this hour
+            lst_start_hour = p.lst_start_time.hour
+            lst_end_hour = p.lst_start_end_time.hour
+            
+            if lst_start_hour <= bucket_hour < lst_end_hour:
+                buckets[bucket_hour].append(p)
+    # Remove duplicates in buckets
+    for i in range(len(buckets)):
+        buckets[i] = list(set(buckets[i]))
 
-    Returns:
-        TimetableModel: An instance of TimetableModel containing the generated timetable data.
-    """
-    proposals: list[Proposal] = [proposal_model_to_proposal(p) for p in proposal_models]
-    update_global_vars(start_date=start_date, end_date=end_date, proposals=[p.to_dict() for p in proposals])
+    scheduled: list[Proposal] = []
+    num_days: int = (end_date - start_date).days + 1
 
-    initial_individuals: list[Individual] = []
+    # 2) per-day scheduling
+    for d in range(num_days):
+        day = start_date + timedelta(days=d)
 
-    # Has this timetable been generated before?
-    if any([p.scheduled_start_datetime is not None for p in proposals]):
-        # If so, seed the initial population with the existing scheduled proposals
-        initial_individuals.append(Individual(schedules=proposals))
+        # gather candidates from all buckets that *can run* on this day
+        daily_candidates = []
+        next_hour = 0
+        for i, bucket in enumerate(buckets):
+            if i < next_hour:
+                continue
+            if bucket:
+                p = random.choice(bucket)
+                daily_candidates.append(p)
+                next_hour = i + (p.simulated_duration // 3600) + 1
 
-    ga = Genetic_Algorithm(num_of_individuals=10, num_of_generations=1000, initial_individuals=initial_individuals)
-    scheduled_proposals = ga.get_best_fit_individual().schedules
+        print(f"[Day {d+1}/{num_days}] {day.isoformat()} - candidates: {len(daily_candidates)}")
 
-    best_timetable = Timetable(schedules=scheduled_proposals)
-    #best_timetable.plot("_generated")
-    #best_timetable.remove_clashes()
-    #best_timetable.plot(filename_suffix="_clash_free_generated")
+        if not daily_candidates:
+            continue
 
-    # Updating the proposals in the create timetable model
-    scheduled_proposals_models: list[ProposalModel] = []
-    for s in best_timetable.schedules:
-        scheduled_proposals_models.append(proposal_to_proposal_model(s))
+        # write the GA globals (GA reads these internally)
+        update_global_vars(start_date=day, end_date=day + timedelta(days=1), proposals=[p.to_dict() for p in daily_candidates])
+        print(" -> update_global_vars wrote", len(daily_candidates), "proposals for GA")
 
-    generated_timetable: TimetableModel = TimetableModel(id=timetable_id, name=timetable_name, start_date=start_date.strftime("%Y-%m-%d"), end_date=end_date.strftime("%Y-%m-%d"), proposals=scheduled_proposals_models)
+        # run GA (GA reads globals)
+        ga: Genetic_Algorithm = Genetic_Algorithm(num_of_individuals=10, num_of_generations=100)
+        best: Individual = ga.get_best_fit_individual()
 
-    return generated_timetable
+        today_sched: list[Proposal] = [p for p in best.schedules if p.scheduled_start_datetime is not None]
+        print(f" -> GA scheduled {len(today_sched)} proposals today")
+
+        scheduled.extend(today_sched)
+
+        # remove scheduled proposals from future buckets
+        for p in today_sched:
+            for bucket in buckets:
+                if p in bucket:
+                    bucket.remove(p)
+
+    # 3) final refinement with uniqueness by (id, proposal_id)
+    final_dict = {(p.id, p.proposal_id): p for p in scheduled}
+    for p in proposals:
+        key = (p.id, p.proposal_id)
+        if key not in final_dict:
+            final_dict[key] = p
+    final_list = list(final_dict.values())
+
+    # final GA over entire range
+    if final_list:
+        update_global_vars(start_date=start_date, end_date=end_date, proposals=[p.to_dict() for p in final_list])
+        ga_final = Genetic_Algorithm(num_of_individuals=10, num_of_generations=1000, initial_individuals=[Individual(schedules=list(scheduled))])
+        final_schedules = ga_final.get_best_fit_individual().schedules
+    else:
+        final_schedules = final_list
+
+    # 4) convert to ProposalModel list and return TimetableModel
+    final_models = [proposal_to_proposal_model(p) for p in final_schedules]
+
+    return TimetableModel(
+        id=timetable_id,
+        name=timetable_name,
+        start_date=start_date.strftime("%Y-%m-%d"),
+        end_date=end_date.strftime("%Y-%m-%d"),
+        proposals=final_models
+    )
 
 def regenerate_timetable(timetable: TimetableModel) -> TimetableModel:
     """Regenerates a timetable using a genetic algorithm based on the provided timetable model.
