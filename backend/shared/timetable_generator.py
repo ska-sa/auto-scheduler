@@ -52,82 +52,67 @@ def generate_timetable(
     end_date: date,
     proposal_models: list[ProposalModel]
 ) -> TimetableModel:
-    proposals: list[Proposal] = [proposal_model_to_proposal(pm) for pm in proposal_models]
+    proposals: list[Proposal] = [
+        proposal_model_to_proposal(pm) for pm in proposal_models
+    ]
 
-    # 1) build hourly buckets
-    buckets: list[list[Proposal]] = [[] for _ in range(24)]
-    for bucket_hour in range(24):
-        for p in proposals:
-            # Check if proposal can run in this hour
-            lst_start_hour = p.lst_start_time.hour
-            lst_end_hour = p.lst_start_end_time.hour
-            
-            if lst_start_hour <= bucket_hour < lst_end_hour:
-                buckets[bucket_hour].append(p)
-    # Remove duplicates in buckets
-    for i in range(len(buckets)):
-        buckets[i] = list(set(buckets[i]))
-
+    num_days = (end_date - start_date).days + 1
     scheduled: list[Proposal] = []
-    num_days: int = (end_date - start_date).days + 1
+    scheduled_ids = set()
 
-    # 2) per-day scheduling
+    # 1) Daily schdule
     for d in range(num_days):
         day = start_date + timedelta(days=d)
 
-        # gather candidates from all buckets that *can run* on this day
-        daily_candidates = []
-        next_hour = 0
-        for i, bucket in enumerate(buckets):
-            if i < next_hour:
-                continue
-            if bucket:
-                p = random.choice(bucket)
-                daily_candidates.append(p)
-                next_hour = i + (p.simulated_duration // 3600) + 1
+        # daily list (no duplicates, no overlaps)
+        daily_candidates: list[Proposal] = []
+        current_hour = 0
 
-        print(f"[Day {d+1}/{num_days}] {day.isoformat()} - candidates: {len(daily_candidates)}")
+        # sort proposals so behavior is consistent
+        unscheduled = [p for p in proposals if p.id not in scheduled_ids]
+        unscheduled.sort(key=lambda p: p.simulated_duration)
+
+        for p in unscheduled:
+            duration_hours = max(1, p.simulated_duration // 3600)
+
+            if current_hour + duration_hours > 24:
+                # cannot fit into this day's remaining time
+                continue
+
+            # place this proposal
+            daily_candidates.append(p)
+            scheduled_ids.add(p.id)
+            current_hour += duration_hours
+
+        print(f"[Day {d+1}/{num_days}] picked {len(daily_candidates)} proposals.")
 
         if not daily_candidates:
             continue
 
-        # write the GA globals (GA reads these internally)
-        update_global_vars(start_date=day, end_date=day + timedelta(days=1), proposals=[p.to_dict() for p in daily_candidates])
-        print(" -> update_global_vars wrote", len(daily_candidates), "proposals for GA")
+        # ---------------------------
+        # Run GA for this day only
+        # ---------------------------
+        update_global_vars(
+            start_date=day,
+            end_date=day + timedelta(days=1),
+            proposals=[p.to_dict() for p in daily_candidates]
+        )
 
-        # run GA (GA reads globals)
-        ga: Genetic_Algorithm = Genetic_Algorithm(num_of_individuals=10, num_of_generations=100)
-        best: Individual = ga.get_best_fit_individual()
+        ga = Genetic_Algorithm(num_of_individuals=10, num_of_generations=80)
+        best = ga.get_best_fit_individual()
 
-        today_sched: list[Proposal] = [p for p in best.schedules if p.scheduled_start_datetime is not None]
-        print(f" -> GA scheduled {len(today_sched)} proposals today")
+        today_sched = [
+            p for p in best.schedules
+            if p.scheduled_start_datetime is not None
+        ]
 
         scheduled.extend(today_sched)
 
-        # remove scheduled proposals from future buckets
-        for p in today_sched:
-            for bucket in buckets:
-                if p in bucket:
-                    bucket.remove(p)
+    # 2) Now merge daily schdules, and re run the GA
+     
 
-    # 3) final refinement with uniqueness by (id, proposal_id)
-    final_dict = {(p.id, p.proposal_id): p for p in scheduled}
-    for p in proposals:
-        key = (p.id, p.proposal_id)
-        if key not in final_dict:
-            final_dict[key] = p
-    final_list = list(final_dict.values())
-
-    # final GA over entire range
-    if final_list:
-        update_global_vars(start_date=start_date, end_date=end_date, proposals=[p.to_dict() for p in final_list])
-        ga_final = Genetic_Algorithm(num_of_individuals=10, num_of_generations=1000, initial_individuals=[Individual(schedules=list(scheduled))])
-        final_schedules = ga_final.get_best_fit_individual().schedules
-    else:
-        final_schedules = final_list
-
-    # 4) convert to ProposalModel list and return TimetableModel
-    final_models = [proposal_to_proposal_model(p) for p in final_schedules]
+    # Convert back to ProposalModel list
+    final_models = [proposal_to_proposal_model(p) for p in scheduled]
 
     return TimetableModel(
         id=timetable_id,
