@@ -169,7 +169,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
           ['instrument_pool_resources'],
           ['lst_start', 'lst_start_time'],
           ['lst_start_end', 'lst_start_end_time'],
-          ['simulated_duration'],
+          ['simulated_duration', 'duration', 'expected_duration_seconds'],
           ['night_obs'],
           ['avoid_sunrise_sunset'],
           ['minimum_antennas'],
@@ -205,7 +205,12 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
             instrument_pool_resources: String(mapKey(r, ['instrument_pool_resources']) ?? ''),
             lst_start_time: String(mapKey(r, ['lst_start', 'lst_start_time']) ?? ''),
             lst_start_end_time: String(mapKey(r, ['lst_start_end', 'lst_start_end_time']) ?? ''),
-            simulated_duration: Number(mapKey(r, ['simulated_duration'])) || 0, // seconds
+            // Set simulated duration as max value from these columns 'duration', 'expected_duration_seconds', and 'simulated_duration'
+            simulated_duration: Math.max(
+              Number(mapKey(r, ['simulated_duration'])) || 0,
+              Number(mapKey(r, ['duration'])) || 0,
+              Number(mapKey(r, ['expected_duration_seconds'])) || 0
+            ),
             night_obs: toBool(mapKey(r, ['night_obs'])),
             avoid_sunrise_sunset: toBool(mapKey(r, ['avoid_sunrise_sunset'])),
             minimum_antennas: Number(mapKey(r, ['minimum_antennas'])) || 0,
