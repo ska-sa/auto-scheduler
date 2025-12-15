@@ -22,6 +22,7 @@ app.add_middleware(
 )
 
 timetables: list[TimetableModel] = []
+last_generated_id = 0
 
 # Timetable names to choose from
 names: list[str] = [
@@ -83,8 +84,9 @@ async def create_timetable(create_timetable: CreateTimetableModel):
     Returns:
         JSON object of the newly generated timetable.
     """
-    global timetables
-    timetable_id: int = len(timetables) + 1
+    global last_generated_id
+    last_generated_id += 1
+    timetable_id: int = last_generated_id
     timetable_name: str = random.choice(names)
     start_date = date.fromisoformat(create_timetable.start_date)
     end_date = date.fromisoformat(create_timetable.end_date)
