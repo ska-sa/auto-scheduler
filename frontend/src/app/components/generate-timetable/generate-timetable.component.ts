@@ -222,11 +222,11 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
         });
 
         // init selection array (none selected) and set FormArray
-        this.proposalsSelection = new Array(this.proposals.length).fill(false);
+        this.proposalsSelection = new Array(this.proposals.length).fill(true); // TODO: temporary fix for MLOPS-129
         this.rebuildProposalsFormArray();
 
         // Auto-select proposals until capacity is reached (makes UI friendly)
-        this.autoSelectUntilLimit();
+        // this.autoSelectUntilLimit(); // TODO: temporary fix for MLOPS-129
 
         // ensure UI step visibility updated
         this.showProposalsList = true;
@@ -341,7 +341,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     }
     this.showProposalsList = true;
     // auto-select based on current state
-    this.autoSelectUntilLimit();
+    // this.autoSelectUntilLimit();
     // focus proposals step (small UX hint via scroll)
     setTimeout(() => {
       const el = document.getElementById('proposals-step');
@@ -376,10 +376,11 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       alert('Please select at least one proposal.');
       return;
     }
-    if (this.remainingHours < 0) {
-      alert('Selected proposals exceed timetable duration. Reduce selection.');
-      return;
-    }
+    // TODO: temporary fix for MLOPS-129
+    // if (this.remainingHours < 0) {
+    //   alert('Selected proposals exceed timetable duration. Reduce selection.');
+    //   return;
+    // }
     this.showModelSelection = true;
     setTimeout(() => document.getElementById('model-step')?.scrollIntoView({ behavior: 'smooth' }), 50);
   }
@@ -412,10 +413,11 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       alert('Please select at least one proposal before generating.');
       return;
     }
-    if (this.remainingHours < 0) {
-      alert('Selected proposals exceed timetable duration. Please adjust selections.');
-      return;
-    }
+    // TODO: temporary fix for MLOPS-129
+    // if (this.remainingHours < 0) {
+    //   alert('Selected proposals exceed timetable duration. Please adjust selections.');
+    //   return;
+    // }
 
     this.isLoading = true;
 
