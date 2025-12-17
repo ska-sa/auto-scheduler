@@ -26,6 +26,10 @@ export class TimetableService {
     return this.httpClient.get<TimetableModel[]>(this.url, { headers: this.headers });
   }
 
+  renameTimetable(timetableId: number, timetableName: string): Observable<TimetableModel> {
+    return this.httpClient.patch<TimetableModel>( `${this.url}rename/${timetableId}`, {timetable_name: timetableName}, {headers: this.headers });
+  }
+
   updateTimetable(timetable: TimetableModel): Observable<TimetableModel> {
     return this.httpClient.put<TimetableModel>(`${this.url}${timetable.id}`, timetable, { headers: this.headers });
   }
