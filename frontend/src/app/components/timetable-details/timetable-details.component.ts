@@ -52,6 +52,7 @@ export class TimetableDetailsComponent implements OnInit{
             instrument_integration_time: Number(proposalModel.instrument_integration_time),
             instrument_band: proposalModel.instrument_band,
             instrument_pool_resources: proposalModel.instrument_pool_resources,
+            instrument_center_freq: proposalModel.instrument_center_freq,
             lst_start_time: proposalModel.lst_start,
             lst_start_end_time: proposalModel.lst_start_end,
             simulated_duration: Number(proposalModel.simulated_duration),
