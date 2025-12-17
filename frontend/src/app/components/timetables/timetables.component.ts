@@ -66,6 +66,23 @@ export class TimetablesComponent {
       }
     });
   }
+
+  renameTimetable(timetableId: number): void {
+    const name = window.prompt('Enter new name for timetable:');
+    if (!name)
+      return
+    this.timetableService.renameTimetable(timetableId, name).subscribe({
+      next: (timetableModel: TimetableModel) => {
+        console.log(`Timetable ${timetableId} renamed successfully.`)
+        this.loadTimetables();
+        this.isLoading = false;
+      },
+      error: (error: Error) => {
+        console.error(error);
+        this.isLoading = false;
+      },
+    })
+  }
   
   updateTimetable(timetableId: number): void {
     const timetable = this.timetables.find(t => t.id == timetableId);

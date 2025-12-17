@@ -31,7 +31,7 @@
     </div>
     <div class="row px-1 py-2 border-bottom" *ngFor="let timetable of timetables; let i = index">
       <div class="col-1 col-md-1">
-        {{ i + 1 }}
+        {{ timetable.id }}
       </div>
       <div class="col-2 col-md fst-italic">
         {{ timetable.name }}
@@ -50,9 +50,13 @@
           <i class="fas fa-eye"></i>
           <span class="d-none d-md-inline ps-1">View</span>
         </button>
-        <button class="btn btn-sm btn-outline-dark m-1 px-2" (click)="updateTimetable(timetable.id)">
+        <button class="btn btn-sm btn-outline-dark m-1 px-2" (click)="renameTimetable(timetable.id)">
           <i class="fas fa-pen"></i>
-          <span class="d-none d-md-inline ps-1">Edit</span>
+          <span class="d-none d-md-inline ps-1">Rename</span>
+        </button>
+        <button class="btn btn-sm btn-outline-dark m-1 px-2" (click)="updateTimetable(timetable.id)">
+          <i class="fas fa-rotate"></i>
+          <span class="d-none d-md-inline ps-1">Retry</span>
         </button>
         <button class="btn btn-sm btn-outline-danger m-1 px-2" (click)="deleteTimetable(timetable.id)">
           <i class="fas fa-trash"></i>

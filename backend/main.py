@@ -1,9 +1,9 @@
 import random
 import uvicorn
 from datetime import date
-from fastapi import FastAPI
+from fastapi import FastAPI, Body
 from fastapi.middleware.cors import CORSMiddleware
-from model import CreateTimetableModel, TimetableModel
+from model import CreateTimetableModel, TimetableModel, RenameTimetableRequest
 from shared.timetable_generator import generate_timetable, regenerate_timetable
 from rl.service import call_rl_backend, ScheduleRequest
 
@@ -22,6 +22,7 @@ app.add_middleware(
 )
 
 timetables: list[TimetableModel] = []
+last_generated_id = 0
 
 # Timetable names to choose from
 names: list[str] = [
@@ -83,8 +84,9 @@ async def create_timetable(create_timetable: CreateTimetableModel):
     Returns:
         JSON object of the newly generated timetable.
     """
-    global timetables
-    timetable_id: int = len(timetables) + 1
+    global last_generated_id
+    last_generated_id += 1
+    timetable_id: int = last_generated_id
     timetable_name: str = random.choice(names)
     start_date = date.fromisoformat(create_timetable.start_date)
     end_date = date.fromisoformat(create_timetable.end_date)
@@ -106,6 +108,28 @@ async def create_timetable(create_timetable: CreateTimetableModel):
     
     timetables.append(generated_timetable)
     return generated_timetable
+
+@app.patch(router_url_prefix+"rename/{timetable_id}", response_model=TimetableModel | None)
+def rename_timetable(timetable_id: int, request: RenameTimetableRequest):
+    """
+    Rename an existing timetable.
+
+    Args:
+        timetable_id (int): ID of the timetable to be renamed.
+
+    Returns:
+        JSON object of the updated timetable.
+        If not found, None.
+    """
+
+    # Check if timetable_id is within the valid range
+    if 0 < timetable_id <= len(timetables):
+
+        timetable = timetables[timetable_id - 1] #TODO: this won't work if timetables are deleted since there will be a mismatch. Fix by replacing `timetables` with a dict instead of a list
+        timetable.name = request.timetable_name
+        return timetable
+    else:
+        return None
 
 @app.put(router_url_prefix+"{timetable_id}", response_model=TimetableModel | None)
 def update_timetable(timetable_id: int, timetable: TimetableModel):
