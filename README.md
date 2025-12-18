@@ -96,27 +96,27 @@
 
 ## Constraints
 
-- Proposal's priority or score.
+- Observation's priority or score.
 
-- Proposal's lst start, and lst start end.
+- Observation's lst start, and lst start end.
 
-- Proposal's night observation.
+- Whether an observation must be done at night.
 
-- Proposal's avoid sunrise and sunset.
+- Whether an observation must avoid sunrise and sunset.
 
 - Plane arrival and departure timeslots.
 
 - Maintenance time of the telescopes.
 
-- Proposal's build time*.
+- Observation's build time*.
 
-- Proposal's required number of antennas*.
+- Observation's required number of antennas*.
 
-- Proposal's required resouces*.
+- Observation's required resouces*.
 
 ## Objectives
 
-- The goal of this project is to implement an algorithm that takes user-defined start and end dates for a timetable, along with a CSV file of radio astronomy observation proposals to be scheduled within that duration. The algorithm will generate PNG images for each week in that timeframe, effectively visualizing the scheduled proposals.
+- The goal of this project is to implement an algorithm that takes user-defined start and end dates for a timetable, along with a CSV file of radio astronomy observations to be scheduled within that duration. The algorithm will generate PNG images for each week in that timeframe, effectively visualizing the scheduled observations.
 
 ## System Design
 

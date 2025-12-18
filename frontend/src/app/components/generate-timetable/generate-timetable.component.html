@@ -12,7 +12,7 @@
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <div>
                     <span class="fw-bold">Step 1 — Dates & CSV</span>
-                    <div class="text-muted small">Set start/end dates and upload proposal CSV (required).</div>
+                    <div class="text-muted small">Set start/end dates and upload observation CSV (required).</div>
                 </div>
             </div>
 
@@ -37,7 +37,7 @@
                 </div>
 
                 <div class="col-md-4">
-                    <label class="form-label">Upload Proposals CSV</label>
+                    <label class="form-label">Upload Observations CSV</label>
                     <input #fileInput type="file" accept=".csv" class="form-control" (change)="handleCsvUpload($event)"
                         [disabled]="isLoading">
                     <div class="text-danger small mt-1" *ngIf="csvError">{{ csvError }}</div>
@@ -59,8 +59,8 @@
         <section id="proposals-step" class="mb-3" *ngIf="proposals.length > 0 && step >= 2">
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <div>
-                    <span class="fw-bold">Step 2 — Choose proposals</span>
-                    <div class="text-muted small">Select which proposals to include. Selections auto-populate to fit the
+                    <span class="fw-bold">Step 2 — Choose observations</span>
+                    <div class="text-muted small">Select which observations to include. Selections auto-populate to fit the
                         timetable capacity.</div>
                 </div>
             </div>
@@ -75,7 +75,7 @@
                 </div>
 
                 <div *ngIf="proposals.length === 0" class="p-3 text-muted">
-                    No proposals loaded yet. Upload a CSV file in Step 1.
+                    No observations loaded yet. Upload a CSV file in Step 1.
                 </div>
 
                 <div *ngFor="let p of proposals; let i = index" class="row align-items-center border-bottom py-2">
@@ -161,7 +161,7 @@
     <div class="text-center text-white">
         <div class="spinner-border" role="status" aria-hidden="true"></div>
         <div class="mt-3"><strong>Generating timetable — please wait...</strong></div>
-        <div class="small mt-1">This may take a minute depending on selected model and proposals.</div>
+        <div class="small mt-1">This may take a minute depending on selected model and observationss.</div>
     </div>
 </div>
 
