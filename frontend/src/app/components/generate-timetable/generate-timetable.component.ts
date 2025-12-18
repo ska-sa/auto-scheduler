@@ -203,6 +203,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
             instrument_integration_time: Number(mapKey(r, ['instrument_integration_time'])) || 0,
             instrument_band: String(mapKey(r, ['instrument_band']) ?? ''),
             instrument_pool_resources: String(mapKey(r, ['instrument_pool_resources']) ?? ''),
+            instrument_center_freq: String(mapKey(r, ['instrument_center_freq']) ?? ''),
             lst_start_time: String(mapKey(r, ['lst_start', 'lst_start_time']) ?? ''),
             lst_start_end_time: String(mapKey(r, ['lst_start_end', 'lst_start_end_time']) ?? ''),
             simulated_duration: Number(mapKey(r, ['simulated_duration'])) || 0, // seconds
@@ -436,6 +437,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
           instrument_integration_time: String(p.instrument_integration_time),
           instrument_band: p.instrument_band,
           instrument_pool_resources: p.instrument_pool_resources,
+          instrument_center_freq: p.instrument_center_freq,
           lst_start: p.lst_start_time,
           lst_start_end: p.lst_start_end_time,
           simulated_duration: String(p.simulated_duration),
