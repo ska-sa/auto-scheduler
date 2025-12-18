@@ -87,6 +87,7 @@ export class TimetableDetailsComponent implements OnInit{
                 `Instrument Product: ${proposalModel.instrument_product}`,
                 `Integration Time: ${Number(proposalModel.instrument_integration_time) } seconds`,
                 `Band: ${proposalModel.instrument_band}`,
+                `Center Frequency: ${proposalModel.instrument_center_freq}`,
                 `Pool Resources: ${proposalModel.instrument_pool_resources}`,
                 `LST Start: ${proposalModel.lst_start}`,
                 `LST Start End: ${proposalModel.lst_start_end}`,
