@@ -76,6 +76,13 @@ export class TimetableDetailsComponent implements OnInit{
             // appending proposals into calender events list.
             const backgroundColor = (proposalModel.night_obs.toLowerCase() == "yes") ? "#0000a3" : "#ffa400";
             const textColor = (proposalModel.night_obs.toLowerCase() == "yes") ? "#ffffff" : "#000000";
+
+            // Only want to display center frequency in the details if the observation has a center frequency, since some don't
+            const center_freq_details: string[] = [];
+            if (proposalModel.instrument_center_freq) {
+              center_freq_details.push(`Center Frequency: ${proposalModel.instrument_center_freq} MHz`)
+            }
+
             events.push({
               id: proposalModel.id,
               title: proposalModel.proposal_id,
@@ -87,7 +94,7 @@ export class TimetableDetailsComponent implements OnInit{
                 `Instrument Product: ${proposalModel.instrument_product}`,
                 `Integration Time: ${Number(proposalModel.instrument_integration_time) } seconds`,
                 `Band: ${proposalModel.instrument_band}`,
-                `Center Frequency: ${proposalModel.instrument_center_freq} MHz`,
+              ].concat(center_freq_details, [ // only displays center frequency if there is a center frequency
                 `Pool Resources: ${proposalModel.instrument_pool_resources}`,
                 `LST Start: ${proposalModel.lst_start}`,
                 `LST Start End: ${proposalModel.lst_start_end}`,
@@ -96,7 +103,7 @@ export class TimetableDetailsComponent implements OnInit{
                 `Minimum Antennas: ${proposalModel.minimum_antennas}`,
                 `General Comments: ${proposalModel.general_comments}`,
                 `Simulated Duration: ${(Number(proposalModel.simulated_duration) / (60 * 60)).toFixed(2)} hours` // converting seconds to hours
-              ],
+              ]),
               backgroundColor: backgroundColor,
               borderColor: (proposalModel.avoid_sunrise_sunset.toLocaleLowerCase() == "yes") ? "#ff0000" : backgroundColor,
               textColor: textColor,
