@@ -55,8 +55,8 @@ export class TimetablesComponent {
               general_comments: pd.general_comments ?? "",
               score: Number(1),
               scheduled_start_datetime: pd.scheduled_start_datetime ? new Date(pd.scheduled_start_datetime) : null,
-              prefered_dates_start_date: [],
-              prefered_dates_end_date: [],
+              prefered_dates_start_date: pd.preferred_dates_start_date,
+              prefered_dates_end_date: pd.preferred_dates_end_date,
               avoid_dates_start_date: [],
               avoid_dates_end_date: []
             });

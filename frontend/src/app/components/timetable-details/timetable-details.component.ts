@@ -60,8 +60,8 @@ export class TimetableDetailsComponent implements OnInit{
             avoid_sunrise_sunset: "yes" == proposalModel.avoid_sunrise_sunset.toLowerCase(),
             minimum_antennas: Number(proposalModel.minimum_antennas),
             general_comments: proposalModel.general_comments,
-            prefered_dates_start_date: [],
-            prefered_dates_end_date: [],
+            prefered_dates_start_date: proposalModel.preferred_dates_start_date,
+            prefered_dates_end_date: proposalModel.preferred_dates_end_date,
             avoid_dates_start_date: [],
             avoid_dates_end_date: [],
             score: Number(1),
@@ -83,6 +83,13 @@ export class TimetableDetailsComponent implements OnInit{
               center_freq_details.push(`Center Frequency: ${proposalModel.instrument_center_freq} MHz`)
             }
 
+            let preferred_dates: string[] = [];
+            for (let i = 0; i < proposalModel.preferred_dates_start_date.length; ++i) {
+              let start = proposalModel.preferred_dates_start_date[i].substring(0, 10);
+              let end = proposalModel.preferred_dates_end_date[i].substring(0, 10);
+              preferred_dates.push(`${start} - ${end}`);
+            }
+
             events.push({
               id: proposalModel.id,
               title: proposalModel.proposal_id,
@@ -102,7 +109,8 @@ export class TimetableDetailsComponent implements OnInit{
                 `Avoid Sunrise/Sunset: ${proposalModel.avoid_sunrise_sunset}`,
                 `Minimum Antennas: ${proposalModel.minimum_antennas}`,
                 `General Comments: ${proposalModel.general_comments}`,
-                `Simulated Duration: ${(Number(proposalModel.simulated_duration) / (60 * 60)).toFixed(2)} hours` // converting seconds to hours
+                `Simulated Duration: ${(Number(proposalModel.simulated_duration) / (60 * 60)).toFixed(2)} hours`, // converting seconds to hours
+                `Preferred Dates: ${preferred_dates.join('\n')}`,
               ]),
               backgroundColor: backgroundColor,
               borderColor: (proposalModel.avoid_sunrise_sunset.toLocaleLowerCase() == "yes") ? "#ff0000" : backgroundColor,
