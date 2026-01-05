@@ -194,6 +194,28 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
             return s === 'true' || s === 'yes' || s === '1';
           };
 
+          // Parse preferred dates
+          let preferred_dates_start_date = []
+          let preferred_dates_end_date = []
+          for (let i = 0; i <= 25; ++i) {
+
+            // preferred date headings are formatted as "preferred_dates_start_date, preferred_dates_1_start_date, preferred_dates_2_start_date" etc
+            // and same for end dates
+            let idx_string: string = "";
+            if (i > 0) {
+              idx_string = `${i}_`;
+            }
+
+            const start_date = String(mapKey(r, [`preferred_dates_${idx_string}start_date`]) ?? '');
+            const end_date = String(mapKey(r, [`preferred_dates_${idx_string}end_date`]) ?? '');
+
+            if (start_date !== '' && end_date !== '') {
+              preferred_dates_start_date.push(start_date);
+              preferred_dates_end_date.push(end_date);
+            }
+
+          }
+
           return {
             id: Number(mapKey(r, ['id'])) || 0,
             description: String(mapKey(r, ['description']) ?? ''),
@@ -212,8 +234,8 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
             minimum_antennas: Number(mapKey(r, ['minimum_antennas'])) || 0,
             general_comments: String(mapKey(r, ['general_comments']) ?? ''),
 
-            prefered_dates_start_date: [],
-            prefered_dates_end_date: [],
+            prefered_dates_start_date: preferred_dates_start_date,
+            prefered_dates_end_date: preferred_dates_end_date,
             avoid_dates_start_date: [],
             avoid_dates_end_date: [],
 
