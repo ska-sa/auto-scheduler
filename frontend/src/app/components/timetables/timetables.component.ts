@@ -134,6 +134,8 @@ export class TimetablesComponent {
         avoid_sunrise_sunset: p.avoid_sunrise_sunset ? 'yes' : 'no',
         minimum_antennas: p.minimum_antennas.toString(),
         general_comments: p.general_comments,
+        preferred_dates_start_date: p.prefered_dates_start_date,
+        preferred_dates_end_date: p.prefered_dates_end_date,
         scheduled_start_datetime: p.scheduled_start_datetime? p.scheduled_start_datetime.toISOString().slice(0, 19).replace('T', ' ') : ''      
       }))
     };

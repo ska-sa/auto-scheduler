@@ -445,6 +445,8 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
           avoid_sunrise_sunset: p.avoid_sunrise_sunset ? 'yes' : 'no',
           minimum_antennas: String(p.minimum_antennas),
           general_comments: p.general_comments,
+          preferred_dates_start_date: p.prefered_dates_start_date,
+          preferred_dates_end_date: p.prefered_dates_end_date,
           scheduled_start_datetime: ''
         } as any;
       });
