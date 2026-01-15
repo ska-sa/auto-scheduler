@@ -55,6 +55,13 @@ export class TimetableDetailsComponent implements OnInit{
             const backgroundColor = (proposalModel.night_obs.toLowerCase() == "yes") ? "#0000a3" : "#ffa400";
             const textColor = (proposalModel.night_obs.toLowerCase() == "yes") ? "#ffffff" : "#000000";
             const preferredDatesMarker = (proposalModel.preferred_dates_start_date.length > 0) ? "⭐ " : "";
+
+            // Only want to display center frequency in the details if the observation has a center frequency, since some don't
+            const center_freq_details: string[] = [];
+            if (proposalModel.instrument_center_freq) {
+              center_freq_details.push(`Center Frequency: ${proposalModel.instrument_center_freq} MHz`)
+            }
+
             events.push({
               id: proposalModel.id,
               title: ` ${preferredDatesMarker} ${proposalModel.proposal_id}`,
@@ -66,6 +73,7 @@ export class TimetableDetailsComponent implements OnInit{
                 `Instrument Product: ${proposalModel.instrument_product}`,
                 `Integration Time: ${Number(proposalModel.instrument_integration_time) } seconds`,
                 `Band: ${proposalModel.instrument_band}`,
+              ].concat(center_freq_details, [ // only displays center frequency if there is a center frequency
                 `Pool Resources: ${proposalModel.instrument_pool_resources}`,
                 `LST Start: ${proposalModel.lst_start}`,
                 `LST Start End: ${proposalModel.lst_start_end}`,

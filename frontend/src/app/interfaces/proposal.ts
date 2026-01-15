@@ -8,6 +8,7 @@ export interface Proposal {
     instrument_integration_time: number;
     instrument_band: string;
     instrument_pool_resources: string;
+    instrument_center_freq: string;
     lst_start_time: string;
     lst_start_end_time: string;
     simulated_duration: number;

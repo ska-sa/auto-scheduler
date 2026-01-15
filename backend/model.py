@@ -10,6 +10,7 @@ class ProposalModel(BaseModel):
     instrument_integration_time: str
     instrument_band: str
     instrument_pool_resources: str
+    instrument_center_freq: str
     lst_start: str
     lst_start_end: str
     simulated_duration: str

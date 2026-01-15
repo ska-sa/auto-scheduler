@@ -101,7 +101,11 @@ async def create_timetable(create_timetable: CreateTimetableModel):
             proposals=create_timetable.proposals
         )
         num_days = (end_date - start_date).days
-        schedule_request = ScheduleRequest(timetable=temp_timetable, num_days=num_days)
+        schedule_request = ScheduleRequest(
+            timetable=temp_timetable, 
+            num_days=num_days,
+            sort_fields=['-has_preferred_dates', 'priority', '-night_observation', '-avoid_sunrise_sunset', '-duration'],
+        )
         generated_timetable = await call_rl_backend(schedule_request)
     else:  # Default to genetic_algorithm
         generated_timetable = generate_timetable(timetable_id, timetable_name, start_date, end_date, create_timetable.proposals)
