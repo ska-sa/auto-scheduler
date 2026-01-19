@@ -55,8 +55,8 @@ export class TimetablesComponent {
               general_comments: pd.general_comments ?? "",
               score: Number(1),
               scheduled_start_datetime: pd.scheduled_start_datetime ? new Date(pd.scheduled_start_datetime) : null,
-              prefered_dates_start_date: pd.preferred_dates_start_date,
-              prefered_dates_end_date: pd.preferred_dates_end_date,
+              prefered_dates_start_date: pd.preferred_dates_start_date.map((date) => new Date(date)),
+              prefered_dates_end_date: pd.preferred_dates_end_date.map((date) => new Date(date)),
               avoid_dates_start_date: [],
               avoid_dates_end_date: []
             });
@@ -134,8 +134,8 @@ export class TimetablesComponent {
         avoid_sunrise_sunset: p.avoid_sunrise_sunset ? 'yes' : 'no',
         minimum_antennas: p.minimum_antennas.toString(),
         general_comments: p.general_comments,
-        preferred_dates_start_date: p.prefered_dates_start_date,
-        preferred_dates_end_date: p.prefered_dates_end_date,
+        preferred_dates_start_date: p.prefered_dates_start_date.map((date: Date) => date.toISOString()),
+        preferred_dates_end_date: p.prefered_dates_end_date.map((date: Date) => date.toISOString()),
         scheduled_start_datetime: p.scheduled_start_datetime? p.scheduled_start_datetime.toISOString().slice(0, 19).replace('T', ' ') : ''      
       }))
     };

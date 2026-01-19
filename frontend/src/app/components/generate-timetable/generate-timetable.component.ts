@@ -210,8 +210,8 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
             const end_date = String(mapKey(r, [`preferred_dates_${idx_string}end_date`]) ?? '');
 
             if (start_date !== '' && end_date !== '') {
-              preferred_dates_start_date.push(start_date);
-              preferred_dates_end_date.push(end_date);
+              preferred_dates_start_date.push(new Date(start_date));
+              preferred_dates_end_date.push(new Date(end_date));
             }
 
           }
