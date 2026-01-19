@@ -226,28 +226,6 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
             });
           }
 
-          // Parse preferred dates
-          let preferred_dates_start_date = []
-          let preferred_dates_end_date = []
-          for (let i = 0; i <= 25; ++i) {
-
-            // preferred date headings are formatted as "preferred_dates_start_date, preferred_dates_1_start_date, preferred_dates_2_start_date" etc
-            // and same for end dates
-            let idx_string: string = "";
-            if (i > 0) {
-              idx_string = `${i}_`;
-            }
-
-            const start_date = String(mapKey(r, [`preferred_dates_${idx_string}start_date`]) ?? '');
-            const end_date = String(mapKey(r, [`preferred_dates_${idx_string}end_date`]) ?? '');
-
-            if (start_date !== '' && end_date !== '') {
-              preferred_dates_start_date.push(new Date(start_date));
-              preferred_dates_end_date.push(new Date(end_date));
-            }
-
-          }
-
           return {
             id: Number(mapKey(r, ['id'])) || 0,
             description: String(mapKey(r, ['description']) ?? ''),
