@@ -7,6 +7,7 @@ import { Proposal } from '../../interfaces/proposal';
 import Papa from 'papaparse';
 import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
+import { proposalToProposalModel } from '../../utils';
 
 @Component({
   selector: 'app-generate-timetable',
@@ -134,8 +135,8 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       transformHeader: h => h.trim(),
       complete: (result) => {
         if (result.errors.length > 0) {
+          console.error(result.errors);
           this.csvError = 'Failed to parse CSV file.';
-          console.error('Papa parse errors:', result.errors);
           this.clearFileInput();
           return;
         }
@@ -147,52 +148,83 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
           return;
         }
 
-        // Accept multiple alternative column names: lst_start / lst_start_time etc.
+        // Header from first row
+        const header = rows[0];
+
+        // Alias helper
         const mapKey = (r: any, keys: string[]) => {
-          for (const k of keys) {
-            if (k in r) return r[k];
-          }
+          for (const k of keys) if (k in r) return r[k];
           return undefined;
         };
 
-        // required columns (allow some aliases)
-        const headerRow = rows[0];
-        const missing: string[] = [];
+        // Required base columns
         const required = [
-          ['id'],
-          ['description'],
-          ['proposal_id'],
-          ['owner_email'],
-          ['instrument_product'],
-          ['instrument_integration_time'],
-          ['instrument_band'],
-          ['instrument_pool_resources'],
+          ['id'], ['description'], ['proposal_id'], ['owner_email'],
+          ['instrument_product'], ['instrument_integration_time'],
+          ['instrument_band'], ['instrument_pool_resources'],
           ['lst_start', 'lst_start_time'],
           ['lst_start_end', 'lst_start_end_time'],
           ['simulated_duration'],
-          ['night_obs'],
-          ['avoid_sunrise_sunset'],
-          ['minimum_antennas'],
-          ['general_comments']
+          ['night_obs'], ['avoid_sunrise_sunset'],
+          ['minimum_antennas'], ['general_comments'],
+          ['preferred_dates_start_date'],
+          ['preferred_dates_end_date']
         ];
 
-        for (const alt of required) {
-          if (!alt.some(k => (k in headerRow))) missing.push(alt[0]);
+        const missing: string[] = [];
+        for (const group of required) {
+          if (!group.some(k => k in header)) missing.push(group[0]);
         }
+
         if (missing.length > 0) {
           this.csvError = `Missing required columns: ${missing.join(', ')}`;
           this.clearFileInput();
           return;
         }
 
-        // Map rows → Proposal[]
+        const allKeys = Object.keys(header);
+
+        // Detect start/end cols (simple)
+        const prefStartCols = allKeys.filter(k =>
+          k.toLowerCase().includes("preferred_dates") && k.endsWith("_start_date")
+        );
+
+        const prefEndCols = allKeys.filter(k =>
+          k.toLowerCase().includes("preferred_dates") && k.endsWith("_end_date")
+        );
+
+        // Extract preferred dates
+        const extractPreferredDates = (row: any) => {
+          const starts: Date[] = [];
+          const ends: Date[] = [];
+
+          for (const c of prefStartCols) {
+            const v = row[c];
+            if (v && String(v).trim() !== "") starts.push(new Date(v));
+          }
+
+          for (const c of prefEndCols) {
+            const v = row[c];
+            if (v && String(v).trim() !== "") ends.push(new Date(v));
+          }
+
+          return { starts, ends };
+        };
+
+        // Parse Proposal[]
         this.proposals = rows.map(r => {
-          // support 'yes'/'no' or 'true'/'false'
-          const toBool = (v: any) => {
-            if (v === undefined || v === null) return false;
-            const s = String(v).trim().toLowerCase();
-            return s === 'true' || s === 'yes' || s === '1';
-          };
+          const bool = (v: any) => ['1','yes','true'].includes(String(v).toLowerCase());
+
+          const { starts, ends } = extractPreferredDates(r);
+
+          // Log proposals with preferred dates
+          if (starts.length > 0 || ends.length > 0) {
+            console.log("Proposal with preferred dates detected:", {
+              id: r.id,
+              starts,
+              ends
+            });
+          }
 
           return {
             id: Number(mapKey(r, ['id'])) || 0,
@@ -206,14 +238,16 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
             instrument_center_freq: String(mapKey(r, ['instrument_center_freq']) ?? ''),
             lst_start_time: String(mapKey(r, ['lst_start', 'lst_start_time']) ?? ''),
             lst_start_end_time: String(mapKey(r, ['lst_start_end', 'lst_start_end_time']) ?? ''),
-            simulated_duration: Number(mapKey(r, ['simulated_duration'])) || 0, // seconds
-            night_obs: toBool(mapKey(r, ['night_obs'])),
-            avoid_sunrise_sunset: toBool(mapKey(r, ['avoid_sunrise_sunset'])),
+            simulated_duration: Number(mapKey(r, ['simulated_duration'])) || 0,
+
+            night_obs: bool(mapKey(r, ['night_obs'])),
+            avoid_sunrise_sunset: bool(mapKey(r, ['avoid_sunrise_sunset'])),
             minimum_antennas: Number(mapKey(r, ['minimum_antennas'])) || 0,
             general_comments: String(mapKey(r, ['general_comments']) ?? ''),
 
-            prefered_dates_start_date: [],
-            prefered_dates_end_date: [],
+            preferred_dates_start_date: starts,
+            preferred_dates_end_date: ends,
+
             avoid_dates_start_date: [],
             avoid_dates_end_date: [],
 
@@ -231,10 +265,9 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
 
         // ensure UI step visibility updated
         this.showProposalsList = true;
-
-        // recompute remaining
         this.recomputeRemainingHours();
       },
+
       error: (err) => {
         console.error(err);
         this.csvError = 'Error reading CSV file.';
@@ -295,7 +328,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
         if (this.proposalsArray.at(i)) this.proposalsArray.at(i).setValue(true);
       } else {
         // selecting this one would overflow — stop auto-selection
-        break;
+        //break;
       }
     }
 
@@ -428,25 +461,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       .filter(x => this.proposalsSelection[x.idx])
       .map(x => {
         const p = x.p;
-        return {
-          id: String(p.id),
-          description: p.description,
-          proposal_id: p.proposal_id,
-          owner_email: p.owner_email,
-          instrument_product: p.instrument_product,
-          instrument_integration_time: String(p.instrument_integration_time),
-          instrument_band: p.instrument_band,
-          instrument_pool_resources: p.instrument_pool_resources,
-          instrument_center_freq: p.instrument_center_freq,
-          lst_start: p.lst_start_time,
-          lst_start_end: p.lst_start_end_time,
-          simulated_duration: String(p.simulated_duration),
-          night_obs: p.night_obs ? 'yes' : 'no',
-          avoid_sunrise_sunset: p.avoid_sunrise_sunset ? 'yes' : 'no',
-          minimum_antennas: String(p.minimum_antennas),
-          general_comments: p.general_comments,
-          scheduled_start_datetime: ''
-        } as any;
+        return proposalToProposalModel(p);
       });
 
     const timetableData: TimetableModel = {
