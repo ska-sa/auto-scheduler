@@ -8,6 +8,7 @@ import { Proposal } from '../../interfaces/proposal';
 import { ProposalModel } from '../../interfaces/proposal-model';
 import { CommonModule } from '@angular/common';
 import { eventsSignal } from '../../signal';
+import { proposalModelToProposal } from '../../utils';
 
 @Component({
   selector: 'app-timetable-details',
@@ -43,30 +44,7 @@ export class TimetableDetailsComponent implements OnInit{
         let proposals: Proposal[] = [];
         let events: any[] = [];
         timetableModel.proposals.forEach((proposalModel: ProposalModel) => {
-          proposals.push({
-            id: Number(proposalModel.id),
-            description: proposalModel.description,
-            proposal_id: proposalModel.proposal_id,
-            owner_email: proposalModel.owner_email,
-            instrument_product: proposalModel.instrument_product,
-            instrument_integration_time: Number(proposalModel.instrument_integration_time),
-            instrument_band: proposalModel.instrument_band,
-            instrument_pool_resources: proposalModel.instrument_pool_resources,
-            instrument_center_freq: proposalModel.instrument_center_freq,
-            lst_start_time: proposalModel.lst_start,
-            lst_start_end_time: proposalModel.lst_start_end,
-            simulated_duration: Number(proposalModel.simulated_duration),
-            night_obs: "yes" == proposalModel.night_obs.toLowerCase(),
-            avoid_sunrise_sunset: "yes" == proposalModel.avoid_sunrise_sunset.toLowerCase(),
-            minimum_antennas: Number(proposalModel.minimum_antennas),
-            general_comments: proposalModel.general_comments,
-            prefered_dates_start_date: proposalModel.preferred_dates_start_date.map((date) => new Date(date)),
-            prefered_dates_end_date: proposalModel.preferred_dates_end_date.map((date) => new Date(date)),
-            avoid_dates_start_date: [],
-            avoid_dates_end_date: [],
-            score: Number(1),
-            scheduled_start_datetime: proposalModel.scheduled_start_datetime == "" ? null : new Date(proposalModel.scheduled_start_datetime)
-          });
+          proposals.push(proposalModelToProposal(proposalModel));
 
           // Skipping un scheduled proposals
           if (proposalModel.scheduled_start_datetime != "") {     
@@ -76,6 +54,7 @@ export class TimetableDetailsComponent implements OnInit{
             // appending proposals into calender events list.
             const backgroundColor = (proposalModel.night_obs.toLowerCase() == "yes") ? "#0000a3" : "#ffa400";
             const textColor = (proposalModel.night_obs.toLowerCase() == "yes") ? "#ffffff" : "#000000";
+            const preferredDatesMarker = (proposalModel.preferred_dates_start_date.length > 0) ? "⭐ " : "";
 
             // Only want to display center frequency in the details if the observation has a center frequency, since some don't
             const center_freq_details: string[] = [];
@@ -92,7 +71,7 @@ export class TimetableDetailsComponent implements OnInit{
 
             events.push({
               id: proposalModel.id,
-              title: proposalModel.proposal_id,
+              title: ` ${preferredDatesMarker} ${proposalModel.proposal_id}`,
               start: scheduledStartDatetime.toISOString(),
               end: scheduledEndDatetime.toISOString(),
               details: [

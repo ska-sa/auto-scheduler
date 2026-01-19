@@ -21,7 +21,9 @@ PROPOSAL_MODELS: list[ProposalModel] = [
         avoid_sunrise_sunset="No",
         minimum_antennas="72",
         general_comments="Improve instrument calibration for improved accuracy.",
-        scheduled_start_datetime=""
+        scheduled_start_datetime="",
+        preferred_dates_start_date=[],
+        preferred_dates_end_date=[]
     ),
     ProposalModel(
         id="20230110085749",
@@ -39,7 +41,9 @@ PROPOSAL_MODELS: list[ProposalModel] = [
         avoid_sunrise_sunset="No",
         minimum_antennas="100",
         general_comments="Improve data visualization for better insights.",
-        scheduled_start_datetime=""
+        scheduled_start_datetime="",
+        preferred_dates_start_date=[],
+        preferred_dates_end_date=[]
     ),
     ProposalModel(
         id="20230110085747",
@@ -57,7 +61,9 @@ PROPOSAL_MODELS: list[ProposalModel] = [
         avoid_sunrise_sunset="Yes",
         minimum_antennas="80",
         general_comments="Integrate with external data server for improved data processing.",
-        scheduled_start_datetime=""
+        scheduled_start_datetime="",
+        preferred_dates_start_date=[],
+        preferred_dates_end_date=[]
     ),
 ]
 
@@ -116,10 +122,27 @@ def test_generate_timetable(create_timetable: CreateTimetableModel, expected_tim
         for field in ProposalModel.model_fields.keys():
             if field == "scheduled_start_datetime":
                 continue  # Allow differences in scheduled_start_datetime
-            elif type(field) == str:
-                assert getattr(gen_prop, field).lower() == getattr(exp_prop, field).lower()
+
+            gen_val = getattr(gen_prop, field)
+            exp_val = getattr(exp_prop, field)
+
+            # Compare strings case-insensitively
+            if isinstance(gen_val, str) and isinstance(exp_val, str):
+                assert gen_val.lower() == exp_val.lower()
+
+            # Compare lists element-wise
+            elif isinstance(gen_val, list) and isinstance(exp_val, list):
+                assert len(gen_val) == len(exp_val)
+                for a, b in zip(gen_val, exp_val):
+                    # strings inside list
+                    if isinstance(a, str) and isinstance(b, str):
+                        assert a.lower() == b.lower()
+                    else:
+                        assert a == b
+
+            # Simple equality for everything else
             else:
-                assert getattr(gen_prop, field) == getattr(exp_prop, field)
+                assert gen_val == exp_val
 
 @pytest.mark.parametrize("timetable", [
     TimetableModel(

@@ -22,8 +22,8 @@ class Proposal():
         avoid_sunrise_sunset: bool,
         minimum_antennas: int,
         general_comments: str,
-        prefered_dates_start_date: list[date] = [],
-        prefered_dates_end_date: list[date] = [],
+        preferred_dates_start_date: list[date] = [],
+        preferred_dates_end_date: list[date] = [],
         avoid_dates_start_date: list[date] = [],
         avoid_dates_end_date: list[date] = [],
         score: float = 1,
@@ -50,8 +50,8 @@ class Proposal():
         avoid_sunrise_sunset (bool): The proposal should avoid sunrise and sunset times.
         minimum_antennas (int): The minimum required antennas to run the proposal.
         general_comments (str): Any general comments regarding the proposal.
-        prefered_dates_start (list[date]): The date that owner prefers the proposal to start by.
-        prefered_dates_end (list[date]): The date that owner prefers the proposal to end by.
+        preferred_dates_start_date (list[date]): The date that owner prefers the proposal to start by.
+        preferred_dates_end_date (list[date]): The date that owner prefers the proposal to end by.
         avoid_dates_start (list[date]): The start date that owner prefers the proposal to avoid
         avoid_dates_end (list[date]): The end date that owner prefers the proposal to avoid
         score (int): The calculated score to penalize the observation for not adhearing to constraints.
@@ -76,8 +76,8 @@ class Proposal():
         self.avoid_sunrise_sunset: bool = avoid_sunrise_sunset
         self.minimum_antennas: int = minimum_antennas
         self.general_comments: str = general_comments
-        self.prefered_dates_start_date: list[date] = prefered_dates_start_date
-        self.prefered_dates_end_date: list[date] = prefered_dates_end_date
+        self.preferred_dates_start_date: list[date] = preferred_dates_start_date
+        self.preferred_dates_end_date: list[date] = preferred_dates_end_date
         self.avoid_dates_start_date: list[date] = avoid_dates_start_date
         self.avoid_dates_end_date: list[date] = avoid_dates_end_date
         self.score: float = score
@@ -223,6 +223,23 @@ class Proposal():
                     return False  # Clash detected
 
         return True  # No clash
+    
+    def preferred_dates_constraint_met(self, proposed_start_datetime: datetime) -> bool:
+        """
+        Check if the proposed start datetime falls within the preferred dates.
+
+        Args:
+            proposed_start_datetime (datetime): The proposed start datetime for this proposal.
+
+        Returns:
+            bool: True if the proposed start datetime is within the preferred dates, False otherwise.
+        """
+        if self.preferred_dates_start_date and self.preferred_dates_end_date:
+            for start_date, end_date in zip(self.preferred_dates_start_date, self.preferred_dates_end_date):
+                if start_date <= proposed_start_datetime.date() <= end_date:
+                    return True
+            return False  # Not within any preferred date range
+        return True  # No preferred dates specified, constraint is considered met
             
     def all_constraints_met(self, proposed_start_datetime: datetime) -> bool:
         """
@@ -240,6 +257,7 @@ class Proposal():
         is_avoid_sunrise_sunset_constraint_met = self.avoid_sunrise_sunset_constraint_met(proposed_start_datetime)
         is_avoid_flight_constraint_met = self.avoid_flight_constraint_met(proposed_start_datetime)
         is_maintenance_time_block_constraint_met = self.maintenance_time_block_constraint_met(proposed_start_datetime)
+        is_preferred_dates_constraint_met = self.preferred_dates_constraint_met(proposed_start_datetime)
 
         # Return True only if all constraints are satisfied
         return all([
@@ -247,7 +265,8 @@ class Proposal():
             is_night_obs_constraint_met,
             is_avoid_sunrise_sunset_constraint_met,
             is_avoid_flight_constraint_met,
-            is_maintenance_time_block_constraint_met
+            is_maintenance_time_block_constraint_met,
+            is_preferred_dates_constraint_met
         ])
     
     def to_dict(self) -> dict:
@@ -276,8 +295,8 @@ class Proposal():
             "avoid_sunrise_sunset": self.avoid_sunrise_sunset,
             "minimum_antennas": self.minimum_antennas,
             "general_comments": self.general_comments,
-            "prefered_dates_start_date": [d.isoformat() for d in self.prefered_dates_start_date],
-            "prefered_dates_end_date": [d.isoformat() for d in self.prefered_dates_end_date],
+            "preferred_dates_start_date": [d.isoformat() for d in self.preferred_dates_start_date],
+            "preferred_dates_end_date": [d.isoformat() for d in self.preferred_dates_end_date],
             "avoid_dates_start_date": [d.isoformat() for d in self.avoid_dates_start_date],
             "avoid_dates_end_date": [d.isoformat() for d in self.avoid_dates_end_date],
             "score": self.score
@@ -318,8 +337,8 @@ class Proposal():
             avoid_sunrise_sunset=data["avoid_sunrise_sunset"],
             minimum_antennas=data["minimum_antennas"],
             general_comments=data["general_comments"],
-            prefered_dates_start_date=[date.fromisoformat(d) for d in data["prefered_dates_start_date"]],
-            prefered_dates_end_date=[date.fromisoformat(d) for d in data["prefered_dates_end_date"]],
+            preferred_dates_start_date=[date.fromisoformat(d) for d in data["preferred_dates_start_date"]],
+            preferred_dates_end_date=[date.fromisoformat(d) for d in data["preferred_dates_end_date"]],
             avoid_dates_start_date=[date.fromisoformat(d) for d in data["avoid_dates_start_date"]],
             avoid_dates_end_date=[date.fromisoformat(d) for d in data["avoid_dates_end_date"]],
             score=data["score"]
