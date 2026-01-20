@@ -62,6 +62,13 @@ export class TimetableDetailsComponent implements OnInit{
               center_freq_details.push(`Center Frequency: ${proposalModel.instrument_center_freq} MHz`)
             }
 
+            let preferred_dates: string[] = [];
+            for (let i = 0; i < proposalModel.preferred_dates_start_date.length; ++i) {
+              let start = proposalModel.preferred_dates_start_date[i].substring(0, 10);
+              let end = proposalModel.preferred_dates_end_date[i].substring(0, 10);
+              preferred_dates.push(`${start} - ${end}`);
+            }
+
             events.push({
               id: proposalModel.id,
               title: ` ${preferredDatesMarker} ${proposalModel.proposal_id}`,
@@ -82,10 +89,8 @@ export class TimetableDetailsComponent implements OnInit{
                 `Minimum Antennas: ${proposalModel.minimum_antennas}`,
                 `General Comments: ${proposalModel.general_comments}`,
                 `Simulated Duration: ${(Number(proposalModel.simulated_duration) / (60 * 60)).toFixed(2)} hours`, // converting seconds to hours
-                `Preferred Start Dates: ${proposalModel.preferred_dates_start_date.join(", ")}`,
-                `Preferred End Dates: ${proposalModel.preferred_dates_end_date.join(", ")}`,
-                `Scheduled Start Datetime: ${proposalModel.scheduled_start_datetime}`
-              ],
+                `Preferred Dates: ${preferred_dates.join('\n')}`,
+              ]),
               backgroundColor: backgroundColor,
               borderColor: (proposalModel.avoid_sunrise_sunset.toLocaleLowerCase() == "yes") ? "#ff0000" : backgroundColor,
               textColor: textColor,

@@ -15,6 +15,7 @@ class Proposal():
         instrument_integration_time: float,
         instrument_band: str,
         instrument_pool_resources: str,
+        instrument_center_freq: str,
         lst_start_time: time,
         lst_start_end_time: time,
         simulated_duration: int,
@@ -69,6 +70,7 @@ class Proposal():
         self.instrument_integration_time: float = instrument_integration_time
         self.instrument_band: str = instrument_band
         self.instrument_pool_resources: str = instrument_pool_resources
+        self.instrument_center_freq: str = instrument_center_freq
         self.lst_start_time: time = lst_start_time
         self.lst_start_end_time: time = lst_start_end_time
         self.simulated_duration: int = simulated_duration
@@ -288,6 +290,7 @@ class Proposal():
             "instrument_integration_time": self.instrument_integration_time,
             "instrument_band": self.instrument_band,
             "instrument_pool_resources": self.instrument_pool_resources,
+            "instrument_center_freq": self.instrument_center_freq,
             "lst_start_time": self.lst_start_time.isoformat(),
             "lst_start_end_time": self.lst_start_end_time.isoformat(),
             "simulated_duration": self.simulated_duration,
@@ -322,6 +325,7 @@ class Proposal():
             instrument_integration_time=data["instrument_integration_time"],
             instrument_band=data["instrument_band"],
             instrument_pool_resources=data["instrument_pool_resources"],
+            instrument_center_freq=data["instrument_center_freq"],
             lst_start_time=time(
                 hour=int(data["lst_start_time"].split(":")[0]),
                 minute=int(data["lst_start_time"].split(":")[1]),
