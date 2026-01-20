@@ -36,6 +36,7 @@ def test_plane_arrival_and_departure_constraint_met(proposed_start_datetime: dat
         instrument_integration_time=10.0,
         instrument_band="Band 1",
         instrument_pool_resources="Resource A",
+        instrument_center_freq="123Hz",
         lst_start_time=time(0, 0),
         lst_start_end_time=time(23, 59),
         simulated_duration=3600,  # 1 hour
@@ -92,6 +93,7 @@ def test_maintanance_time_block_constraint_met(proposed_start_datetime: datetime
         instrument_integration_time=50.0,
         instrument_band="Band 1",
         instrument_pool_resources="Resource A",
+        instrument_center_freq="123Hz",
         lst_start_time=time(0, 0),
         lst_start_end_time=time(23, 59),
         simulated_duration=int(3600 * 1.5),  # 1 hour, 30 minutes
@@ -139,6 +141,7 @@ def test_preferred_dates_constraint_met(proposed_start_datetime: datetime, expec
         instrument_integration_time=20.0,
         instrument_band="Band 2",
         instrument_pool_resources="Resource B",
+        instrument_center_freq="123Hz",
         lst_start_time=time(0, 0),
         lst_start_end_time=time(23, 59),
         simulated_duration=7200,  # 2 hours
