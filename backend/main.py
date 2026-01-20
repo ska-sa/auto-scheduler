@@ -21,7 +21,7 @@ app.add_middleware(
     allow_headers=["*"],  # Allows all headers
 )
 
-timetables: list[TimetableModel] = []
+timetables: dict[int, list[TimetableModel]] = {}
 last_generated_id = 0
 
 # Timetable names to choose from
@@ -56,7 +56,7 @@ def get_timetables():
         If no timetables exist, returns an empty list.
     """
     global timetables
-    return timetables
+    return list(timetables.values())
 
 @app.get(router_url_prefix+"{timetable_id}", response_model=TimetableModel | None)
 def get_timetable(timetable_id: int):
@@ -71,7 +71,7 @@ def get_timetable(timetable_id: int):
         If not found, returns None.
     """
     global timetables
-    return next((t for t in timetables if t.id == timetable_id), None)
+    return timetables.get(timetable_id)
 
 @app.post(router_url_prefix, response_model=TimetableModel)
 async def create_timetable(create_timetable: CreateTimetableModel):
@@ -110,7 +110,7 @@ async def create_timetable(create_timetable: CreateTimetableModel):
     else:  # Default to genetic_algorithm
         generated_timetable = generate_timetable(timetable_id, timetable_name, start_date, end_date, create_timetable.proposals)
     
-    timetables.append(generated_timetable)
+    timetables[last_generated_id] = generated_timetable
     return generated_timetable
 
 @app.patch(router_url_prefix+"rename/{timetable_id}", response_model=TimetableModel | None)
@@ -127,9 +127,9 @@ def rename_timetable(timetable_id: int, request: RenameTimetableRequest):
     """
 
     # Check if timetable_id is within the valid range
-    if 0 < timetable_id <= len(timetables):
+    if timetable_id in timetables.keys():
 
-        timetable = timetables[timetable_id - 1] #TODO: this won't work if timetables are deleted since there will be a mismatch. Fix by replacing `timetables` with a dict instead of a list
+        timetable = timetables[timetable_id]
         timetable.name = request.timetable_name
         return timetable
     else:
@@ -150,10 +150,13 @@ def update_timetable(timetable_id: int, timetable: TimetableModel):
     """
     global timetables
 
+    if timetable.id != timetable_id:
+        return None  # or 400 later
+    
     # Check if timetable_id is within the valid range
-    if timetable.id == timetable_id and 0 < timetable_id <= len(timetables):
-        updated_timetable: TimetableModel = regenerate_timetable(timetables[timetable_id - 1])
-        timetables[timetable_id - 1] = updated_timetable  # Update the timetable in the list
+    if timetable_id in timetables.keys():
+        updated_timetable: TimetableModel = regenerate_timetable(timetable)
+        timetables[timetable_id] = updated_timetable  # Update the timetable in the list
         return updated_timetable
 
     return None
@@ -173,11 +176,11 @@ def delete_timetable(timetable_id: int):
     global timetables
 
     # Check if timetable_id is within the valid range
-    if 0 < timetable_id <= len(timetables):
+    if timetable_id in timetables.keys():
         # Find the timetable to delete
-        timetable_to_delete: TimetableModel = timetables[timetable_id - 1]  # Adjust for zero-based index
+        timetable_to_delete: TimetableModel = timetables[timetable_id]
         if timetable_to_delete.id == timetable_id:
-            timetables.remove(timetable_to_delete)
+            timetables.pop(timetable_id)
             return timetable_to_delete
 
     return None
