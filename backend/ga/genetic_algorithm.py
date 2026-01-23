@@ -1,5 +1,9 @@
+import math
 import random
+from datetime import timedelta, time
 from .individual import Individual
+from .proposal import Proposal
+from katmlutils.utils import get_global_vars, update_global_vars
 
 class Genetic_Algorithm:
     """
@@ -27,9 +31,10 @@ class Genetic_Algorithm:
         self.num_of_generations = num_of_generations
 
         # initialize population
-        self.population: list[Individual] = (
-            initial_individuals if initial_individuals else []
-        )
+        if initial_individuals is None:
+            self.population = []
+        else:
+            self.population = list(initial_individuals)  # defensive copy
 
         # fill if not enough
         while len(self.population) < num_of_individuals:
@@ -63,8 +68,8 @@ class Genetic_Algorithm:
             else:
                 boost = 0.0
 
-            mutation_rate = random.uniform(0.2, 0.4 + boost)
-            crossover_rate = random.uniform(0.3, 0.6 + boost)
+            mutation_rate = random.uniform(0.0, 0.1)
+            crossover_rate = random.uniform(0.25, 0.25 + boost)
 
             prev_fitness = best_fitness
 
@@ -73,7 +78,7 @@ class Genetic_Algorithm:
                 print(
                     f"[Gen {gen:4d}] "
                     f"Best: {best_fitness:.5f} | "
-                    f"Sched: {best_ind.total_num_of_scheduled_proposals}/{best_ind.total_num_of_proposals} | "
+                    f"Sched: ({best_ind.total_num_of_scheduled_proposals} - {best_ind.total_num_of_clashes})/{best_ind.total_num_of_proposals} | "
                     f"NonClash: {best_ind.total_scheduled_non_clash_time}/{best_ind.total_proposals_duration_time} | "
                     f"Avg: {avg_fitness:.3f} | "
                     f"Div: {diversity_ratio:.2f} | "
@@ -132,3 +137,182 @@ class Genetic_Algorithm:
             Individual: The Individual with the highest fitness score in the current population.
         """
         return max(self.population, key=lambda ind: ind.compute_fitness())
+
+def full_timetable(num_of_individuals: int=10, num_of_generations: int=5000, initial_individuals: list[Individual]=[]) -> list[Proposal]:
+    ga = Genetic_Algorithm(num_of_individuals=num_of_individuals, num_of_generations=num_of_generations, initial_individuals=initial_individuals)
+    return ga.get_best_fit_individual().schedules
+
+def total_hours(time: time) -> float:
+    return timedelta(hours=time.hour, minutes=time.minute, seconds=time.second).total_seconds() / (60 * 60)
+
+def daily_timetables_combined(
+    num_of_individuals: int = 10,
+    num_of_generations: int = 1000
+) -> list[Proposal]:
+
+    START_DATE, END_DATE, proposals_dict = get_global_vars()
+    PROPOSALS = [Proposal.from_dict(p) for p in proposals_dict]
+
+    # -------------------------------------------------
+    # 1) BUILD HOURLY LST FEASIBILITY DISTRIBUTION
+    # -------------------------------------------------
+    hourly_proposals_distribution = {h: [] for h in range(24)}
+
+    for i, p in enumerate(PROPOSALS):
+        start_hour = total_hours(p.lst_start_time)
+        end_hour = total_hours(p.lst_start_end_time)
+
+        for h in range(24):
+            bucket_start = h
+            bucket_end = h + 1
+
+            if start_hour < end_hour:
+                # normal window
+                if bucket_start < end_hour and bucket_end > start_hour:
+                    hourly_proposals_distribution[h].append(i)
+            else:
+                # wrap-around window
+                if bucket_start < end_hour or bucket_end > start_hour:
+                    hourly_proposals_distribution[h].append(i)
+
+    # -------------------------------------------------
+    # 2) DAY-BY-DAY SELECTION + DAILY GA
+    # -------------------------------------------------
+    scheduled_idxs: set[int] = set()
+
+    num_days = (END_DATE - START_DATE).days + 1
+
+    for d in range(num_days):
+        day_start = START_DATE + timedelta(days=d)
+        day_end = day_start + timedelta(days=1)
+
+        daily_idxs: list[int] = []
+
+        h = 0
+        while h < 24:
+            candidate_idxs = (
+                set(hourly_proposals_distribution[h])
+                - scheduled_idxs
+                - set(daily_idxs)
+            )
+
+            if not candidate_idxs:
+                h += 1
+                continue
+
+            tried_idxs: set[int] = set()
+            selected_idx: int | None = None
+
+            while candidate_idxs - tried_idxs:
+                idx = random.choice(list(candidate_idxs - tried_idxs))
+                tried_idxs.add(idx)
+
+                p: Proposal = PROPOSALS[idx]
+
+                # ---- check if proposal can be scheduled at all on this day
+                can_be_scheduled = False
+                for start_dt, end_dt in p.get_utc_windows(day_start):
+                    if (
+                        p.all_constraints_met(start_dt)
+                        or p.all_constraints_met(end_dt)
+                    ):
+                        can_be_scheduled = True
+                        break
+
+                if can_be_scheduled:
+                    selected_idx = idx
+                    break
+
+            if selected_idx is None:
+                h += 1
+                continue
+
+            daily_idxs.append(selected_idx)
+
+            # duration-aware shift
+            dur_hours = max(
+                1,
+                math.ceil(PROPOSALS[selected_idx].simulated_duration / 3600)
+            )
+            h += dur_hours
+
+        print(f"[DAY {d}] picked {len(daily_idxs)} candidates")
+
+        if not daily_idxs:
+            continue
+
+        # -------------------------------------------------
+        # 3) DAILY GA (LOCAL OPTIMIZATION)
+        # -------------------------------------------------
+        daily_proposals = [PROPOSALS[idx] for idx in daily_idxs]
+
+        update_global_vars(
+            start_date=day_start,
+            end_date=day_end,
+            proposals=[p.to_dict() for p in daily_proposals]
+        )
+
+        ga = Genetic_Algorithm(
+            num_of_individuals=5,
+            num_of_generations=100,
+            initial_individuals=[]
+        )
+
+        best_daily_ind = ga.get_best_fit_individual()
+        best_daily = best_daily_ind.schedules
+
+        best_by_id = {p.id: p for p in best_daily}
+
+        # ONLY non-clashing scheduled proposals
+        for idx in daily_idxs:
+            pid = PROPOSALS[idx].id
+
+            if pid not in best_by_id:
+                continue
+
+            scheduled_dt = best_by_id[pid].scheduled_start_datetime
+
+            if scheduled_dt is not None and pid not in best_daily_ind.clash_ids:
+                PROPOSALS[idx].scheduled_start_datetime = scheduled_dt
+                scheduled_idxs.add(idx)
+            else:
+                # critical: keep reusable for future days
+                PROPOSALS[idx].scheduled_start_datetime = None
+
+    # -------------------------------------------------
+    # 4) FINAL GA (GLOBAL CLEANUP)
+    # -------------------------------------------------
+    update_global_vars(
+        start_date=START_DATE,
+        end_date=END_DATE,
+        proposals=[p.to_dict() for p in PROPOSALS]
+    )
+
+    ga_final = Genetic_Algorithm(
+        num_of_individuals=num_of_individuals,
+        num_of_generations=num_of_generations,
+        initial_individuals=[Individual(schedules=PROPOSALS)]
+    )
+
+    final_schedule = ga_final.get_best_fit_individual().schedules
+
+    # restore globals (important for caller)
+    update_global_vars(
+        start_date=START_DATE,
+        end_date=END_DATE,
+        proposals=[p.to_dict() for p in PROPOSALS]
+    )
+
+    return final_schedule
+
+def main():
+    START_DATE, END_DATE, proposals_dict = get_global_vars()
+
+    PROPOSALS = [Proposal.from_dict(p) for p in proposals_dict]
+    initial_individuals: list[Individual] = []
+
+    #scheduled_proposals = full_timetable(num_of_individuals=10, num_of_generations=500, initial_individuals=initial_individuals)
+    scheduled_proposals = daily_timetables_combined(num_of_individuals=10, num_of_generations=500)
+
+if __name__ == "__main__":
+    main()
