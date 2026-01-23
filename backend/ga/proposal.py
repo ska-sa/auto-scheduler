@@ -100,9 +100,11 @@ class Proposal():
 
         if lst_start_time_utc > lst_end_time_utc:
             # Two LST windows
-            first_window = (datetime.combine(proposed_date, datetime.min.time()), lst_end_time_utc)
-            second_window = (lst_start_time_utc, datetime.combine(proposed_date, datetime.max.time()))
-            return [first_window, second_window]
+            return [
+                (lst_start_time_utc, datetime.combine(proposed_date, datetime.max.time())),
+                (datetime.combine(proposed_date, datetime.min.time()), lst_end_time_utc),
+            ]
+
         else:
             # Single LST window
             return [(lst_start_time_utc, lst_end_time_utc)]
@@ -119,11 +121,10 @@ class Proposal():
         Returns:
             bool: True if the proposed start time is within the allowed LST range, False otherwise.
         """
-        is_within_lst_range: bool = False
         for lst_start_time_utc, lst_end_time_utc in self.get_utc_windows(proposed_start_datetime.date()):
-            is_within_lst_range = lst_start_time_utc <= proposed_start_datetime <= lst_end_time_utc
-
-        return is_within_lst_range
+            if lst_start_time_utc <= proposed_start_datetime <= lst_end_time_utc:
+                return True
+        return False
 
     def night_obs_constraint_met(self, proposed_start_datetime: datetime) -> bool:
         """
@@ -165,7 +166,7 @@ class Proposal():
             sunrise_datetime, sunset_datetime = get_sunrise_sunset(date=proposed_start_datetime.date())
 
             # Compute the end datetime based on the proposal's duration
-            proposed_end_datetime = proposed_start_datetime + timedelta(minutes=self.simulated_duration)
+            proposed_end_datetime = proposed_start_datetime + timedelta(seconds=self.simulated_duration)
 
             # Check if sunrise or sunset occurs within the proposed start and end datetimes
             is_sunrise_within_proposal = proposed_start_datetime <= sunrise_datetime <= proposed_end_datetime
