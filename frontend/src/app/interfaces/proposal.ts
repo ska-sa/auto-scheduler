@@ -22,4 +22,5 @@ export interface Proposal {
     avoid_dates_end_date: Date[];
     score: number;
     scheduled_start_datetime: Date | null;
+    build_time: number | 0;
 }

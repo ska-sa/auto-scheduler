@@ -46,7 +46,7 @@ export class TimetableDetailsComponent implements OnInit{
         timetableModel.proposals.forEach((proposalModel: ProposalModel) => {
           proposals.push(proposalModelToProposal(proposalModel));
 
-          // Skipping un scheduled proposals
+          // Skipping unscheduled proposals
           if (proposalModel.scheduled_start_datetime != "") {     
             let scheduledStartDatetime: Date = new Date(proposalModel.scheduled_start_datetime);
             let scheduledEndDatetime: Date = new Date(proposalModel.scheduled_start_datetime);
@@ -55,6 +55,28 @@ export class TimetableDetailsComponent implements OnInit{
             const backgroundColor = (proposalModel.night_obs.toLowerCase() == "yes") ? "#0000a3" : "#ffa400";
             const textColor = (proposalModel.night_obs.toLowerCase() == "yes") ? "#ffffff" : "#000000";
             const preferredDatesMarker = (proposalModel.preferred_dates_start_date.length > 0) ? "⭐ " : "";
+
+            if (proposalModel.build_time && proposalModel.build_time > 0){
+              const buildBlockDurationSeconds = Number(proposalModel.build_time);
+              const buildBlockStartDatetime = new Date(scheduledStartDatetime);
+              buildBlockStartDatetime.setSeconds(buildBlockStartDatetime.getSeconds() - buildBlockDurationSeconds);
+              // Append build block event
+              events.push({
+                id: `build-block-${proposalModel.id}`,
+                title: ` Build Block for ${proposalModel.proposal_id}`,
+                start: buildBlockStartDatetime.toISOString(),
+                end: scheduledStartDatetime.toISOString(),
+                details: [
+                  `Array Config: [${proposalModel.instrument_product},${proposalModel.instrument_center_freq},${proposalModel.instrument_integration_time},${proposalModel.instrument_band}]`,
+                  `Resources: ${proposalModel.instrument_pool_resources}`,
+                  `This is the build block before the proposal execution.`
+                ],
+                backgroundColor: "#808080",
+                borderColor: "#808080",
+                textColor: "#ffffff",
+                allDay: false
+              });
+            }
 
             // Only want to display center frequency in the details if the observation has a center frequency, since some don't
             const center_freq_details: string[] = [];
@@ -90,6 +112,8 @@ export class TimetableDetailsComponent implements OnInit{
                 `General Comments: ${proposalModel.general_comments}`,
                 `Simulated Duration: ${(Number(proposalModel.simulated_duration) / (60 * 60)).toFixed(2)} hours`, // converting seconds to hours
                 `Preferred Dates: ${preferred_dates.join('\n')}`,
+                `Build time: ${proposalModel.build_time}`,
+
               ]),
               backgroundColor: backgroundColor,
               borderColor: (proposalModel.avoid_sunrise_sunset.toLocaleLowerCase() == "yes") ? "#ff0000" : backgroundColor,
