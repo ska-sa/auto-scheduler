@@ -252,7 +252,8 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
             avoid_dates_end_date: [],
 
             score: 0,
-            scheduled_start_datetime: null
+            scheduled_start_datetime: null,
+            build_time: 0
           } as Proposal;
         });
 

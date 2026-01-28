@@ -1,4 +1,5 @@
 from datetime import date, datetime
+import random
 from ga import Proposal, Timetable, Individual, Genetic_Algorithm, update_global_vars, parse_time
 from model import ProposalModel, TimetableModel
 
@@ -23,7 +24,8 @@ def proposal_model_to_proposal(proposal_model: ProposalModel) -> Proposal:
         general_comments=proposal_model.general_comments,
         preferred_dates_start_date=[date.fromisoformat(d) for d in proposal_model.preferred_dates_start_date],
         preferred_dates_end_date=[date.fromisoformat(d) for d in proposal_model.preferred_dates_end_date],
-        scheduled_start_datetime=None if proposal_model.scheduled_start_datetime == "" else datetime.strptime(proposal_model.scheduled_start_datetime, "%Y-%m-%d %H:%M:%S")
+        scheduled_start_datetime=None if proposal_model.scheduled_start_datetime == "" else datetime.strptime(proposal_model.scheduled_start_datetime, "%Y-%m-%d %H:%M:%S",
+        build_time=int(proposal_model.build_time)                                                                                                       )
     )
 
 def proposal_to_proposal_model(proposal: Proposal) -> ProposalModel:
@@ -47,7 +49,8 @@ def proposal_to_proposal_model(proposal: Proposal) -> ProposalModel:
         general_comments=proposal.general_comments,
         preferred_dates_start_date=[d.isoformat() for d in proposal.preferred_dates_start_date],
         preferred_dates_end_date=[d.isoformat() for d in proposal.preferred_dates_end_date],
-        scheduled_start_datetime=proposal.scheduled_start_datetime.strftime("%Y-%m-%d %H:%M:%S") if proposal.scheduled_start_datetime else ""
+        scheduled_start_datetime=proposal.scheduled_start_datetime.strftime("%Y-%m-%d %H:%M:%S") if proposal.scheduled_start_datetime else "",
+        build_time=str(proposal.build_time)
     )
 
 def generate_timetable(timetable_id: int, timetable_name: str, start_date: date, end_date: date, proposal_models: list[ProposalModel]) -> TimetableModel:

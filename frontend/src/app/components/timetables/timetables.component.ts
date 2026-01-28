@@ -32,7 +32,7 @@ export class TimetablesComponent {
     this.isLoading = true;
     this.timetableService.getTimetables().subscribe({
       next: (timetableData: TimetableModel[]) => {
-        this.timetables = []; // C;ear timetables list
+        this.timetables = []; // Clear timetables list
         for (const td of timetableData) {
           let proposals: Proposal[] = [];
           const proposalsData: ProposalModel[] = td.proposals;

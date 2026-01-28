@@ -6,6 +6,7 @@ from katmlutils.utils import get_global_vars
 START_DATE: date = date.today()
 END_DATE: date = date.today()
 PROPOSALS: list[Proposal] = []
+BUILD_DURATION: int = 30 * 60  # 30 minutes in seconds
 
 def generate_random_date() -> date:
     """
@@ -111,14 +112,49 @@ class Individual:
         Returns:
             float: Fitness in range [0, 1]
         """
+        # Build-aware start and end times
+        starts: list[datetime] = []
+        ends: list[datetime] = []
+
+        # Keeping track of previous build info
+        latest_resources_list: list[str] = list()
+        latest_pool_list: list[str] = list()
+
+        # Sorting the schedules  and making a copy as to avoid mutating the original schedule list
         proposals = sorted(
             self.schedules,
             key=lambda p: p.scheduled_start_datetime or datetime.max
         )
-
         scheduled: list[Proposal] = [p for p in proposals if p.scheduled_start_datetime is not None]
 
-        # Update count
+        total_scheduled: int = 0
+
+        for p in scheduled:
+            build_time = 0
+            p_resources, p_pools = p.get_build_info()
+
+            if ( 
+                not latest_resources_list 
+                or not latest_pool_list 
+                or not set(p_resources).issubset(latest_resources_list)
+                or not set(p_pools).issubset(latest_pool_list)
+            ): 
+                build_time = BUILD_DURATION
+                latest_resources_list = p_resources
+                latest_pool_list = p_pools
+
+            p.build_time = build_time
+
+            start_with_build = p.scheduled_start_datetime - timedelta(seconds=build_time)
+            end =  p.scheduled_start_datetime + timedelta(seconds=p.simulated_duration)
+
+            starts.append(start_with_build)
+            ends.append(end)
+
+            # Total scheduled durations
+            total_scheduled += p.simulated_duration + build_time
+
+        # Update count of the number of scheduled proposals
         self.total_num_of_scheduled_proposals = len(scheduled)
 
         # Reset number of clashes counter
@@ -129,11 +165,6 @@ class Individual:
 
         if not scheduled or self.total_proposals_duration_time == 0:
             return 0.0
-
-        # Capture start and end for all proposals
-        starts: list[datetime] = [p.scheduled_start_datetime for p in scheduled]
-        ends: list[datetime] = [p.scheduled_start_datetime + timedelta(seconds=p.simulated_duration)
-                for p in scheduled]
 
         # Compute total clash time
         total_clash: int = 0
@@ -149,9 +180,10 @@ class Individual:
                     total_clash += overlap
                     self.total_num_of_clashes += 1
                     self.clash_ids.extend([scheduled[i].id, scheduled[j].id])
+                elif starts[j] >= ends[i]:  
+                    break 
 
-        # Total scheduled durations
-        total_scheduled: int = sum(p.simulated_duration for p in scheduled)
+                
 
         # Non-clashing scheduled time
         self.total_scheduled_non_clash_time = int(max(0.0, total_scheduled - total_clash))

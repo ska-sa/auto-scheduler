@@ -45,7 +45,8 @@ def test_plane_arrival_and_departure_constraint_met(proposed_start_datetime: dat
         minimum_antennas=1,
         general_comments="",
         preferred_dates_start_date=[],
-        preferred_dates_end_date=[]
+        preferred_dates_end_date=[],
+        build_time=3600
     )
 
     result = proposal.avoid_flight_constraint_met(proposed_start_datetime)
@@ -102,7 +103,8 @@ def test_maintanance_time_block_constraint_met(proposed_start_datetime: datetime
         minimum_antennas=70,
         general_comments="This is a test",
         preferred_dates_start_date=[],
-        preferred_dates_end_date=[]
+        preferred_dates_end_date=[],
+        build_time=3600
     )
 
     # Check the maintenance time block constraint
@@ -151,6 +153,7 @@ def test_preferred_dates_constraint_met(proposed_start_datetime: datetime, expec
         general_comments="",
         preferred_dates_start_date=[date(2025, 4, 28), date(2025, 5, 2)],
         preferred_dates_end_date=[date(2025, 4, 30), date(2025, 5, 3)],
+        build_time=3600
     )
     result = proposal.preferred_dates_constraint_met(proposed_start_datetime)
     assert result == expected_result, f"Expected {expected_result} but got {result} for proposed start time {proposed_start_datetime}"

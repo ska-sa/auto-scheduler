@@ -29,6 +29,7 @@ class Proposal():
         avoid_dates_end_date: list[date] = [],
         score: float = 1,
         scheduled_start_datetime: datetime | None = None,
+        build_time: int = 0
     ) -> None:
         """ Initializing the Proposal object with its attributes
         
@@ -57,6 +58,7 @@ class Proposal():
         avoid_dates_end (list[date]): The end date that owner prefers the proposal to avoid
         score (int): The calculated score to penalize the observation for not adhearing to constraints.
         scheduled_start_datetime (datetime)| None: The actual scheduled start datetime for a proposal.
+        build_time (int): The build time required before starting an observation in seconds.
 
         Returns:
             None.
@@ -84,6 +86,7 @@ class Proposal():
         self.avoid_dates_end_date: list[date] = avoid_dates_end_date
         self.score: float = score
         self.scheduled_start_datetime: datetime | None = scheduled_start_datetime
+        self.build_time: int = build_time
 
     def get_utc_windows(self, proposed_date: date) -> list[tuple[datetime, datetime]]:
         """
@@ -108,6 +111,27 @@ class Proposal():
         else:
             # Single LST window
             return [(lst_start_time_utc, lst_end_time_utc)]
+    def get_build_info(self) -> tuple[list[str], list[str]]:
+        """
+        Get the build time information
+
+        Args: 
+            None
+
+        Returns:
+            tuple: A tuple that contains the resources needed for build time.
+
+        """
+        pool_resources_list = list(res.strip() for res in self.instrument_pool_resources.split(',')) if self.instrument_pool_resources else list()
+        return (
+            [
+                self.instrument_product,
+                self.instrument_center_freq,
+                self.instrument_integration_time,
+                self.instrument_band
+            ], 
+            pool_resources_list
+        )
 
    #----> Methods to check constraints <----#
 
@@ -303,7 +327,8 @@ class Proposal():
             "preferred_dates_end_date": [d.isoformat() for d in self.preferred_dates_end_date],
             "avoid_dates_start_date": [d.isoformat() for d in self.avoid_dates_start_date],
             "avoid_dates_end_date": [d.isoformat() for d in self.avoid_dates_end_date],
-            "score": self.score
+            "score": self.score,
+            # "scheduled_start_datetime": self.scheduled_start_datetime.isoformat() if self.scheduled_start_datetime else None,
         }
     
     @classmethod
@@ -346,6 +371,7 @@ class Proposal():
             preferred_dates_end_date=[date.fromisoformat(d) for d in data["preferred_dates_end_date"]],
             avoid_dates_start_date=[date.fromisoformat(d) for d in data["avoid_dates_start_date"]],
             avoid_dates_end_date=[date.fromisoformat(d) for d in data["avoid_dates_end_date"]],
-            score=data["score"]
+            score=data["score"],
+            # scheduled_start_datetime=datetime.fromisoformat(data["scheduled_start_datetime"]) if data["scheduled_start_datetime"] else None,
         )
 

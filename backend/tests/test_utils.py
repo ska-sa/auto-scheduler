@@ -24,7 +24,8 @@ PROPOSAL_MODELS: list[ProposalModel] = [
         general_comments="Improve instrument calibration for improved accuracy.",
         scheduled_start_datetime="",
         preferred_dates_start_date=[],
-        preferred_dates_end_date=[]
+        preferred_dates_end_date=[],
+        build_time=3600
     ),
     ProposalModel(
         id="20230110085749",
@@ -45,7 +46,8 @@ PROPOSAL_MODELS: list[ProposalModel] = [
         general_comments="Improve data visualization for better insights.",
         scheduled_start_datetime="",
         preferred_dates_start_date=[],
-        preferred_dates_end_date=[]
+        preferred_dates_end_date=[],
+        build_time=3600
     ),
     ProposalModel(
         id="20230110085747",
@@ -66,7 +68,8 @@ PROPOSAL_MODELS: list[ProposalModel] = [
         general_comments="Integrate with external data server for improved data processing.",
         scheduled_start_datetime="",
         preferred_dates_start_date=[],
-        preferred_dates_end_date=[]
+        preferred_dates_end_date=[],
+        build_time=3600
     ),
 ]
 
@@ -142,9 +145,9 @@ def test_generate_timetable(create_timetable: CreateTimetableModel, expected_tim
                         assert a.lower() == b.lower()
                     else:
                         assert a == b
-
+          
             # Simple equality for everything else
-            else:
+            elif field != "build_time": 
                 assert gen_val == exp_val
 
 @pytest.mark.parametrize("timetable", [

@@ -7,3 +7,16 @@ __pycache__/
 # Backend Temporal files
 backend/tmp/*json
 
+
+# MacOS files
+.DS_Store
+backend/.DS_Store
+
+# Data
+fake/
+proposals/
+
+# Angular files
+package-lock.json
+node_modules/
+package-lock.json
