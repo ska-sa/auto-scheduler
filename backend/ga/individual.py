@@ -150,7 +150,7 @@ class Individual:
             ends.append(end)
 
             # Total scheduled durations
-            total_scheduled += p.simulated_duration 
+            total_scheduled += p.simulated_duration + build_time
 
         # Update count of the number of scheduled proposals
         self.total_num_of_scheduled_proposals = len(scheduled)
