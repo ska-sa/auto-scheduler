@@ -47,7 +47,7 @@ def generate_random_start_datetime(proposal: Proposal) -> datetime | None:
 
         for offset_seconds in candidate_offsets:
             candidate_start_datetime = lst_window_start_utc + timedelta(seconds=offset_seconds)
-        if proposal.all_constraints_met(candidate_start_datetime):
+            if proposal.all_constraints_met(candidate_start_datetime):
                 return candidate_start_datetime
     return None
 
@@ -56,7 +56,7 @@ class Individual:
     An Individual represents a candidate solution in an optimization problem, typically in the context of evolutionary algorithms.
     """
 
-    def __init__(self, schedules: list[Proposal] = []):
+    def __init__(self, schedules: list[Proposal] | None = None):
         """
         Initialize an Individual object.
 
@@ -71,7 +71,7 @@ class Individual:
         PROPOSALS = [Proposal.from_dict(p) for p in proposals_dict]
         self.schedules: list[Proposal] = []
 
-        if schedules == []:
+        if schedules is None:
             self.generate()
         else:
             self.schedules = schedules
@@ -81,6 +81,8 @@ class Individual:
         self.total_num_of_scheduled_proposals: int = 0
         self.total_scheduled_non_clash_time: int = 0
         self.total_proposals_duration_time: int = sum(p.simulated_duration for p in self.schedules)
+        self.total_num_of_clashes: int = 0
+        self.clash_ids: list[int] = []
 
     def generate(self) -> None:
         """
@@ -154,6 +156,12 @@ class Individual:
 
         # Update count of the number of scheduled proposals
         self.total_num_of_scheduled_proposals = len(scheduled)
+
+        # Reset number of clashes counter
+        self.total_num_of_clashes = 0
+
+        # Reset clash ids
+        self.clash_ids = []
 
         if not scheduled or self.total_proposals_duration_time == 0:
             return 0.0
