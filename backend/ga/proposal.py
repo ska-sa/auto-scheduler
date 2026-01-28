@@ -328,7 +328,7 @@ class Proposal():
             "avoid_dates_start_date": [d.isoformat() for d in self.avoid_dates_start_date],
             "avoid_dates_end_date": [d.isoformat() for d in self.avoid_dates_end_date],
             "score": self.score,
-            "scheduled_start_datetime": self.scheduled_start_datetime.isoformat() if self.scheduled_start_datetime else None,
+            # "scheduled_start_datetime": self.scheduled_start_datetime.isoformat() if self.scheduled_start_datetime else None,
         }
     
     @classmethod
@@ -372,6 +372,6 @@ class Proposal():
             avoid_dates_start_date=[date.fromisoformat(d) for d in data["avoid_dates_start_date"]],
             avoid_dates_end_date=[date.fromisoformat(d) for d in data["avoid_dates_end_date"]],
             score=data["score"],
-            scheduled_start_datetime=datetime.fromisoformat(data["scheduled_start_datetime"]) if data["scheduled_start_datetime"] else None,
+            # scheduled_start_datetime=datetime.fromisoformat(data["scheduled_start_datetime"]) if data["scheduled_start_datetime"] else None,
         )
 

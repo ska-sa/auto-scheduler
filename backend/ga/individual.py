@@ -178,6 +178,8 @@ class Individual:
                 overlap: int = (earliest_end - latest_start).total_seconds()
                 if overlap > 0:
                     total_clash += overlap
+                    self.total_num_of_clashes += 1
+                    self.clash_ids.extend([scheduled[i].id, scheduled[j].id])
                 elif starts[j] >= ends[i]:  
                     break 
 
