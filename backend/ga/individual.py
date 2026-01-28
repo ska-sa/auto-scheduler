@@ -125,6 +125,8 @@ class Individual:
         )
         scheduled: list[Proposal] = [p for p in proposals if p.scheduled_start_datetime is not None]
 
+        total_scheduled: int = 0
+
         for p in scheduled:
             build_time = 0
             p_resources, p_pools = p.get_build_info()
@@ -147,6 +149,9 @@ class Individual:
             starts.append(start_with_build)
             ends.append(end)
 
+            # Total scheduled durations
+            total_scheduled += p.simulated_duration 
+
         # Update count of the number of scheduled proposals
         self.total_num_of_scheduled_proposals = len(scheduled)
 
@@ -165,9 +170,10 @@ class Individual:
                 overlap: int = (earliest_end - latest_start).total_seconds()
                 if overlap > 0:
                     total_clash += overlap
+                elif starts[j] >= ends[i]:  
+                    break 
 
-        # Total scheduled durations
-        total_scheduled: int = sum(p.simulated_duration for p in scheduled) 
+                
 
         # Non-clashing scheduled time
         self.total_scheduled_non_clash_time = int(max(0.0, total_scheduled - total_clash))
