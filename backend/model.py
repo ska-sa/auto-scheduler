@@ -21,7 +21,7 @@ class ProposalModel(BaseModel):
     preferred_dates_start_date: list[str] = []
     preferred_dates_end_date: list[str] = []
     scheduled_start_datetime: str
-    build_time: int
+    build_time: int = 0
 
 
 class CreateTimetableModel(BaseModel):
