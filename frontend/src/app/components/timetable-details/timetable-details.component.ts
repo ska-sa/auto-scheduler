@@ -7,7 +7,7 @@ import { TimetableModel } from '../../interfaces/timetable-model';
 import { Proposal } from '../../interfaces/proposal';
 import { ProposalModel } from '../../interfaces/proposal-model';
 import { CommonModule } from '@angular/common';
-import { eventsSignal } from '../../signal';
+import { eventsSignal, proposalsSignal } from '../../signal';
 import { proposalModelToProposal } from '../../utils';
 
 @Component({
@@ -130,6 +130,7 @@ export class TimetableDetailsComponent implements OnInit{
           proposals: proposals
         };
         eventsSignal.set(events);
+        proposalsSignal.set(proposals);
         this.isLoading = false;
       },
       error: (error: Error) => {
