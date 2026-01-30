@@ -80,7 +80,7 @@ class Individual:
         self.total_num_of_proposals: int = len(self.schedules)
         self.total_num_of_scheduled_proposals: int = 0
         self.total_scheduled_non_clash_time: int = 0
-        self.total_proposals_duration_time: int = sum(p.simulated_duration for p in self.schedules)
+        self.total_proposals_duration_time: int = 0
         self.total_num_of_clashes: int = 0
         self.clash_ids: list[int] = []
 
@@ -163,7 +163,10 @@ class Individual:
         # Reset clash ids
         self.clash_ids = []
 
-        if not scheduled or self.total_proposals_duration_time == 0:
+        # Reset total proposals duration time to total duration for UNSCHEDULED proposals
+        self.total_proposals_duration_time = total_scheduled + sum(p.simulated_duration if p.scheduled_start_datetime is None else 0 for p in self.schedules)
+
+        if not scheduled:
             return 0.0
 
         # Compute total clash time
