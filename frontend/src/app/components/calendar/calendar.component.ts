@@ -1,4 +1,4 @@
-import { Component, signal, ChangeDetectorRef } from '@angular/core';
+import { Component, signal, ChangeDetectorRef, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FullCalendarModule } from '@fullcalendar/angular';
 import { CalendarOptions, DateSelectArg, EventClickArg, EventApi } from '@fullcalendar/core';
@@ -20,6 +20,7 @@ import { eventsSignal } from '../../signal';
 export class CalendarComponent {
   calendarVisible = signal(true);
   currentViewType = 'timeGridWeek';
+  @Input() legend: { key: string; label: string; color: string }[] = [];
   calendarOptions = signal<CalendarOptions>({
     plugins: [
       interactionPlugin,

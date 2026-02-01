@@ -23,6 +23,11 @@ export class TimetableDetailsComponent implements OnInit{
   id: number = 0;
   isLoading: boolean = true;
   timetable?: Timetable;
+  calendarLegend: {
+    key: string;
+    label: string;
+    color: string;
+  }[] = [];
 
   constructor(private route: ActivatedRoute, private timetableService: TimetableService) {}
 
@@ -39,6 +44,7 @@ export class TimetableDetailsComponent implements OnInit{
   }
 
   loadTimetable(): void {
+
     this.timetableService.getTimetable(this.id).subscribe({
       next: (timetableModel: TimetableModel) => {
         let proposals: Proposal[] = [];
@@ -118,10 +124,29 @@ export class TimetableDetailsComponent implements OnInit{
               backgroundColor: backgroundColor,
               borderColor: (proposalModel.avoid_sunrise_sunset.toLocaleLowerCase() == "yes") ? "#ff0000" : backgroundColor,
               textColor: textColor,
-              allDay: false
+              allDay: false,
+              extendedProps: {
+                legendKey: (proposalModel.night_obs.toLowerCase() == "yes") ? 'night' : 'day',
+                legendLabel: (proposalModel.night_obs.toLowerCase() == "yes") ? 'Night Observation' : 'Day Observation',
+                labelColor: backgroundColor
+              }
             });
         }
         });
+
+        const map = new Map<string, any>();
+        events.forEach(event => {
+          const props = event.extendedProps;
+          if (props?.legendKey && !map.has(props.legendKey)) {
+            map.set(props.legendKey, {
+              key: props.legendKey,
+              label: props.legendLabel,
+              color: props.labelColor
+            });
+          }
+        });
+        this.calendarLegend = Array.from(map.values());
+
         this.timetable = {
           id: Number(timetableModel.id),
           name: timetableModel.name,
@@ -138,3 +163,6 @@ export class TimetableDetailsComponent implements OnInit{
     });
   }
 }
+
+
+ 
