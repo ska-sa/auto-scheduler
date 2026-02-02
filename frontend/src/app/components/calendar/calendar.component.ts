@@ -50,7 +50,13 @@ export class CalendarComponent {
     windowResizeDelay: 100, // optional
     select: this.handleDateSelect.bind(this),
     eventClick: this.handleEventClick.bind(this),
-    eventsSet: this.handleEvents.bind(this)
+    eventsSet: this.handleEvents.bind(this),
+    eventDidMount: (info) => {
+      const borderWidth = info.event.extendedProps['borderWidth'] || 1;
+      info.el.style.borderWidth = borderWidth + 'px';
+      info.el.style.borderStyle = 'solid';
+      info.el.style.borderColor = info.event.borderColor; 
+    }
   });
   currentEvents = signal<EventApi[]>([
   ]);

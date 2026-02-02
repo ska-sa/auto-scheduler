@@ -139,7 +139,8 @@ export class TimetableDetailsComponent implements OnInit{
 
                 //Avoid Sunset/Sunrise
                 avoidColor: "#ff0000",
-                avoidSunrise: proposalModel.avoid_sunrise_sunset.toLocaleLowerCase() == "yes"
+                avoidSunrise: proposalModel.avoid_sunrise_sunset.toLocaleLowerCase() == "yes",
+                borderWidth: (proposalModel.avoid_sunrise_sunset.toLowerCase() === "yes") ? 2.5 : 1,
 
               }
             });
