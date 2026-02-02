@@ -6,7 +6,8 @@ import interactionPlugin from '@fullcalendar/interaction';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import listPlugin from '@fullcalendar/list';
-import { eventsSignal } from '../../signal';
+import { eventsSignal, proposalsSignal } from '../../signal';
+import { Proposal } from '../../interfaces/proposal';
 
 @Component({
   selector: 'app-calendar',
@@ -18,6 +19,8 @@ import { eventsSignal } from '../../signal';
   styleUrls: ['./calendar.component.css']
 })
 export class CalendarComponent {
+  scheduledProposals: Proposal[] = [];
+  unscheduledProposals: Proposal[] = [];
   calendarVisible = signal(true);
   currentViewType = 'timeGridWeek';
   calendarOptions = signal<CalendarOptions>({
@@ -54,7 +57,17 @@ export class CalendarComponent {
   currentEvents = signal<EventApi[]>([
   ]);
 
-  constructor(private changeDetector: ChangeDetectorRef) { }
+  constructor(private changeDetector: ChangeDetectorRef) { 
+    proposalsSignal().forEach(
+      (p) => {
+        if(p.scheduled_start_datetime) { // Detect scheduled proposals
+          this.scheduledProposals.push(p);
+        } else {
+          this.unscheduledProposals.push(p);
+        }
+      }
+    );
+   }
 
   handleCalendarToggle() {
     this.calendarVisible.update((bool) => !bool);
@@ -105,8 +118,15 @@ export class CalendarComponent {
   const details = arg.event.extendedProps.details || [];
 
   return [title, ...details].join('\n');
+  }
+
+  objectKeys(obj: any): string[] {
+  return Object.keys(obj);
 }
 
+  getKeyValue(key: string, proposal: Proposal) : string{
+    return `${proposal[key as keyof Proposal]}`;
+  }
 }
 
 
