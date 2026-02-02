@@ -84,8 +84,7 @@ export class TimetableDetailsComponent implements OnInit{
                 borderColor: "#808080",
                 textColor: "#ffffff",
                 allDay: false,
-                extendedProps:{
-                  // BuildLabel: "Build Block",
+                extendedProps:{    
                   buildColor:  "#808080",
                   isBuildBlock: proposalModel.build_time > 0,
 
@@ -136,10 +135,10 @@ export class TimetableDetailsComponent implements OnInit{
               allDay: false,
               extendedProps: {
                 //Legend info
+                // Day / night Observation
                 legendKey: (proposalModel.night_obs.toLowerCase() == "yes") ? 'night' : 'day',
                 legendLabel: (proposalModel.night_obs.toLowerCase() == "yes") ? 'Night Observation' : 'Anytime Observation',
                 labelColor: backgroundColor,
-
                 //Avoid Sunset/Sunrise
                 avoidColor: "#ff0000",
                 avoidSunrise: proposalModel.avoid_sunrise_sunset.toLocaleLowerCase() == "yes",
@@ -188,9 +187,7 @@ export class TimetableDetailsComponent implements OnInit{
               borderWidth: 0,
               backgroundImage: null
             });
-          }
-
-          
+          } 
         });
         this.calendarLegend = Array.from(map.values());
 
@@ -211,6 +208,3 @@ export class TimetableDetailsComponent implements OnInit{
     });
   }
 }
-
-
- 
