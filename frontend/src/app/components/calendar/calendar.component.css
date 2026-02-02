@@ -1,7 +1,9 @@
 .calendar-legend {
   display: flex;
+  justify-content: center;
   gap: 18px;
   margin-bottom: 12px;
+  margin-top: 12px;
   flex-wrap: wrap;
   font-size: 13px;
 }

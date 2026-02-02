@@ -80,7 +80,13 @@ export class TimetableDetailsComponent implements OnInit{
                 backgroundColor: "#808080",
                 borderColor: "#808080",
                 textColor: "#ffffff",
-                allDay: false
+                allDay: false,
+                extendedProps:{
+                  // BuildLabel: "Build Block",
+                  buildColor:  "#808080",
+                  isBuildBlock: proposalModel.build_time > 0,
+
+                }
               });
             }
 
@@ -126,9 +132,15 @@ export class TimetableDetailsComponent implements OnInit{
               textColor: textColor,
               allDay: false,
               extendedProps: {
+                //Legend info
                 legendKey: (proposalModel.night_obs.toLowerCase() == "yes") ? 'night' : 'day',
                 legendLabel: (proposalModel.night_obs.toLowerCase() == "yes") ? 'Night Observation' : 'Day Observation',
-                labelColor: backgroundColor
+                labelColor: backgroundColor,
+
+                //Avoid Sunset/Sunrise
+                avoidColor: "#ff0000",
+                avoidSunrise: proposalModel.avoid_sunrise_sunset.toLocaleLowerCase() == "yes"
+
               }
             });
         }
@@ -137,6 +149,7 @@ export class TimetableDetailsComponent implements OnInit{
         const map = new Map<string, any>();
         events.forEach(event => {
           const props = event.extendedProps;
+          // Day / night Observation
           if (props?.legendKey && !map.has(props.legendKey)) {
             map.set(props.legendKey, {
               key: props.legendKey,
@@ -144,6 +157,26 @@ export class TimetableDetailsComponent implements OnInit{
               color: props.labelColor
             });
           }
+          // Build block
+          if (props?.isBuildBlock && !map.has('build')) {
+            map.set('build', {
+              key: 'build',
+              label: 'Build Block',
+              color: props.buildColor
+            });
+          }
+          // Avoid Sunrise/ Sunset
+          if (props?.avoidSunrise && !map.has('avoid')) {
+            map.set('avoid', {
+              key: 'avoid',
+              label: 'Avoid Sunrise/Sunset',
+              color: props.avoidColor
+            });
+          }
+
+          
+
+
         });
         this.calendarLegend = Array.from(map.values());
 
