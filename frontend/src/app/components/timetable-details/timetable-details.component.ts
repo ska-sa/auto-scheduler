@@ -134,7 +134,7 @@ export class TimetableDetailsComponent implements OnInit{
               extendedProps: {
                 //Legend info
                 legendKey: (proposalModel.night_obs.toLowerCase() == "yes") ? 'night' : 'day',
-                legendLabel: (proposalModel.night_obs.toLowerCase() == "yes") ? 'Night Observation' : 'Day Observation',
+                legendLabel: (proposalModel.night_obs.toLowerCase() == "yes") ? 'Night Observation' : 'Anytime Observation',
                 labelColor: backgroundColor,
 
                 //Avoid Sunset/Sunrise
