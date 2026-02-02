@@ -268,7 +268,6 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
         this.showProposalsList = true;
         this.recomputeRemainingHours();
       },
-
       error: (err) => {
         console.error(err);
         this.csvError = 'Error reading CSV file.';
@@ -277,6 +276,9 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     });
   }
 
+  get visibleProposals() {
+        return this.proposals.filter(p => p.simulated_duration > 0);
+  }
   private clearFileInput(): void {
     // clear file input and form control
     if (this.fileInput?.nativeElement) this.fileInput.nativeElement.value = '';
