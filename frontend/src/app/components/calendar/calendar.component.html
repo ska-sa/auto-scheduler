@@ -21,22 +21,63 @@
   </div>
 </div>
 
-<full-calendar class="h-100" *ngIf='calendarVisible()' [options]='calendarOptions()'>
-  <ng-template #eventContent let-arg>
+<div class="row p-2 vh-100 g-2">
+
+  <!-- Left Section: Unscheduled Proposals List -->
+  <div
+    class="col-lg-2 col-md-3 col-sm-5 col-12"
+    style="height: 100vh; overflow-y: auto;"
+  >
+    <h4 class="mb-2">
+      Unscheduled ({{ unscheduledProposals.length }})
+    </h4>
+    <hr>
+
     <div
-      class="fc-event-tooltip h-100"
-      data-bs-toggle="tooltip"
-      [attr.title]="getTooltipContent(arg)"
+      *ngFor="let proposal of unscheduledProposals"
+      class="unscheduled-proposal bg-light mb-2 p-2 rounded"
     >
-      <b>{{ arg.timeText }}</b>
-      <i class="text-wrap">{{ arg.event.title }}</i>
+      <!-- Proposal ID -->
+      <div>
+        {{ proposal.proposal_id }}
+      </div>
 
-      <ng-container *ngIf="isListView()">
-        <div class="text-wrap" *ngFor="let detail of arg.event.extendedProps.details">
-          <i class="event-detail">{{ detail }}</i>
-        </div>
-      </ng-container>
+      <!-- Hover Details -->
+      <div class="d-none mt-2 small">
+        <pre>{{ proposal | json }}</pre>
+      </div>
     </div>
+  </div>
 
-  </ng-template>
-</full-calendar>
+  <!-- Right Section: Scheduled Proposal Calendar -->
+  <div 
+    class="col"
+    style="height: 100vh; overflow-y: auto;"
+    >
+    <full-calendar
+      *ngIf="calendarVisible()"
+      [options]="calendarOptions()"
+    >
+      <ng-template #eventContent let-arg>
+        <div
+          class="fc-event-tooltip h-100"
+          data-bs-toggle="tooltip"
+          [attr.title]="getTooltipContent(arg)"
+        >
+          <b>{{ arg.timeText }}</b>
+          <i class="text-wrap">{{ arg.event.title }}</i>
+
+          <ng-container *ngIf="isListView()">
+            <div
+              class="text-wrap"
+              *ngFor="let detail of arg.event.extendedProps.details"
+            >
+              <i class="event-detail">{{ detail }}</i>
+            </div>
+          </ng-container>
+        </div>
+      </ng-template>
+    </full-calendar>
+  </div>
+
+</div>
