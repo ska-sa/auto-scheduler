@@ -26,7 +26,10 @@ export class TimetableDetailsComponent implements OnInit{
   calendarLegend: {
     key: string;
     label: string;
-    color: string;
+    color?: string;
+    borderWidth: number;
+    backgroundImage?: string;
+    icon?: string; 
   }[] = [];
 
   constructor(private route: ActivatedRoute, private timetableService: TimetableService) {}
@@ -141,6 +144,7 @@ export class TimetableDetailsComponent implements OnInit{
                 avoidColor: "#ff0000",
                 avoidSunrise: proposalModel.avoid_sunrise_sunset.toLocaleLowerCase() == "yes",
                 borderWidth: (proposalModel.avoid_sunrise_sunset.toLowerCase() === "yes") ? 2.5 : 1,
+                preferredDates: proposalModel.preferred_dates_start_date.length > 0,
 
               }
             });
@@ -174,10 +178,19 @@ export class TimetableDetailsComponent implements OnInit{
               color: props.avoidColor
             });
           }
+          // Preferred Dates
+          if (props?.preferredDates && !map.has('preferredDates')) {
+            map.set('preferredDates', {
+              key: 'preferredDates',
+              label: 'Has preferred dates',
+              icon: '⭐',
+              color: null,
+              borderWidth: 0,
+              backgroundImage: null
+            });
+          }
 
           
-
-
         });
         this.calendarLegend = Array.from(map.values());
 

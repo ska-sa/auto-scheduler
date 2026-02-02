@@ -2,12 +2,19 @@
   class="calendar-legend" *ngIf="legend?.length" role="list" aria-label="Calendar legend">
   <div
     class="legend-item" *ngFor="let item of legend;" role="listitem">
-    <span class="legend-color" [ngClass]="{'outline-only': item.key === 'avoid'}" 
-      [style.backgroundColor]="item.key === 'avoid' ? 'transparent' : item.color"
-      [style.borderColor]="item.color"
-      [style.borderWidth.px]="item.borderWidth || 2.5"
-      aria-hidden="true">
-     </span>
+    <ng-container *ngIf="item.icon; else colorBox">
+      <span class="legend-icon">{{ item.icon }}</span>
+    </ng-container>
+    <ng-template #colorBox>
+      <span class="legend-color" [ngClass]="{'outline-only': item.key === 'avoid'}" 
+        [style.backgroundColor]="item.key === 'avoid' ? 'transparent' : item.color"
+        [style.borderColor]="item.color"
+        [style.borderWidth.px]="item.borderWidth || 2.5"
+        [style.backgroundImage]="item.backgroundImage"
+        aria-hidden="true">
+      </span>
+    </ng-template>
+    
     <span class="legend-label">
       {{ item.label }}
     </span>

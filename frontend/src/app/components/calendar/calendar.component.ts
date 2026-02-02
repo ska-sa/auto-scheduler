@@ -20,7 +20,7 @@ import { eventsSignal } from '../../signal';
 export class CalendarComponent {
   calendarVisible = signal(true);
   currentViewType = 'timeGridWeek';
-  @Input() legend: { key: string; label: string; color: string; borderWidth: number }[] = [];
+  @Input() legend: { key: string; label: string; color?: string; borderWidth: number; backgroundImage?: string; icon?: string;}[] = [];
   calendarOptions = signal<CalendarOptions>({
     plugins: [
       interactionPlugin,
