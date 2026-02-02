@@ -22,6 +22,7 @@ app.add_middleware(
 )
 
 timetables: dict[int, list[TimetableModel]] = {}
+scheduling_methods = {}
 last_generated_id = 0
 
 # Timetable names to choose from
@@ -91,6 +92,7 @@ async def create_timetable(create_timetable: CreateTimetableModel):
     start_date = date.fromisoformat(create_timetable.start_date)
     end_date = date.fromisoformat(create_timetable.end_date)
     
+    scheduling_methods[timetable_id] = create_timetable.scheduling_method
     if create_timetable.scheduling_method == "reinforcement_learning":
         # Create a temporary timetable for the RL request
         temp_timetable = TimetableModel(
@@ -150,15 +152,22 @@ def update_timetable(timetable_id: int, timetable: TimetableModel):
     """
     global timetables
 
-    if timetable.id != timetable_id:
-        return None  # or 400 later
-    
-    # Check if timetable_id is within the valid range
-    if timetable_id in timetables.keys():
-        updated_timetable: TimetableModel = regenerate_timetable(timetable)
-        timetables[timetable_id] = updated_timetable  # Update the timetable in the list
-        return updated_timetable
+    scheduling_method = scheduling_methods[timetable_id]
 
+    if scheduling_method == "genetic_algorithm":
+
+        if timetable.id != timetable_id:
+            return None  # or 400 later
+        
+        # Check if timetable_id is within the valid range
+        if timetable_id in timetables.keys():
+            updated_timetable: TimetableModel = regenerate_timetable(timetable)
+            timetables[timetable_id] = updated_timetable  # Update the timetable in the list
+            return updated_timetable
+        
+    elif scheduling_method == "reinforcement_learning":
+        return timetable
+        
     return None
 
 @app.delete(router_url_prefix+"{timetable_id}", response_model=TimetableModel | None)
