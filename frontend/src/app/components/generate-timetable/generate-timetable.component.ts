@@ -288,16 +288,9 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       if (simulatedDuration <= 0) {
         return true;
       }
-      if (
-        preferredStart && preferredStart <= startDate  ||
-        preferredEnd && preferredEnd <= endDate || preferredEnd < startDate
-      ){
-        return true;
-      }
     }
     return false;
   }
-
   private clearFileInput(): void {
     // clear file input and form control
     if (this.fileInput?.nativeElement) this.fileInput.nativeElement.value = '';
