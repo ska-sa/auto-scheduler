@@ -286,11 +286,15 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       const simulatedDuration = this.proposals[index].simulated_duration;
 
       if (simulatedDuration <= 0) {
-        this.proposalsSelection.fill(false);
+        return true;
+      }
+      if (
+        preferredStart && preferredStart <= startDate  ||
+        preferredEnd && preferredEnd <= endDate
+      ){
         return true;
       }
     }
-    this.proposalsSelection.fill(true);
     return false;
   }
 
@@ -309,6 +313,9 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     if (this.isLoading) return;
     // If proposals list not ready, ignore
     if (!this.proposals || !this.proposals[index]) return;
+
+    // if row is highlighted
+    // if (this.highlightRow(index)) return;
 
     // flip boolean
     this.proposalsSelection[index] = !this.proposalsSelection[index];
