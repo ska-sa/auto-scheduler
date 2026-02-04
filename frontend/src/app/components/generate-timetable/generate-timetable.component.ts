@@ -278,7 +278,9 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
 
   highlightRow(index: number ): boolean {
     const startDate = this.generateTimetableForm.get('startDate')?.value;
+    const startDate1 = new Date(startDate)
     const endDate = this.generateTimetableForm.get('endDate')?.value;
+    const endDate1 = new Date(endDate)
 
     if (index < this.proposals.length) {
       const preferredStart = this.proposals[index].preferred_dates_start_date;
@@ -287,6 +289,11 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
 
       if (simulatedDuration <= 0) {
         return true;
+      }
+      if ( preferredStart && preferredEnd){
+        if (preferredEnd[0] < startDate1 || endDate1 < preferredStart[0]){
+        return true;
+        }
       }
     }
     return false;
