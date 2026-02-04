@@ -276,9 +276,24 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     });
   }
 
-  get visibleProposals() {
-        return this.proposals.filter(p => p.simulated_duration > 0);
+  highlightRow(index: number ): boolean {
+    const startDate = this.generateTimetableForm.get('startDate')?.value;
+    const endDate = this.generateTimetableForm.get('endDate')?.value;
+
+    if (index < this.proposals.length) {
+      const preferredStart = this.proposals[index].preferred_dates_start_date;
+      const preferredEnd = this.proposals[index].preferred_dates_end_date;
+      const simulatedDuration = this.proposals[index].simulated_duration;
+
+      if (simulatedDuration <= 0) {
+        this.proposalsSelection.fill(false);
+        return true;
+      }
+    }
+    this.proposalsSelection.fill(true);
+    return false;
   }
+
   private clearFileInput(): void {
     // clear file input and form control
     if (this.fileInput?.nativeElement) this.fileInput.nativeElement.value = '';
