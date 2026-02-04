@@ -84,7 +84,7 @@
                     <div class="col-2">{{ p.simulated_duration }}</div>
                     <div class="col text-truncate">{{ p.description }}</div>
                     <div class="col-1">
-                        <input type="checkbox" class="form-check-input" [checked]="proposalsSelection[i]"
+                        <input *ngIf="!highlightRow(i)" type="checkbox" class="form-check-input" [checked]="proposalsSelection[i]"
                             (change)="toggleProposalSelection(i)" [disabled]="isLoading || proposals.length === 0 || highlightRow(i)">
                     </div>
                 </div>

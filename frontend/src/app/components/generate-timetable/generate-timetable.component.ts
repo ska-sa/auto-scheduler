@@ -314,9 +314,6 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     // If proposals list not ready, ignore
     if (!this.proposals || !this.proposals[index]) return;
 
-    // if row is highlighted
-    // if (this.highlightRow(index)) return;
-
     // flip boolean
     this.proposalsSelection[index] = !this.proposalsSelection[index];
 
@@ -362,7 +359,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
 
   /** total seconds of currently selected proposals */
   totalSelectedSeconds(): number {
-    return this.proposals.reduce((acc, p, i) => acc + (this.proposalsSelection[i] ? p.simulated_duration : 0), 0);
+    return this.proposals.reduce((acc, p, i) => acc + (!this.highlightRow(i) && this.proposalsSelection[i] ? p.simulated_duration : 0), 0);
   }
 
   /** total timetable hours between start and end (inclusive days) */
