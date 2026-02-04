@@ -290,7 +290,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       }
       if (
         preferredStart && preferredStart <= startDate  ||
-        preferredEnd && preferredEnd <= endDate
+        preferredEnd && preferredEnd <= endDate || preferredEnd < startDate
       ){
         return true;
       }
@@ -480,7 +480,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     // build selected proposals payload for backend
     const selectedProposals = this.proposals
       .map((p, i) => ({ p, idx: i }))
-      .filter(x => this.proposalsSelection[x.idx])
+      .filter(x => this.proposalsSelection[x.idx] && !this.highlightRow(x.idx))
       .map(x => {
         const p = x.p;
         return proposalToProposalModel(p);
@@ -493,7 +493,6 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       proposals: selectedProposals,
       scheduling_method: this.generateTimetableForm.get('schedulingMethod')?.value ?? 'genetic_algorithm'
     };
-
     // call backend
     this.timetableService.postTimetable(timetableData).subscribe({
       next: (timetable) => {

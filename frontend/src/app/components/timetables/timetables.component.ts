@@ -35,8 +35,7 @@ export class TimetablesComponent {
         this.timetables = []; // Clear timetables list
         for (const td of timetableData) {
           const proposals: Proposal[] = td.proposals
-          .map(proposalModelToProposal)
-          .filter(p => p.simulated_duration > 0);
+          .map(proposalModelToProposal);
           
           this.timetables.push({
             id: Number(td.id), // Convert the ID to a number
