@@ -88,7 +88,7 @@ export class TimetableDetailsComponent implements OnInit{
                   buildColor:  "#808080",
                   isBuildBlock: proposalModel.build_time > 0,
 
-                }
+                },
               });
             }
 
@@ -144,8 +144,7 @@ export class TimetableDetailsComponent implements OnInit{
                 avoidSunrise: proposalModel.avoid_sunrise_sunset.toLocaleLowerCase() == "yes",
                 borderWidth: (proposalModel.avoid_sunrise_sunset.toLowerCase() === "yes") ? 2.5 : 1,
                 preferredDates: proposalModel.preferred_dates_start_date.length > 0,
-
-              }
+              },
             });
         }
         });
