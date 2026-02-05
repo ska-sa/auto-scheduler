@@ -68,11 +68,7 @@ class Individual:
         """
         global START_DATE, END_DATE, PROPOSALS
         START_DATE, END_DATE, proposals_dict = get_global_vars()
-        PROPOSALS = [
-            Proposal.from_dict(p)
-            for p in proposals_dict
-            if p.get("simulated_duration", 0) > 0
-        ]
+        PROPOSALS = [Proposal.from_dict(p) for p in proposals_dict]
         self.schedules: list[Proposal] = []
 
         if schedules is None:
