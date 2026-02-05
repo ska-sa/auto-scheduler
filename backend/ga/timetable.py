@@ -26,6 +26,7 @@ class Timetable(Individual):
         global START_DATE, END_DATE, PROPOSALS
         START_DATE, END_DATE, proposals_dict = get_global_vars()
         PROPOSALS = [Proposal.from_dict(p) for p in proposals_dict]
+
         super(Timetable, self).__init__(schedules)
     
     def remove_clashes(self) -> None:

@@ -34,11 +34,9 @@ export class TimetablesComponent {
       next: (timetableData: TimetableModel[]) => {
         this.timetables = []; // Clear timetables list
         for (const td of timetableData) {
-          let proposals: Proposal[] = [];
-          const proposalsData: ProposalModel[] = td.proposals;
-          for (const pd of proposalsData) {
-            proposals.push(proposalModelToProposal(pd));
-          }
+          const proposals: Proposal[] = td.proposals
+          .map(proposalModelToProposal);
+          
           this.timetables.push({
             id: Number(td.id), // Convert the ID to a number
             name: td.name,

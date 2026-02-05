@@ -78,15 +78,31 @@
                     No observations loaded yet. Upload a CSV file in Step 1.
                 </div>
 
-                <div *ngFor="let p of proposals; let i = index" class="row align-items-center border-bottom py-2">
-                    <div class="col-1">{{ i + 1 }}</div>
-                    <div class="col-2 text-truncate">{{ p.proposal_id }}</div>
-                    <div class="col-2">{{ p.simulated_duration }}</div>
-                    <div class="col text-truncate">{{ p.description }}</div>
-                    <div class="col-1">
-                        <input type="checkbox" class="form-check-input" [checked]="proposalsSelection[i]"
-                            (change)="toggleProposalSelection(i)" [disabled]="isLoading || proposals.length === 0">
-                    </div>
+                <div
+                *ngFor="let p of proposals; let i = index"
+                class="row align-items-center border-bottom py-2"
+                [class.unschedulable-proposal]="isHighlighted(i)"
+                [attr.title]="hoverReason(i)"
+                >
+                <div class="col-1">{{ i + 1 }}</div>
+                <div class="col-2 text-truncate">{{ p.proposal_id }}</div>
+                <div class="col-2">{{ p.simulated_duration }}</div>
+                <div class="col text-truncate">{{ p.description }}</div>
+
+                <div class="col-1">
+                    <input
+                    *ngIf="!isHighlighted(i)"
+                    type="checkbox"
+                    class="form-check-input"
+                    [checked]="proposalsSelection[i]"
+                    (change)="toggleProposalSelection(i)"
+                    [disabled]="
+                        isLoading ||
+                        proposals.length === 0 ||
+                        isHighlighted(i)
+                    "
+                    />
+                </div>
                 </div>
 
                 <div class="row mt-2">
