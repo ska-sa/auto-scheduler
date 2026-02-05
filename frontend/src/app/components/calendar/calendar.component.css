@@ -1,3 +1,36 @@
+.calendar-legend {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin-bottom: 12px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-color {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border-style: solid;
+}
+
+.legend-icon {
+  display: inline-block;
+  font-size: 14px;
+  line-height: 14px;
+  width: 14px;
+  height: 14px;
+  text-align: center;
+  vertical-align: middle;
+}
+
 .unscheduled-proposal {
   cursor: pointer;
   transition: all 0.15s ease;

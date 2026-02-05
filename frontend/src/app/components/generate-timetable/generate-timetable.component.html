@@ -18,8 +18,8 @@
 
             <div class="row g-3">
                 <div class="col-md-4">
-                    <label class="form-label">Start Date</label>
-                    <input type="date" class="form-control" formControlName="startDate" [disabled]="isLoading">
+                    <label class="form-label" for="startDate">Start Date</label>
+                    <input id="startDate" type="date" class="form-control" formControlName="startDate" >
                     <div class="text-danger small mt-1"
                         *ngIf="generateTimetableForm.get('startDate')?.touched && generateTimetableForm.get('startDate')?.errors?.['required']">
                         Start date is required.</div>
@@ -29,16 +29,16 @@
                 </div>
 
                 <div class="col-md-4">
-                    <label class="form-label">End Date</label>
-                    <input type="date" class="form-control" formControlName="endDate" [disabled]="isLoading">
+                    <label class="form-label" for="endDate">End Date</label>
+                    <input id="endDate" type="date" class="form-control" formControlName="endDate" >
                     <div class="text-danger small mt-1"
                         *ngIf="generateTimetableForm.get('endDate')?.touched && generateTimetableForm.get('endDate')?.errors?.['required']">
                         End date is required.</div>
                 </div>
 
                 <div class="col-md-4">
-                    <label class="form-label">Upload Observations CSV</label>
-                    <input #fileInput type="file" accept=".csv" class="form-control" (change)="handleCsvUpload($event)"
+                    <label class="form-label" for="uploadCSV">Upload Observations CSV</label>
+                    <input id="uploadCSV" #fileInput type="file" accept=".csv" class="form-control" (change)="handleCsvUpload($event)"
                         [disabled]="isLoading">
                     <div class="text-danger small mt-1" *ngIf="csvError">{{ csvError }}</div>
                     <div class="text-muted small mt-1">CSV must contain required columns (id, proposal_id,
@@ -125,7 +125,7 @@
             <div [class.opacity-50]="!showModelSelection || isLoading">
                 <div class="form-check">
                     <input class="form-check-input" type="radio" id="ga" formControlName="schedulingMethod"
-                        value="genetic_algorithm" [disabled]="isLoading">
+                        value="genetic_algorithm">
                     <label class="form-check-label ms-2" for="ga">
                         <strong>Genetic Algorithm</strong>
                         <div class="small text-muted">Evolutionary optimization (fast, good default)</div>
@@ -134,7 +134,7 @@
 
                 <div class="form-check mt-2">
                     <input class="form-check-input" type="radio" id="rl" formControlName="schedulingMethod"
-                        value="reinforcement_learning" [disabled]="isLoading">
+                        value="reinforcement_learning">
                     <label class="form-check-label ms-2" for="rl">
                         <strong>Reinforcement Learning</strong>
                         <div class="small text-muted">RL-based scheduling (experimental)</div>
@@ -142,7 +142,7 @@
                 </div>
             </div>
             <div class="text-end" *ngIf="showModelSelection">
-                <button type="button" class="btn btn-outline-secondary me-2" (click)="back()" [disabled]="isLoading">
+                <button type="button" class="btn btn-outline-secondary me-2" (click)="back()">
                     <i class="fa fa-arrow-left"></i> Back
                 </button>
 
