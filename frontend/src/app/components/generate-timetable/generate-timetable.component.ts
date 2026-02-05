@@ -43,6 +43,49 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   // Step
   step: number = 1;
 
+  // Define schedulability rules as functions that return error messages or null if schedulable
+  schedulabilityRules: Record<string, (p: any) => string | null> = {
+    ZERO_DURATION: (p: Proposal) =>
+      p.simulated_duration <= 0
+        ? 'Simulated duration cannot be zero or negative. Value: ' + p.simulated_duration
+        : null,
+
+    PREFERRED_OUTSIDE_RANGE: (p: Proposal) => {
+      const starts = p.preferred_dates_start_date || [];
+      const ends = p.preferred_dates_end_date || [];
+
+      const startDate = this.generateTimetableForm.get('startDate')?.value;
+      const endDate = this.generateTimetableForm.get('endDate')?.value;
+
+      if (!startDate || !endDate) return null;
+
+      const sd = new Date(startDate);
+      const ed = new Date(endDate);
+
+      let hasOverlap = false;
+      const preferredRanges: string[] = [];
+
+      for (let i = 0; i < starts.length; i++) {
+        const ps = starts[i];
+        const pe = ends[i];
+        if (!ps || !pe) continue;
+
+        preferredRanges.push(
+          `${ps.toISOString().split('T')[0]} - ${pe.toISOString().split('T')[0]}`
+        );
+
+        if (ps <= ed && pe >= sd) {
+          hasOverlap = true;
+          break;
+        }
+      }
+
+      return hasOverlap || preferredRanges.length === 0
+        ? null
+        : `No preferred date range overlaps with timetable range. Timetable: ${sd.toISOString().split('T')[0]} - ${ed.toISOString().split('T')[0]}. Preferred: ${preferredRanges.join(", ")}`;
+    },
+  };
+
   constructor(
     private fb: FormBuilder,
     private timetableService: TimetableService,
@@ -276,31 +319,38 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     });
   }
 
-  highlightRow(index: number ): string | null {
-    const startDate = this.generateTimetableForm.get('startDate')?.value;
-    const startDate1 = new Date(startDate)
-    const endDate = this.generateTimetableForm.get('endDate')?.value;
-    const endDate1 = new Date(endDate)
+  isSchedulable(index: number) {
+    const p = this.proposals[index];
+    const reasons: any = {};
 
-    if (index < this.proposals.length) {
-      const preferredStart = this.proposals[index].preferred_dates_start_date;
-      const preferredEnd = this.proposals[index].preferred_dates_end_date;
-      const simulatedDuration = this.proposals[index].simulated_duration;
+    if (!p) {
+      return { schedulable: true, reasons };
+    }
 
-      if (simulatedDuration <= 0) {
-        return 'Simulated duration is zero.';
-      }
-      if ( preferredStart && preferredEnd){
-        if (preferredEnd[0] < startDate1 || endDate1 < preferredStart[0]){
-        return 'Preferred dates are not a subset of the selected date range.';
+    Object.entries(this.schedulabilityRules).forEach(
+      ([key, ruleFn]) => {
+        const reason = ruleFn(p);
+        if (reason) {
+          reasons[key] = reason;
         }
       }
-    }
-    return null;
+    );
+
+    return {
+      schedulable: Object.keys(reasons).length === 0,
+      reasons,
+    };
   }
 
-  isHighlighted(index: number): boolean{
-    return this.highlightRow(index) !== null;
+  isHighlighted(index: number): boolean {
+    return !this.isSchedulable(index).schedulable;
+  }
+
+  hoverReason(index: number): string | null {
+    const result = this.isSchedulable(index);
+    return result.schedulable
+      ? null
+      : JSON.stringify(result.reasons, null, 2);
   }
   
   private clearFileInput(): void {
@@ -364,7 +414,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
 
   /** total seconds of currently selected proposals */
   totalSelectedSeconds(): number {
-    return this.proposals.reduce((acc, p, i) => acc + (!this.highlightRow(i) && this.proposalsSelection[i] ? p.simulated_duration : 0), 0);
+    return this.proposals.reduce((acc, p, i) => acc + (!this.isHighlighted(i) && this.proposalsSelection[i] ? p.simulated_duration : 0), 0);
   }
 
   /** total timetable hours between start and end (inclusive days) */
@@ -485,7 +535,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     // build selected proposals payload for backend
     const selectedProposals = this.proposals
       .map((p, i) => ({ p, idx: i }))
-      .filter(x => this.proposalsSelection[x.idx] && !this.highlightRow(x.idx))
+      .filter(x => this.proposalsSelection[x.idx] && !this.isHighlighted(x.idx))
       .map(x => {
         const p = x.p;
         return proposalToProposalModel(p);
