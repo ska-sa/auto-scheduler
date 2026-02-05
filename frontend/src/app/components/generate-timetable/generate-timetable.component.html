@@ -14,8 +14,7 @@
                     <span class="fw-bold">Step 1 — Dates & CSV</span>
                     <div class="text-muted small">Set start/end dates and upload observation CSV (required).</div>
                 </div>
-            </div>
-
+            </div>      
             <div class="row g-3">
                 <div class="col-md-4">
                     <label class="form-label" for="startDate">Start Date</label>
@@ -45,8 +44,26 @@
                         simulated_duration, ...).</div>
                 </div>
             </div>
-            <div class="text-end" *ngIf="step === 1">
-                <button type="button" class="btn btn-primary" (click)="step1Next()"
+            <div *ngIf="step === 1" class="d-flex justify-content-between align-items-end w-100 flex-wrap">
+
+                <div class="d-flex flex-wrap align-items-center">
+                    <div class="form-check form-switch me-3 mb-2">
+                        <input class="form-check-input" type="checkbox" id="flightCheckbox">
+                        <label class="form-check-label" for="flightCheckbox">✈️ Flight onsite</label>
+                    </div>
+
+                    <div class="form-check form-switch me-3 mb-2">
+                        <input class="form-check-input" type="checkbox" id="maintenanceCheckbox">
+                        <label class="form-check-label" for="maintenanceCheckbox">🛠️ Maintenance</label>
+                    </div>
+                </div>
+
+
+                <button
+                    type="button"
+                    class="btn btn-primary mb-2"
+
+                    (click)="step1Next()"
                     [disabled]="generateTimetableForm.invalid || isLoading">
                     Next <i class="fa fa-arrow-right ms-2"></i>
                 </button>
