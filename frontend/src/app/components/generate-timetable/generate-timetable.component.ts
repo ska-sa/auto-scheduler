@@ -276,7 +276,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     });
   }
 
-  highlightRow(index: number ): boolean {
+  highlightRow(index: number ): string | null {
     const startDate = this.generateTimetableForm.get('startDate')?.value;
     const startDate1 = new Date(startDate)
     const endDate = this.generateTimetableForm.get('endDate')?.value;
@@ -288,16 +288,21 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       const simulatedDuration = this.proposals[index].simulated_duration;
 
       if (simulatedDuration <= 0) {
-        return true;
+        return 'Simulated duration is zero.';
       }
       if ( preferredStart && preferredEnd){
         if (preferredEnd[0] < startDate1 || endDate1 < preferredStart[0]){
-        return true;
+        return 'Preferred dates are not a subset of the selected date range.';
         }
       }
     }
-    return false;
+    return null;
   }
+
+  isHighlighted(index: number): boolean{
+    return this.highlightRow(index) !== null;
+  }
+  
   private clearFileInput(): void {
     // clear file input and form control
     if (this.fileInput?.nativeElement) this.fileInput.nativeElement.value = '';

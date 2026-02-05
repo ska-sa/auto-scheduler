@@ -18,5 +18,9 @@
 .active-step { border-left: 3px solid #0d6efd; padding-left: 12px; }
 
 .highlight-rows {
-  background-color: red;
+  background-color: #ffd0d0;
+}
+
+.highlight-rows:hover {
+  background-color: #ffd0d0a3;
 }
