@@ -109,8 +109,10 @@ async def create_timetable(create_timetable: CreateTimetableModel):
             sort_fields=['-has_preferred_dates', 'priority', '-night_observation', '-avoid_sunrise_sunset', '-duration'],
         )
         generated_timetable = await call_rl_backend(schedule_request)
+        generated_timetable.scheduling_method = "reinforcement_learning"
     else:  # Default to genetic_algorithm
         generated_timetable = generate_timetable(timetable_id, timetable_name, start_date, end_date, create_timetable.proposals)
+        generated_timetable.scheduling_method = "genetic_algorithm"
     
     timetables[last_generated_id] = generated_timetable
     return generated_timetable

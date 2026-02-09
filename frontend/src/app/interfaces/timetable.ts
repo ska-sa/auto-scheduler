@@ -6,4 +6,5 @@ export interface Timetable {
     start_date: Date;
     end_date: Date;
     proposals: Proposal[];
+    scheduling_method: string;
 }

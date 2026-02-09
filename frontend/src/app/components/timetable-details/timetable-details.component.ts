@@ -127,7 +127,8 @@ export class TimetableDetailsComponent implements OnInit{
           name: timetableModel.name,
           start_date: new Date(timetableModel.start_date),
           end_date: new Date(timetableModel.end_date),
-          proposals: proposals
+          proposals: proposals,
+          scheduling_method: timetableModel.scheduling_method || "genetic_algorithm"
         };
         eventsSignal.set(events);
         proposalsSignal.set(proposals);

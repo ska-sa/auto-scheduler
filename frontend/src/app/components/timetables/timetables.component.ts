@@ -44,7 +44,8 @@ export class TimetablesComponent {
             name: td.name,
             start_date: new Date(td.start_date),
             end_date: new Date(td.end_date),
-            proposals: proposals
+            proposals: proposals,
+            scheduling_method: td.scheduling_method || "genetic_algorithm"
           });
         }
         this.isLoading = false;
