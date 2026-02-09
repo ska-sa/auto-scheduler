@@ -19,6 +19,9 @@
       <div class="col-2 col-md">
         Scheduled Observations Ratio
       </div>
+      <div class="col-2 col-md">
+        Scheduled Using
+      </div>
       <div class="col-2 col-md text-end">
         Action
       </div>
@@ -44,6 +47,9 @@
       </div>
       <div class="col-2 col-md">
         {{ getScheduledProposalsCount(timetable) }} / {{ timetable.proposals.length }}
+      </div>
+      <div class="col-2 col-md">
+        {{ timetable.scheduling_method === "genetic_algorithm" ? "Genetic Algorithm" : "Reinforcement Learning" }}
       </div>
       <div class="col-2 col-md text-end">
         <button class="btn btn-sm btn-outline-info m-1 px-2 align-text-center" (click)="router.navigate(['/user', 'timetables', timetable.id, 'details'])">
