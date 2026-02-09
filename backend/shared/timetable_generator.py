@@ -53,7 +53,7 @@ def proposal_to_proposal_model(proposal: Proposal) -> ProposalModel:
         build_time=str(proposal.build_time)
     )
 
-def generate_timetable(timetable_id: int, timetable_name: str, start_date: date, end_date: date, flight_block: bool, proposal_models: list[ProposalModel]) -> TimetableModel:
+def generate_timetable(timetable_id: int, timetable_name: str, start_date: date, end_date: date, is_flight: bool, proposal_models: list[ProposalModel]) -> TimetableModel:
     """Generates a timetable using a genetic algorithm based on the provided timetable model.
 
     Args:
@@ -99,7 +99,7 @@ def generate_timetable(timetable_id: int, timetable_name: str, start_date: date,
     for s in best_timetable.schedules:
         scheduled_proposals_models.append(proposal_to_proposal_model(s))
 
-    generated_timetable: TimetableModel = TimetableModel(id=timetable_id, name=timetable_name, start_date=start_date.strftime("%Y-%m-%d"), end_date=end_date.strftime("%Y-%m-%d"), flight_block=flight_block, proposals=scheduled_proposals_models)
+    generated_timetable: TimetableModel = TimetableModel(id=timetable_id, name=timetable_name, start_date=start_date.strftime("%Y-%m-%d"), end_date=end_date.strftime("%Y-%m-%d"), is_flight=is_flight, proposals=scheduled_proposals_models)
 
     return generated_timetable
 
@@ -112,5 +112,5 @@ def regenerate_timetable(timetable: TimetableModel) -> TimetableModel:
     Returns:
         TimetableModel: An instance of TimetableModel containing the regenerated timetable data.
     """
-    regenerated_timetable: TimetableModel = generate_timetable(timetable.id, timetable.name, date.fromisoformat(timetable.start_date), date.fromisoformat(timetable.end_date), timetable.flight_block, timetable.proposals)
+    regenerated_timetable: TimetableModel = generate_timetable(timetable.id, timetable.name, date.fromisoformat(timetable.start_date), date.fromisoformat(timetable.end_date), timetable.is_flight, timetable.proposals)
     return regenerated_timetable

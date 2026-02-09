@@ -547,7 +547,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       name: '',
       start_date: this.generateTimetableForm.get('startDate')?.value,
       end_date: this.generateTimetableForm.get('endDate')?.value,
-      flight_block: this.generateTimetableForm.get('flightBlock')?.value,
+      is_flight: this.generateTimetableForm.get('flightBlock')?.value,
       proposals: selectedProposals,
       scheduling_method: this.generateTimetableForm.get('schedulingMethod')?.value ?? 'genetic_algorithm'
     };
