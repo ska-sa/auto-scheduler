@@ -60,9 +60,13 @@
           <i class="fas fa-pen"></i>
           <span class="d-none d-md-inline ps-1">Rename</span>
         </button>
-        <button class="btn btn-sm btn-outline-dark m-1 px-2" (click)="updateTimetable(timetable.id)">
+        <button class="btn btn-sm btn-outline-secondary m-1 px-2" (click)="updateTimetable(timetable.id)" *ngIf="timetable.scheduling_method === 'genetic_algorithm'">
           <i class="fas fa-rotate"></i>
-          <span class="d-none d-md-inline ps-1">Retry</span>
+          <span class="d-none d-md-inline ps-1">Run Again</span>
+        </button>
+        <button class="btn btn-sm btn-outline-success m-1 px-2" (click)="updateTimetable(timetable.id)" *ngIf="timetable.scheduling_method === 'reinforcement_learning'">
+          <i class="fas fa-plus"></i>
+          <span class="d-none d-md-inline ps-1">Add Obs</span>
         </button>
         <button class="btn btn-sm btn-outline-danger m-1 px-2" (click)="deleteTimetable(timetable.id)">
           <i class="fas fa-trash"></i>
