@@ -195,6 +195,7 @@ export class TimetableDetailsComponent implements OnInit{
           name: timetableModel.name,
           start_date: new Date(timetableModel.start_date),
           end_date: new Date(timetableModel.end_date),
+          flight_block: timetableModel.flight_block,
           proposals: proposals
         };
         eventsSignal.set(events);

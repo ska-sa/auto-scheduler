@@ -99,6 +99,9 @@ class Individual:
             start_datetime = generate_random_start_datetime(proposal) if random.random() > 0.25 else None
             schedule_proposal: Proposal = Proposal(**vars(proposal)) # Creating a copy
             schedule_proposal.scheduled_start_datetime = start_datetime
+            # if get_global_vars.block_maintenance and start_datetime:
+            #     if not schedule_proposal.maintenance_time_block_constraint_met(start_datetime):
+            #         continue 
             self.schedules.append(schedule_proposal)
         return
 

@@ -5,5 +5,6 @@ export interface Timetable {
     name: string;
     start_date: Date;
     end_date: Date;
+    flight_block: boolean;
     proposals: Proposal[];
 }
