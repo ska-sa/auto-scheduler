@@ -132,6 +132,77 @@ class Proposal():
             ], 
             pool_resources_list
         )
+   
+    @staticmethod
+    def wednesdays_between(start: datetime, end: datetime) -> list[datetime]:
+        """
+        Returns a list of all Wednesdays between start and end (inclusive).
+            
+        Args:
+            start (datetime): Start of range
+            end (datetime): End of range
+        
+        Returns:
+            List[datetime]: List of datetimes representing Wednesdays
+        """
+        weekday_wed = 2 # Wednesday=2
+        days_until_wed = (weekday_wed - start.weekday()) % 7
+        first_wed = start + timedelta(days=days_until_wed)
+
+        wednesdays = []
+        current_wed = first_wed
+
+        while current_wed <= end:
+            wednesdays.append(current_wed)
+            current_wed += timedelta(weeks=1)
+
+        return wednesdays
+
+    def add_flight_block(self, start: datetime, end: datetime, PROPOSALS) -> None:
+
+        template = PROPOSALS[0]
+        template_dict = vars(template).copy()
+
+        # Remove fields we don't want copied
+        for key in [
+            "id",
+            "description",
+            "simulated_duration",
+            "scheduled_start_datetime",
+            "build_time",
+            "proposal_id",
+            "instrument_band",
+            "preferred_dates_start_date",
+            "preferred_dates_end_date",
+        ]:
+            template_dict.pop(key, None)
+
+        for wed in Proposal.wednesdays_between(start, end):
+            plane_blocks = get_plane_arrival_and_departure_blocks(wed)
+
+            if not plane_blocks:
+                continue
+
+            first_start = plane_blocks[0][0]
+            last_end = plane_blocks[-1][1]
+
+            duration_seconds = int((last_end - first_start).total_seconds())
+
+            flight_block = Proposal(
+                **template_dict,
+                id=-1,
+                proposal_id="Plane on Site",
+                description=" ",
+                simulated_duration=duration_seconds,
+                scheduled_start_datetime=first_start,
+                build_time=0,
+                instrument_band=" ",
+                preferred_dates_start_date= [],
+                preferred_dates_end_date= [],
+            )
+
+            self.schedules.append(flight_block)
+
 
    #----> Methods to check constraints <----#
 
@@ -216,7 +287,6 @@ class Proposal():
 
         # Get both arrival and departure blocks based on the proposed start date
         plane_blocks = get_plane_arrival_and_departure_blocks(proposed_start_datetime.date())
-
         # Check for time clashes with the proposal
         for start, end in plane_blocks:
             if (proposed_start_datetime <= end) and (proposal_end_datetime >= start):

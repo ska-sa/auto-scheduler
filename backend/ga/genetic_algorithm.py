@@ -150,7 +150,7 @@ def daily_timetables_combined(
     num_of_generations: int = 1000
 ) -> list[Proposal]:
 
-    START_DATE, END_DATE, proposals_dict = get_global_vars()
+    START_DATE, END_DATE, IS_FLIGHT, proposals_dict = get_global_vars()
     PROPOSALS = [Proposal.from_dict(p) for p in proposals_dict]
 
     # -------------------------------------------------
@@ -306,7 +306,7 @@ def daily_timetables_combined(
     return final_schedule
 
 def main():
-    START_DATE, END_DATE, proposals_dict = get_global_vars()
+    START_DATE, END_DATE, IS_FLIGHT, proposals_dict = get_global_vars()
 
     PROPOSALS = [Proposal.from_dict(p) for p in proposals_dict]
     initial_individuals: list[Individual] = []

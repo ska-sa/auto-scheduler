@@ -53,7 +53,7 @@ def proposal_to_proposal_model(proposal: Proposal) -> ProposalModel:
         build_time=str(proposal.build_time)
     )
 
-def generate_timetable(timetable_id: int, timetable_name: str, start_date: date, end_date: date, is_flight: bool, proposal_models: list[ProposalModel]) -> TimetableModel:
+def generate_timetable(timetable_id: int, timetable_name: str, start_date: date, end_date: date, proposal_models: list[ProposalModel], is_flight: bool = False) -> TimetableModel:
     """Generates a timetable using a genetic algorithm based on the provided timetable model.
 
     Args:
@@ -61,7 +61,7 @@ def generate_timetable(timetable_id: int, timetable_name: str, start_date: date,
         timetable_name (str): The name of the generated timetable.
         start_date (date): The start date of the timetable.
         end_date (date): The end date of the timetable.
-        flight-block (bool): The time that the flight will be onsite
+        is_flight (bool): The time that the flight will be onsite
         proposal_models (list[ProposalModel]): A list of proposal models to be considered in the timetable generation.
 
     Returns:
@@ -77,8 +77,7 @@ def generate_timetable(timetable_id: int, timetable_name: str, start_date: date,
         except Exception as e:
             print(f"Error parsing proposal ID {p_model.id}: {e}")
 
-    update_global_vars(start_date=start_date, end_date=end_date, proposals=[p.to_dict() for p in proposals])
-
+    update_global_vars(start_date=start_date, end_date=end_date, is_flight=is_flight, proposals=[p.to_dict() for p in proposals])
     initial_individuals: list[Individual] = []
 
     # Has this timetable been generated before?
@@ -112,5 +111,5 @@ def regenerate_timetable(timetable: TimetableModel) -> TimetableModel:
     Returns:
         TimetableModel: An instance of TimetableModel containing the regenerated timetable data.
     """
-    regenerated_timetable: TimetableModel = generate_timetable(timetable.id, timetable.name, date.fromisoformat(timetable.start_date), date.fromisoformat(timetable.end_date), timetable.is_flight, timetable.proposals)
+    regenerated_timetable: TimetableModel = generate_timetable(timetable.id, timetable.name, date.fromisoformat(timetable.start_date), date.fromisoformat(timetable.end_date), timetable.proposals)
     return regenerated_timetable

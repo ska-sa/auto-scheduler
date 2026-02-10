@@ -23,8 +23,8 @@ class Timetable(Individual):
         Returns:
             None
         """
-        global START_DATE, END_DATE, PROPOSALS
-        START_DATE, END_DATE, proposals_dict = get_global_vars()
+        global START_DATE, END_DATE, PROPOSALS, IS_FLIGHT
+        START_DATE, END_DATE, proposals_dict, IS_FLIGHT = get_global_vars()
         PROPOSALS = [Proposal.from_dict(p) for p in proposals_dict]
 
         super(Timetable, self).__init__(schedules)

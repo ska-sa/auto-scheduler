@@ -90,7 +90,7 @@ async def create_timetable(create_timetable: CreateTimetableModel):
     timetable_name: str = random.choice(names)
     start_date = date.fromisoformat(create_timetable.start_date)
     end_date = date.fromisoformat(create_timetable.end_date)
-    is_flight = create_timetable.is_flight
+    is_flight: bool = create_timetable.is_flight
 
     if create_timetable.scheduling_method == "reinforcement_learning":
         # Create a temporary timetable for the RL request
@@ -109,7 +109,7 @@ async def create_timetable(create_timetable: CreateTimetableModel):
         )
         generated_timetable = await call_rl_backend(schedule_request)
     else:  # Default to genetic_algorithm
-        generated_timetable = generate_timetable(timetable_id, timetable_name, start_date, end_date, is_flight, create_timetable.proposals)
+        generated_timetable = generate_timetable(timetable_id, timetable_name, start_date, end_date, create_timetable.proposals, is_flight)
     
     timetables[last_generated_id] = generated_timetable
     return generated_timetable
