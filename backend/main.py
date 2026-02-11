@@ -99,7 +99,8 @@ async def create_timetable(create_timetable: CreateTimetableModel):
             name=timetable_name,
             start_date=create_timetable.start_date,
             end_date=create_timetable.end_date,
-            proposals=create_timetable.proposals
+            proposals=create_timetable.proposals,
+            maintenance_on=create_timetable.maintenance_on,
         )
         num_days = (end_date - start_date).days
         schedule_request = ScheduleRequest(

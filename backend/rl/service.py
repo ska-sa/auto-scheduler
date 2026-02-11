@@ -20,6 +20,7 @@ class ScheduleRequest(BaseModel):
     num_days: int = Field(default=1, description="Number of days to schedule for")
     subarray_build_time: int = Field(default=30, description="Subarray build time in minutes")
     skip_impossible_times: bool = Field(default=True, description="Skip impossible time slots automatically")
+    maintenance_on: bool = Field(default=False, description="Unschedulable maintenance on Wednesdays")
 
 
 async def call_rl_backend(schedule_request: ScheduleRequest, rl_backend_url: str = None) -> TimetableModel:
