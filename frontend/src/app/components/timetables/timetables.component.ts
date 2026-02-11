@@ -112,6 +112,33 @@ export class TimetablesComponent {
     });
   }
 
+  rerunTimetable(timetableId: number): void {
+    const timetable = this.timetables.find(t => t.id == timetableId);
+    if (!timetable) {
+      console.error(`Timetable with ID ${timetableId} not found.`);
+      return;
+    }
+    const timetablesModel: TimetableModel = {
+      id: timetable.id,
+      name: timetable.name,
+      start_date: timetable.start_date.toISOString().slice(0, 10),
+      end_date: timetable.end_date.toISOString().slice(0, 10),
+      proposals: timetable.proposals.map(p => proposalToProposalModel(p))
+    };
+    this.isLoading = true;
+    this.timetableService.updateTimetable(timetablesModel).subscribe({
+      next: (timetableModel: TimetableModel) => {
+        console.log(`Timetable ${timetableId} updated successfully.`);
+        this.loadTimetables();
+        this.isLoading = false;
+      },
+      error: (error: Error) => {
+        console.error(error);
+        this.isLoading = false;
+      }
+    });
+  }
+
   getScheduledProposalsCount(timetable: Timetable): number {
     return timetable.proposals.filter(p => p.scheduled_start_datetime != null).length;
   }

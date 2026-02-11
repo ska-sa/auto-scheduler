@@ -138,11 +138,36 @@ def rename_timetable(timetable_id: int, request: RenameTimetableRequest):
         return timetable
     else:
         return None
-
-@app.put(router_url_prefix+"{timetable_id}", response_model=TimetableModel | None)
-def update_timetable(timetable_id: int, timetable: TimetableModel):
+    
+@app.patch(router_url_prefix+"rerun/{timetable_id}", response_model=TimetableModel | None)
+async def rerun_timetable(timetable_id: int, timetable: TimetableModel):
     """
-    Updates an existing timetable by passing it back to the genetic algorithm.
+    Regenerates an existing timetable by passing it back to the genetic algorithm.
+
+    Args:
+        timetable_id (int): ID of the timetable to be updated.
+        timetable (TimetableModel): Updated timetable data.
+
+    Returns:
+        JSON object of the updated timetable.
+        If not found, None.
+    """
+
+    if timetable.id != timetable_id:
+        return None  # or 400 later
+    
+    # Check if timetable_id is within the valid range
+    if timetable_id in timetables.keys():
+        updated_timetable: TimetableModel = regenerate_timetable(timetable)
+        timetables[timetable_id] = updated_timetable  # Update the timetable in the list
+        return updated_timetable
+
+
+
+@app.patch(router_url_prefix+"{timetable_id}", response_model=TimetableModel | None)
+async def update_timetable(timetable_id: int, timetable: TimetableModel, new_create_timetable: CreateTimetableModel = None):
+    """
+    Add more observations to an existing timetable.
 
     Args:
         timetable_id (int): ID of the timetable to be updated.
@@ -157,16 +182,7 @@ def update_timetable(timetable_id: int, timetable: TimetableModel):
     scheduling_method = scheduling_methods[timetable_id]
 
     if scheduling_method == "genetic_algorithm":
-
-        if timetable.id != timetable_id:
-            return None  # or 400 later
-        
-        # Check if timetable_id is within the valid range
-        if timetable_id in timetables.keys():
-            updated_timetable: TimetableModel = regenerate_timetable(timetable)
-            timetables[timetable_id] = updated_timetable  # Update the timetable in the list
-            return updated_timetable
-        
+        return timetable
     elif scheduling_method == "reinforcement_learning":
         return timetable
         
