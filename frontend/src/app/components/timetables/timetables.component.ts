@@ -42,6 +42,7 @@ export class TimetablesComponent {
             name: td.name,
             start_date: new Date(td.start_date),
             end_date: new Date(td.end_date),
+            maintenance_on: td.maintenance_on,
             proposals: proposals
           });
         }
@@ -93,6 +94,7 @@ export class TimetablesComponent {
       name: timetable.name,
       start_date: timetable.start_date.toISOString().slice(0, 10),
       end_date: timetable.end_date.toISOString().slice(0, 10),
+      maintenance_on: timetable.maintenance_on,
       proposals: timetable.proposals.map(p => proposalToProposalModel(p))
     };
     this.isLoading = true;

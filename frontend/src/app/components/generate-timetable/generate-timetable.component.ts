@@ -37,6 +37,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   showProposalsList = false;
   showModelSelection = false;
   csvError: string | null = null;
+  maintenanceOn: boolean = true;
 
   formChangesSub?: Subscription;
 
@@ -95,6 +96,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       startDate: ['', [Validators.required, this.dateValidator()]],
       endDate: ['', [Validators.required, this.dateValidator()]],
       proposalCsv: [null, [Validators.required]],
+      maintenanceOn: [false],
       // keep a formarray for proposals for validity
       proposals: this.fb.array([])
       // schedulingMethod control below:
@@ -545,6 +547,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       name: '',
       start_date: this.generateTimetableForm.get('startDate')?.value,
       end_date: this.generateTimetableForm.get('endDate')?.value,
+      maintenance_on: this.generateTimetableForm.get('maintenanceOn')?.value,
       proposals: selectedProposals,
       scheduling_method: this.generateTimetableForm.get('schedulingMethod')?.value ?? 'genetic_algorithm'
     };

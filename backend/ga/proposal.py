@@ -216,7 +216,6 @@ class Proposal():
 
         # Get both arrival and departure blocks based on the proposed start date
         plane_blocks = get_plane_arrival_and_departure_blocks(proposed_start_datetime.date())
-
         # Check for time clashes with the proposal
         for start, end in plane_blocks:
             if (proposed_start_datetime <= end) and (proposal_end_datetime >= start):
@@ -268,7 +267,7 @@ class Proposal():
             return False  # Not within any preferred date range
         return True  # No preferred dates specified, constraint is considered met
             
-    def all_constraints_met(self, proposed_start_datetime: datetime) -> bool:
+    def all_constraints_met(self, proposed_start_datetime: datetime, maintenance_on: bool = False) -> bool:
         """
         Check if the given proposed_start_datetime satisfies all constraints for this proposal.
 
@@ -282,8 +281,8 @@ class Proposal():
         is_time_constraint_met = self.lst_start_end_time_constraint_met(proposed_start_datetime)
         is_night_obs_constraint_met = self.night_obs_constraint_met(proposed_start_datetime)
         is_avoid_sunrise_sunset_constraint_met = self.avoid_sunrise_sunset_constraint_met(proposed_start_datetime)
-        is_avoid_flight_constraint_met = self.avoid_flight_constraint_met(proposed_start_datetime)
-        is_maintenance_time_block_constraint_met = self.maintenance_time_block_constraint_met(proposed_start_datetime)
+        is_avoid_flight_constraint_met = self.avoid_flight_constraint_met(proposed_start_datetime) if maintenance_on  == True else True
+        is_maintenance_time_block_constraint_met = self.maintenance_time_block_constraint_met(proposed_start_datetime) if maintenance_on  == True else True
         is_preferred_dates_constraint_met = self.preferred_dates_constraint_met(proposed_start_datetime)
 
         # Return True only if all constraints are satisfied

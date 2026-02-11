@@ -45,165 +45,223 @@ export class TimetableDetailsComponent implements OnInit{
     });
     this.loadTimetable();
   }
-
   loadTimetable(): void {
 
-    this.timetableService.getTimetable(this.id).subscribe({
-      next: (timetableModel: TimetableModel) => {
-        let proposals: Proposal[] = [];
-        let events: any[] = [];
-        timetableModel.proposals.forEach((proposalModel: ProposalModel) => {
-          proposals.push(proposalModelToProposal(proposalModel));
+  this.timetableService.getTimetable(this.id).subscribe({
+    next: (timetableModel: TimetableModel) => {
 
-          // Skipping unscheduled proposals
-          if (proposalModel.scheduled_start_datetime != "") {     
-            let scheduledStartDatetime: Date = new Date(proposalModel.scheduled_start_datetime);
-            let scheduledEndDatetime: Date = new Date(proposalModel.scheduled_start_datetime);
-            scheduledEndDatetime.setSeconds(scheduledEndDatetime.getSeconds() + Number(proposalModel.simulated_duration));
-            // appending proposals into calender events list.
-            const backgroundColor = (proposalModel.night_obs.toLowerCase() == "yes") ? "#0000a3" : "#ffa400";
-            const textColor = (proposalModel.night_obs.toLowerCase() == "yes") ? "#ffffff" : "#000000";
-            const preferredDatesMarker = (proposalModel.preferred_dates_start_date.length > 0) ? "⭐ " : "";
+      const proposals: Proposal[] = [];
+      const events: any[] = [];
+      const map = new Map<string, any>();
 
-            if (proposalModel.build_time && proposalModel.build_time > 0){
-              const buildBlockDurationSeconds = Number(proposalModel.build_time);
-              const buildBlockStartDatetime = new Date(scheduledStartDatetime);
-              buildBlockStartDatetime.setSeconds(buildBlockStartDatetime.getSeconds() - buildBlockDurationSeconds);
-              // Append build block event
-              events.push({
-                id: `build-block-${proposalModel.id}`,
-                title: ` Build Block for ${proposalModel.proposal_id}`,
-                start: buildBlockStartDatetime.toISOString(),
-                end: scheduledStartDatetime.toISOString(),
-                details: [
-                  `Array Config: [${proposalModel.instrument_product},${proposalModel.instrument_center_freq},${proposalModel.instrument_integration_time},${proposalModel.instrument_band}]`,
-                  `Resources: ${proposalModel.instrument_pool_resources}`,
-                  `This is the build block before the proposal execution.`
-                ],
-                backgroundColor: "#808080",
-                borderColor: "#808080",
+       // ---------- MAINTENANCE BLOCK ----------
+      if (timetableModel?.maintenance_on == true) {
+        const current_date = new Date(timetableModel.start_date);
+        const end_date = new Date(timetableModel.end_date);
+
+        while(current_date <= end_date){
+          const dayOfWeek = current_date.getDay();
+          const start_time = new Date(current_date);
+          const end_time = new Date(current_date);
+          start_time.setHours(5, 0, 0)
+          end_time.setHours(15, 0, 0)
+          
+          if (dayOfWeek === 3){
+            events.push({
+                id: `maintenance`,
+                title: "maintenance",
+                start: start_time.toISOString(),
+                end: end_time.toISOString(),
+                backgroundColor: "#5C4033",
+                borderColor: "#5C4033",
                 textColor: "#ffffff",
                 allDay: false,
-                extendedProps:{    
-                  buildColor:  "#808080",
-                  isBuildBlock: proposalModel.build_time > 0,
-
-                },
+                extendedProps: { maintenanceOn: true }
               });
-            }
-
-            // Only want to display center frequency in the details if the observation has a center frequency, since some don't
-            const center_freq_details: string[] = [];
-            if (proposalModel.instrument_center_freq) {
-              center_freq_details.push(`Center Frequency: ${proposalModel.instrument_center_freq} MHz`)
-            }
-
-            let preferred_dates: string[] = [];
-            for (let i = 0; i < proposalModel.preferred_dates_start_date.length; ++i) {
-              let start = proposalModel.preferred_dates_start_date[i].substring(0, 10);
-              let end = proposalModel.preferred_dates_end_date[i].substring(0, 10);
-              preferred_dates.push(`${start} - ${end}`);
-            }
-
-            events.push({
-              id: proposalModel.id,
-              title: ` ${preferredDatesMarker} ${proposalModel.proposal_id}`,
-              start: scheduledStartDatetime.toISOString(),
-              end: scheduledEndDatetime.toISOString(),
-              details: [
-                `Description: ${proposalModel.description}`,
-                `Owner Email: ${proposalModel.owner_email}`,
-                `Instrument Product: ${proposalModel.instrument_product}`,
-                `Integration Time: ${Number(proposalModel.instrument_integration_time) } seconds`,
-                `Band: ${proposalModel.instrument_band}`,
-              ].concat(center_freq_details, [ // only displays center frequency if there is a center frequency
-                `Pool Resources: ${proposalModel.instrument_pool_resources}`,
-                `LST Start: ${proposalModel.lst_start}`,
-                `LST Start End: ${proposalModel.lst_start_end}`,
-                `Night Obs: ${proposalModel.night_obs}`,
-                `Avoid Sunrise/Sunset: ${proposalModel.avoid_sunrise_sunset}`,
-                `Minimum Antennas: ${proposalModel.minimum_antennas}`,
-                `General Comments: ${proposalModel.general_comments}`,
-                `Simulated Duration: ${(Number(proposalModel.simulated_duration) / (60 * 60)).toFixed(2)} hours`, // converting seconds to hours
-                `Preferred Dates: ${preferred_dates.join('\n')}`,
-                `Build time: ${proposalModel.build_time}`,
-
-              ]),
-              backgroundColor: backgroundColor,
-              borderColor: (proposalModel.avoid_sunrise_sunset.toLocaleLowerCase() == "yes") ? "#ff0000" : backgroundColor,
-              textColor: textColor,
-              allDay: false,
-              extendedProps: {
-                //Legend info
-                // Day / night Observation
-                legendKey: (proposalModel.night_obs.toLowerCase() == "yes") ? 'night' : 'day',
-                legendLabel: (proposalModel.night_obs.toLowerCase() == "yes") ? 'Night Observation' : 'Anytime Observation',
-                labelColor: backgroundColor,
-                //Avoid Sunset/Sunrise
-                avoidColor: "#ff0000",
-                avoidSunrise: proposalModel.avoid_sunrise_sunset.toLocaleLowerCase() == "yes",
-                borderWidth: (proposalModel.avoid_sunrise_sunset.toLowerCase() === "yes") ? 2.5 : 1,
-                preferredDates: proposalModel.preferred_dates_start_date.length > 0,
-              },
-            });
+          }
+          current_date.setDate(current_date.getDate() + 1)
         }
-        });
-
-        const map = new Map<string, any>();
-        events.forEach(event => {
-          const props = event.extendedProps;
-          // Day / night Observation
-          if (props?.legendKey && !map.has(props.legendKey)) {
-            map.set(props.legendKey, {
-              key: props.legendKey,
-              label: props.legendLabel,
-              color: props.labelColor
-            });
-          }
-          // Build block
-          if (props?.isBuildBlock && !map.has('build')) {
-            map.set('build', {
-              key: 'build',
-              label: 'Build Block',
-              color: props.buildColor
-            });
-          }
-          // Avoid Sunrise/ Sunset
-          if (props?.avoidSunrise && !map.has('avoid')) {
-            map.set('avoid', {
-              key: 'avoid',
-              label: 'Avoid Sunrise/Sunset',
-              color: props.avoidColor
-            });
-          }
-          // Preferred Dates
-          if (props?.preferredDates && !map.has('preferredDates')) {
-            map.set('preferredDates', {
-              key: 'preferredDates',
-              label: 'Has preferred dates',
-              icon: '⭐',
-              color: null,
-              borderWidth: 0,
-              backgroundImage: null
-            });
-          } 
-        });
-        this.calendarLegend = Array.from(map.values());
-
-        this.timetable = {
-          id: Number(timetableModel.id),
-          name: timetableModel.name,
-          start_date: new Date(timetableModel.start_date),
-          end_date: new Date(timetableModel.end_date),
-          proposals: proposals
-        };
-        eventsSignal.set(events);
-        proposalsSignal.set(proposals);
-        this.isLoading = false;
-      },
-      error: (error: Error) => {
-        console.log(error);
+      // ---------- MAINTENANCE BLOCK LEGEND ----------
+      if (timetableModel?.maintenance_on == true && !map.has("maintenance")) {
+          map.set("maintenance", {
+            key: "maintenance",
+            label: "maintenance Block",
+            color: "#5C4033",
+          });
+        }
       }
-    });
-  }
+
+
+      timetableModel.proposals.forEach((proposalModel: ProposalModel) => {
+
+        proposals.push(proposalModelToProposal(proposalModel));
+
+        // Skip unscheduled
+        if (!proposalModel.scheduled_start_datetime) return;
+
+        const scheduledStart = new Date(proposalModel.scheduled_start_datetime);
+        const scheduledEnd = new Date(scheduledStart);
+        scheduledEnd.setSeconds(
+          scheduledEnd.getSeconds() + Number(proposalModel.simulated_duration)
+        );
+
+        const preferredDatesMarker =
+          proposalModel.preferred_dates_start_date?.length > 0 ? "⭐ " : "";
+
+        const isNight =
+          proposalModel.night_obs?.toLowerCase() === "yes";
+
+        const avoidSunrise =
+          proposalModel.avoid_sunrise_sunset?.toLowerCase() === "yes";
+
+        // ---------- COLOR LOGIC ----------
+        let backgroundColor = "#ffa400";
+        let textColor = "#000000";
+        let legendKey = "day";
+        let legendLabel = "Anytime Observation";
+
+        if (isNight) {
+          backgroundColor = "#0000a3";
+          textColor = "#ffffff";
+          legendKey = "night";
+          legendLabel = "Night Observation";
+        }
+
+        const borderColor = avoidSunrise ? "#ff0000" : backgroundColor;
+
+        // ---------- BUILD BLOCK ----------
+        if (proposalModel.build_time && Number(proposalModel.build_time) > 0) {
+
+          const buildDuration = Number(proposalModel.build_time);
+          const buildStart = new Date(scheduledStart);
+          buildStart.setSeconds(buildStart.getSeconds() - buildDuration);
+
+          events.push({
+            id: `build-${proposalModel.id}`,   // ✅ unique ID
+            title: `Build Block for ${proposalModel.proposal_id}`,
+            start: buildStart.toISOString(),
+            end: scheduledStart.toISOString(),
+            backgroundColor: "#808080",
+            borderColor: "#808080",
+            textColor: "#ffffff",
+            allDay: false,
+            extendedProps: {
+              isBuildBlock: true,
+              buildColor: "#808080"
+            }
+          });
+        }
+        
+        const centerFreqDetails: string[] = [];
+        if (proposalModel.instrument_center_freq) {
+          centerFreqDetails.push(
+            `Center Frequency: ${proposalModel.instrument_center_freq} MHz`
+          );
+        }
+
+        const preferredDates: string[] = [];
+        for (let i = 0; i < proposalModel.preferred_dates_start_date.length; i++) {
+          const start = proposalModel.preferred_dates_start_date[i].substring(0, 10);
+          const end = proposalModel.preferred_dates_end_date[i].substring(0, 10);
+          preferredDates.push(`${start} - ${end}`);
+        }
+
+        // ---------- MAIN PUSH ----------
+        events.push({
+          id: `proposal-${proposalModel.id}`,  
+          title: `${preferredDatesMarker}${proposalModel.proposal_id}`,
+          start: scheduledStart.toISOString(),
+          end: scheduledEnd.toISOString(),
+          details: [
+            `Description: ${proposalModel.description}`,
+            `Owner Email: ${proposalModel.owner_email}`,
+            `Instrument Product: ${proposalModel.instrument_product}`,
+            `Integration Time: ${Number(proposalModel.instrument_integration_time)} seconds`,
+            `Band: ${proposalModel.instrument_band}`,
+          ].concat(centerFreqDetails, [
+            `Pool Resources: ${proposalModel.instrument_pool_resources}`,
+            `LST Start: ${proposalModel.lst_start}`,
+            `LST Start End: ${proposalModel.lst_start_end}`,
+            `Night Obs: ${proposalModel.night_obs}`,
+            `Avoid Sunrise/Sunset: ${proposalModel.avoid_sunrise_sunset}`,
+            `Minimum Antennas: ${proposalModel.minimum_antennas}`,
+            `General Comments: ${proposalModel.general_comments}`,
+            `Simulated Duration: ${(Number(proposalModel.simulated_duration) / 3600).toFixed(2)} hours`,
+            `Preferred Dates: ${preferredDates.join("\n")}`,
+            `Build Time: ${proposalModel.build_time}`,
+          ]),
+          backgroundColor,
+          borderColor,
+          textColor,
+          allDay: false,
+          extendedProps: {
+            legendKey,
+            legendLabel,
+            labelColor: backgroundColor,
+            avoidSunrise,
+            avoidColor: "#ff0000",
+            preferredDates: proposalModel.preferred_dates_start_date?.length > 0,
+          }
+        });
+
+      });
+
+      // ---------- LEGEND ----------
+
+      events.forEach(event => {
+        const props = event.extendedProps;
+
+        if (props?.legendKey && !map.has(props.legendKey)) {
+          map.set(props.legendKey, {
+            key: props.legendKey,
+            label: props.legendLabel,
+            color: props.labelColor
+          });
+        }
+
+        if (props?.isBuildBlock && !map.has("build")) {
+          map.set("build", {
+            key: "build",
+            label: "Build Block",
+            color: props.buildColor
+          });
+        }
+
+        if (props?.avoidSunrise && !map.has("avoid")) {
+          map.set("avoid", {
+            key: "avoid",
+            label: "Avoid Sunrise/Sunset",
+            color: props.avoidColor
+          });
+        }
+
+        if (props?.preferredDates && !map.has("preferredDates")) {
+          map.set("preferredDates", {
+            key: "preferredDates",
+            label: "Has preferred dates",
+            icon: "⭐",
+            color: null
+          });
+        }
+      });
+      this.calendarLegend = Array.from(map.values());
+      
+      this.timetable = {
+        id: Number(timetableModel.id),
+        name: timetableModel.name,
+        start_date: new Date(timetableModel.start_date),
+        end_date: new Date(timetableModel.end_date),
+        maintenance_on: timetableModel.maintenance_on,
+        proposals
+      };
+      eventsSignal.set(events);
+      proposalsSignal.set(proposals);
+      this.isLoading = false;
+    },
+    error: (error: Error) => {
+      console.error(error);
+    }
+  });
+  } 
+
 }
