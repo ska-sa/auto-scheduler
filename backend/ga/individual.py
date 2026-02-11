@@ -5,6 +5,7 @@ from katmlutils.utils import get_global_vars
 
 START_DATE: date = date.today()
 END_DATE: date = date.today()
+MAINTENANCE_ON: bool = False
 PROPOSALS: list[Proposal] = []
 BUILD_DURATION: int = 30 * 60  # 30 minutes in seconds
 
@@ -47,7 +48,7 @@ def generate_random_start_datetime(proposal: Proposal) -> datetime | None:
 
         for offset_seconds in candidate_offsets:
             candidate_start_datetime = lst_window_start_utc + timedelta(seconds=offset_seconds)
-            if proposal.all_constraints_met(candidate_start_datetime):
+            if proposal.all_constraints_met(candidate_start_datetime, MAINTENANCE_ON):
                 return candidate_start_datetime
     return None
 
@@ -67,15 +68,11 @@ class Individual:
             None
         """
         global START_DATE, END_DATE, PROPOSALS
-        START_DATE, END_DATE, proposals_dict, IS_FLIGHT= get_global_vars()
-
-        print(START_DATE, END_DATE, IS_FLIGHT)
+        START_DATE, END_DATE, proposals_dict, MAINTENANCE_ON= get_global_vars()
         PROPOSALS = [Proposal.from_dict(p) for p in proposals_dict]
         self.schedules: list[Proposal] = []
 
         if schedules is None:
-            if IS_FLIGHT == True:
-                Proposal.add_flight_block(self,START_DATE, END_DATE, PROPOSALS)
             self.generate()
         else:
             self.schedules = schedules
@@ -130,8 +127,7 @@ class Individual:
             self.schedules,
             key=lambda p: p.scheduled_start_datetime or datetime.max
         )
-        scheduled: list[Proposal] = [p for p in proposals if p.scheduled_start_datetime is not None and p.proposal_id != "Plane on Site"]
-        print('scheduled :',len(scheduled))
+        scheduled: list[Proposal] = [p for p in proposals if p.scheduled_start_datetime is not None]
         total_scheduled: int = 0
 
         for p in scheduled:
@@ -173,15 +169,13 @@ class Individual:
         # Update count of the number of scheduled proposals
         self.total_num_of_scheduled_proposals = len(scheduled)
 
-        # Reset number of clashes counter
         self.total_num_of_clashes = 0
 
         # Reset clash ids
         self.clash_ids = []
 
         # Reset total proposals duration time to total duration for UNSCHEDULED proposals
-        self.total_proposals_duration_time = total_scheduled + sum(p.simulated_duration if p.scheduled_start_datetime is None and p.proposal_id != "Plane on Site" else 0 for p in self.schedules)
-
+        self.total_proposals_duration_time = total_scheduled + sum(p.simulated_duration if p.scheduled_start_datetime is None else 0 for p in self.schedules)
         if not scheduled:
             return 0.0
 

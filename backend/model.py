@@ -29,7 +29,7 @@ class CreateTimetableModel(BaseModel):
     start_date: str
     end_date: str
     proposals: list[ProposalModel]
-    is_flight: bool
+    maintenance_on:  bool
     scheduling_method: str = "genetic_algorithm"  # "genetic_algorithm" or "reinforcement_learning"
 
 
