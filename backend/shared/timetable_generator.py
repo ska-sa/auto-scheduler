@@ -24,8 +24,8 @@ def proposal_model_to_proposal(proposal_model: ProposalModel) -> Proposal:
         general_comments=proposal_model.general_comments,
         preferred_dates_start_date=[date.fromisoformat(d) for d in proposal_model.preferred_dates_start_date],
         preferred_dates_end_date=[date.fromisoformat(d) for d in proposal_model.preferred_dates_end_date],
-        scheduled_start_datetime=None if proposal_model.scheduled_start_datetime == "" else datetime.strptime(proposal_model.scheduled_start_datetime, "%Y-%m-%d %H:%M:%S",
-        build_time=int(proposal_model.build_time)                                                                                                       )
+        scheduled_start_datetime=None if proposal_model.scheduled_start_datetime == "" else datetime.fromisoformat(proposal_model.scheduled_start_datetime).replace(tzinfo=None),
+        build_time=int(proposal_model.build_time),
     )
 
 def proposal_to_proposal_model(proposal: Proposal) -> ProposalModel:
@@ -111,5 +111,5 @@ def regenerate_timetable(timetable: TimetableModel) -> TimetableModel:
     Returns:
         TimetableModel: An instance of TimetableModel containing the regenerated timetable data.
     """
-    regenerated_timetable: TimetableModel = generate_timetable(timetable.id, timetable.name, date.fromisoformat(timetable.start_date), date.fromisoformat(timetable.end_date), timetable.proposal, timetable.maintenance_on)
+    regenerated_timetable: TimetableModel = generate_timetable(timetable.id, timetable.name, date.fromisoformat(timetable.start_date), date.fromisoformat(timetable.end_date), timetable.proposals, timetable.maintenance_on)
     return regenerated_timetable

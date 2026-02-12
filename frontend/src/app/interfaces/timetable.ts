@@ -7,4 +7,5 @@ export interface Timetable {
     end_date: Date;
     maintenance_on: boolean;
     proposals: Proposal[];
+    scheduling_method: string;
 }

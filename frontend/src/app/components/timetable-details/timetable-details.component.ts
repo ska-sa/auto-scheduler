@@ -252,7 +252,8 @@ export class TimetableDetailsComponent implements OnInit{
         start_date: new Date(timetableModel.start_date),
         end_date: new Date(timetableModel.end_date),
         maintenance_on: timetableModel.maintenance_on,
-        proposals
+        proposals: proposals,
+        scheduling_method: timetableModel.scheduling_method,
       };
       eventsSignal.set(events);
       proposalsSignal.set(proposals);

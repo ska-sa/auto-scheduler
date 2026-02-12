@@ -42,8 +42,9 @@ export class TimetablesComponent {
             name: td.name,
             start_date: new Date(td.start_date),
             end_date: new Date(td.end_date),
+            proposals: proposals,
+            scheduling_method: td.scheduling_method || "genetic_algorithm",
             maintenance_on: td.maintenance_on,
-            proposals: proposals
           });
         }
         this.isLoading = false;
@@ -83,7 +84,7 @@ export class TimetablesComponent {
     })
   }
   
-  updateTimetable(timetableId: number): void {
+  addObservationsToTimetable(timetableId: number): void {
     const timetable = this.timetables.find(t => t.id == timetableId);
     if (!timetable) {
       console.error(`Timetable with ID ${timetableId} not found.`);
@@ -95,10 +96,40 @@ export class TimetablesComponent {
       start_date: timetable.start_date.toISOString().slice(0, 10),
       end_date: timetable.end_date.toISOString().slice(0, 10),
       maintenance_on: timetable.maintenance_on,
-      proposals: timetable.proposals.map(p => proposalToProposalModel(p))
+      proposals: timetable.proposals.map(p => proposalToProposalModel(p)),
+      scheduling_method: timetable.scheduling_method,
     };
     this.isLoading = true;
-    this.timetableService.updateTimetable(timetablesModel).subscribe({
+    this.timetableService.addObservationsToTimetable(timetablesModel).subscribe({
+      next: (timetableModel: TimetableModel) => {
+        console.log(`Timetable ${timetableId} updated successfully.`);
+        this.loadTimetables();
+        this.isLoading = false;
+      },
+      error: (error: Error) => {
+        console.error(error);
+        this.isLoading = false;
+      }
+    });
+  }
+
+  rerunTimetable(timetableId: number): void {
+    const timetable = this.timetables.find(t => t.id == timetableId);
+    if (!timetable) {
+      console.error(`Timetable with ID ${timetableId} not found.`);
+      return;
+    }
+    const timetablesModel: TimetableModel = {
+      id: timetable.id,
+      name: timetable.name,
+      start_date: timetable.start_date.toISOString().slice(0, 10),
+      end_date: timetable.end_date.toISOString().slice(0, 10),
+      maintenance_on: timetable.maintenance_on,
+      proposals: timetable.proposals.map(p => proposalToProposalModel(p)),
+      scheduling_method: timetable.scheduling_method,
+    };
+    this.isLoading = true;
+    this.timetableService.rerunTimetable(timetablesModel).subscribe({
       next: (timetableModel: TimetableModel) => {
         console.log(`Timetable ${timetableId} updated successfully.`);
         this.loadTimetables();

@@ -22,6 +22,7 @@ app.add_middleware(
 )
 
 timetables: dict[int, list[TimetableModel]] = {}
+scheduling_methods = {}
 last_generated_id = 0
 
 # Timetable names to choose from
@@ -90,6 +91,8 @@ async def create_timetable(create_timetable: CreateTimetableModel):
     timetable_name: str = random.choice(names)
     start_date = date.fromisoformat(create_timetable.start_date)
     end_date = date.fromisoformat(create_timetable.end_date)
+    
+    scheduling_methods[timetable_id] = create_timetable.scheduling_method
     maintenance_on: bool = create_timetable.maintenance_on
 
     if create_timetable.scheduling_method == "reinforcement_learning":
@@ -99,7 +102,8 @@ async def create_timetable(create_timetable: CreateTimetableModel):
             name=timetable_name,
             start_date=create_timetable.start_date,
             end_date=create_timetable.end_date,
-            proposals=create_timetable.proposals
+            proposals=create_timetable.proposals,
+            maintenance_on=create_timetable.maintenance_on,
         )
         num_days = (end_date - start_date).days
         schedule_request = ScheduleRequest(
@@ -108,8 +112,10 @@ async def create_timetable(create_timetable: CreateTimetableModel):
             sort_fields=['-has_preferred_dates', 'priority', '-night_observation', '-avoid_sunrise_sunset', '-duration'],
         )
         generated_timetable = await call_rl_backend(schedule_request)
+        generated_timetable.scheduling_method = "reinforcement_learning"
     else:  # Default to genetic_algorithm
         generated_timetable = generate_timetable(timetable_id, timetable_name, start_date, end_date, create_timetable.proposals, maintenance_on)
+        generated_timetable.scheduling_method = "genetic_algorithm"
     
     timetables[last_generated_id] = generated_timetable
     return generated_timetable
@@ -135,11 +141,36 @@ def rename_timetable(timetable_id: int, request: RenameTimetableRequest):
         return timetable
     else:
         return None
-
-@app.put(router_url_prefix+"{timetable_id}", response_model=TimetableModel | None)
-def update_timetable(timetable_id: int, timetable: TimetableModel):
+    
+@app.patch(router_url_prefix+"rerun/{timetable_id}", response_model=TimetableModel | None)
+async def rerun_timetable(timetable_id: int, timetable: TimetableModel):
     """
-    Updates an existing timetable by passing it back to the genetic algorithm.
+    Regenerates an existing timetable by passing it back to the genetic algorithm.
+
+    Args:
+        timetable_id (int): ID of the timetable to be updated.
+        timetable (TimetableModel): Updated timetable data.
+
+    Returns:
+        JSON object of the updated timetable.
+        If not found, None.
+    """
+
+    if timetable.id != timetable_id:
+        return None  # or 400 later
+    
+    # Check if timetable_id is within the valid range
+    if timetable_id in timetables.keys():
+        updated_timetable: TimetableModel = regenerate_timetable(timetable)
+        timetables[timetable_id] = updated_timetable  # Update the timetable in the list
+        return updated_timetable
+
+
+
+@app.patch(router_url_prefix+"{timetable_id}", response_model=TimetableModel | None)
+async def add_observations_to_timetable(timetable_id: int, timetable: TimetableModel, new_create_timetable: CreateTimetableModel = None):
+    """
+    Add more observations to an existing timetable.
 
     Args:
         timetable_id (int): ID of the timetable to be updated.
@@ -151,15 +182,13 @@ def update_timetable(timetable_id: int, timetable: TimetableModel):
     """
     global timetables
 
-    if timetable.id != timetable_id:
-        return None  # or 400 later
-    
-    # Check if timetable_id is within the valid range
-    if timetable_id in timetables.keys():
-        updated_timetable: TimetableModel = regenerate_timetable(timetable)
-        timetables[timetable_id] = updated_timetable  # Update the timetable in the list
-        return updated_timetable
+    scheduling_method = scheduling_methods[timetable_id]
 
+    if scheduling_method == "genetic_algorithm":
+        return timetable
+    elif scheduling_method == "reinforcement_learning":
+        return timetable
+        
     return None
 
 @app.delete(router_url_prefix+"{timetable_id}", response_model=TimetableModel | None)
