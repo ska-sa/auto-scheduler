@@ -96,7 +96,8 @@ export class TimetablesComponent {
       start_date: timetable.start_date.toISOString().slice(0, 10),
       end_date: timetable.end_date.toISOString().slice(0, 10),
       maintenance_on: timetable.maintenance_on,
-      proposals: timetable.proposals.map(p => proposalToProposalModel(p))
+      proposals: timetable.proposals.map(p => proposalToProposalModel(p)),
+      scheduling_method: timetable.scheduling_method,
     };
     this.isLoading = true;
     this.timetableService.updateTimetable(timetablesModel).subscribe({
@@ -123,7 +124,9 @@ export class TimetablesComponent {
       name: timetable.name,
       start_date: timetable.start_date.toISOString().slice(0, 10),
       end_date: timetable.end_date.toISOString().slice(0, 10),
-      proposals: timetable.proposals.map(p => proposalToProposalModel(p))
+      maintenance_on: timetable.maintenance_on,
+      proposals: timetable.proposals.map(p => proposalToProposalModel(p)),
+      scheduling_method: timetable.scheduling_method,
     };
     this.isLoading = true;
     this.timetableService.updateTimetable(timetablesModel).subscribe({
