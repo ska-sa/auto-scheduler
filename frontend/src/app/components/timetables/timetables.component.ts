@@ -84,7 +84,7 @@ export class TimetablesComponent {
     })
   }
   
-  updateTimetable(timetableId: number): void {
+  addObservationsToTimetable(timetableId: number): void {
     const timetable = this.timetables.find(t => t.id == timetableId);
     if (!timetable) {
       console.error(`Timetable with ID ${timetableId} not found.`);
@@ -100,7 +100,7 @@ export class TimetablesComponent {
       scheduling_method: timetable.scheduling_method,
     };
     this.isLoading = true;
-    this.timetableService.updateTimetable(timetablesModel).subscribe({
+    this.timetableService.addObservationsToTimetable(timetablesModel).subscribe({
       next: (timetableModel: TimetableModel) => {
         console.log(`Timetable ${timetableId} updated successfully.`);
         this.loadTimetables();

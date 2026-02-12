@@ -102,7 +102,8 @@ async def create_timetable(create_timetable: CreateTimetableModel):
             name=timetable_name,
             start_date=create_timetable.start_date,
             end_date=create_timetable.end_date,
-            proposals=create_timetable.proposals
+            proposals=create_timetable.proposals,
+            maintenance_on=create_timetable.maintenance_on,
         )
         num_days = (end_date - start_date).days
         schedule_request = ScheduleRequest(
@@ -167,7 +168,7 @@ async def rerun_timetable(timetable_id: int, timetable: TimetableModel):
 
 
 @app.patch(router_url_prefix+"{timetable_id}", response_model=TimetableModel | None)
-async def update_timetable(timetable_id: int, timetable: TimetableModel, new_create_timetable: CreateTimetableModel = None):
+async def add_observations_to_timetable(timetable_id: int, timetable: TimetableModel, new_create_timetable: CreateTimetableModel = None):
     """
     Add more observations to an existing timetable.
 
