@@ -16,3 +16,11 @@
   text-align: center;
 }
 .active-step { border-left: 3px solid #0d6efd; padding-left: 12px; }
+
+.unschedulable-proposal {
+  background-color: #dc3545;
+}
+
+.unschedulable-proposal:hover {
+  background-color: #f8d7da;
+}

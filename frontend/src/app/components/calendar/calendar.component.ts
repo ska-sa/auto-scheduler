@@ -1,4 +1,4 @@
-import { Component, signal, ChangeDetectorRef } from '@angular/core';
+import { Component, signal, ChangeDetectorRef, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FullCalendarModule } from '@fullcalendar/angular';
 import { CalendarOptions, DateSelectArg, EventClickArg, EventApi } from '@fullcalendar/core';
@@ -23,6 +23,7 @@ export class CalendarComponent {
   unscheduledProposals: Proposal[] = [];
   calendarVisible = signal(true);
   currentViewType = 'timeGridWeek';
+  @Input() legend: { key: string; label: string; color?: string; borderWidth: number; backgroundImage?: string; icon?: string;}[] = [];
   calendarOptions = signal<CalendarOptions>({
     plugins: [
       interactionPlugin,
@@ -52,7 +53,13 @@ export class CalendarComponent {
     windowResizeDelay: 100, // optional
     select: this.handleDateSelect.bind(this),
     eventClick: this.handleEventClick.bind(this),
-    eventsSet: this.handleEvents.bind(this)
+    eventsSet: this.handleEvents.bind(this),
+    eventDidMount: (info) => {
+      const borderWidth = info.event.extendedProps['borderWidth'] || 1;
+      info.el.style.borderWidth = borderWidth + 'px';
+      info.el.style.borderStyle = 'solid';
+      info.el.style.borderColor = info.event.borderColor; 
+    }
   });
   currentEvents = signal<EventApi[]>([
   ]);

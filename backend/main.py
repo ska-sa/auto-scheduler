@@ -93,6 +93,8 @@ async def create_timetable(create_timetable: CreateTimetableModel):
     end_date = date.fromisoformat(create_timetable.end_date)
     
     scheduling_methods[timetable_id] = create_timetable.scheduling_method
+    maintenance_on: bool = create_timetable.maintenance_on
+
     if create_timetable.scheduling_method == "reinforcement_learning":
         # Create a temporary timetable for the RL request
         temp_timetable = TimetableModel(
@@ -111,8 +113,8 @@ async def create_timetable(create_timetable: CreateTimetableModel):
         generated_timetable = await call_rl_backend(schedule_request)
         generated_timetable.scheduling_method = "reinforcement_learning"
     else:  # Default to genetic_algorithm
-        generated_timetable = generate_timetable(timetable_id, timetable_name, start_date, end_date, create_timetable.proposals)
         generated_timetable.scheduling_method = "genetic_algorithm"
+        generated_timetable = generate_timetable(timetable_id, timetable_name, start_date, end_date, create_timetable.proposals, maintenance_on)
     
     timetables[last_generated_id] = generated_timetable
     return generated_timetable

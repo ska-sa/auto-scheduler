@@ -24,7 +24,7 @@ iniconfig==2.0.0
 isort==6.0.1
 Jinja2==3.1.6
 kiwisolver==1.4.8
-katmlutils==0.1.3
+katmlutils==0.1.7
 lst-pressure==1.8.6
 markdown-it-py==3.0.0
 MarkupSafe==3.0.2

@@ -7,6 +7,7 @@ from katmlutils.utils  import get_global_vars
 
 START_DATE: date = date.today()
 END_DATE: date = date.today()
+MAINTENANCE_ON: bool = False
 PROPOSALS: list[Proposal] = []
 
 class Timetable(Individual):
@@ -23,9 +24,10 @@ class Timetable(Individual):
         Returns:
             None
         """
-        global START_DATE, END_DATE, PROPOSALS
-        START_DATE, END_DATE, proposals_dict = get_global_vars()
+        global START_DATE, END_DATE, PROPOSALS, MAINTENANCE_ON
+        START_DATE, END_DATE, proposals_dict, MAINTENANCE_ON = get_global_vars()
         PROPOSALS = [Proposal.from_dict(p) for p in proposals_dict]
+
         super(Timetable, self).__init__(schedules)
     
     def remove_clashes(self) -> None:
@@ -74,7 +76,7 @@ class Timetable(Individual):
         Returns:
             None
         """
-        global START_DATE, END_DATE, PROPOSALS
+        global START_DATE, END_DATE, PROPOSALS, MAINTENANCE_ON
         # Define days of the week and colors
         days_of_week = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
         colors = ['gray', 'yellow', 'blue', 'red', 'green', 'brown', 'pink', 

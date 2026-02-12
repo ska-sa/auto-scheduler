@@ -5,6 +5,7 @@ from katmlutils.utils import get_global_vars
 
 START_DATE: date = date.today()
 END_DATE: date = date.today()
+MAINTENANCE_ON: bool = False
 PROPOSALS: list[Proposal] = []
 BUILD_DURATION: int = 30 * 60  # 30 minutes in seconds
 
@@ -47,7 +48,7 @@ def generate_random_start_datetime(proposal: Proposal) -> datetime | None:
 
         for offset_seconds in candidate_offsets:
             candidate_start_datetime = lst_window_start_utc + timedelta(seconds=offset_seconds)
-            if proposal.all_constraints_met(candidate_start_datetime):
+            if proposal.all_constraints_met(candidate_start_datetime, MAINTENANCE_ON):
                 return candidate_start_datetime
     return None
 
@@ -67,7 +68,7 @@ class Individual:
             None
         """
         global START_DATE, END_DATE, PROPOSALS
-        START_DATE, END_DATE, proposals_dict = get_global_vars()
+        START_DATE, END_DATE, proposals_dict, MAINTENANCE_ON= get_global_vars()
         PROPOSALS = [Proposal.from_dict(p) for p in proposals_dict]
         self.schedules: list[Proposal] = []
 
@@ -99,6 +100,7 @@ class Individual:
             start_datetime = generate_random_start_datetime(proposal) if random.random() > 0.25 else None
             schedule_proposal: Proposal = Proposal(**vars(proposal)) # Creating a copy
             schedule_proposal.scheduled_start_datetime = start_datetime
+
             self.schedules.append(schedule_proposal)
         return
 
@@ -126,38 +128,47 @@ class Individual:
             key=lambda p: p.scheduled_start_datetime or datetime.max
         )
         scheduled: list[Proposal] = [p for p in proposals if p.scheduled_start_datetime is not None]
-
         total_scheduled: int = 0
 
         for p in scheduled:
             build_time = 0
-            p_resources, p_pools = p.get_build_info()
+             # Skip build time for this flight block
+            
+            p.build_time = 0
 
-            if ( 
-                not latest_resources_list 
-                or not latest_pool_list 
-                or not set(p_resources).issubset(latest_resources_list)
-                or not set(p_pools).issubset(latest_pool_list)
-            ): 
-                build_time = BUILD_DURATION
-                latest_resources_list = p_resources
-                latest_pool_list = p_pools
+            start = p.scheduled_start_datetime
+            end = start + timedelta(seconds=p.simulated_duration)
 
-            p.build_time = build_time
-
-            start_with_build = p.scheduled_start_datetime - timedelta(seconds=build_time)
-            end =  p.scheduled_start_datetime + timedelta(seconds=p.simulated_duration)
-
-            starts.append(start_with_build)
+            starts.append(start)
             ends.append(end)
+            
+            if p.proposal_id != "Plane on Site":
+                p_resources, p_pools = p.get_build_info()
+                
+                if ( 
+                    not latest_resources_list 
+                    or not latest_pool_list 
+                    or not set(p_resources).issubset(latest_resources_list)
+                    or not set(p_pools).issubset(latest_pool_list) 
+                ): 
+                    build_time = BUILD_DURATION
+                    latest_resources_list = p_resources
+                    latest_pool_list = p_pools
 
-            # Total scheduled durations
-            total_scheduled += p.simulated_duration + build_time
+                p.build_time = build_time
+
+                start_with_build = p.scheduled_start_datetime - timedelta(seconds=build_time)
+                end =  p.scheduled_start_datetime + timedelta(seconds=p.simulated_duration)
+
+                starts.append(start_with_build)
+                ends.append(end)
+
+                # Total scheduled durations
+                total_scheduled += p.simulated_duration + build_time
 
         # Update count of the number of scheduled proposals
         self.total_num_of_scheduled_proposals = len(scheduled)
 
-        # Reset number of clashes counter
         self.total_num_of_clashes = 0
 
         # Reset clash ids
@@ -165,7 +176,6 @@ class Individual:
 
         # Reset total proposals duration time to total duration for UNSCHEDULED proposals
         self.total_proposals_duration_time = total_scheduled + sum(p.simulated_duration if p.scheduled_start_datetime is None else 0 for p in self.schedules)
-
         if not scheduled:
             return 0.0
 

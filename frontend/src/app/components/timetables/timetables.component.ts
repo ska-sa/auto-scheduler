@@ -34,11 +34,9 @@ export class TimetablesComponent {
       next: (timetableData: TimetableModel[]) => {
         this.timetables = []; // Clear timetables list
         for (const td of timetableData) {
-          let proposals: Proposal[] = [];
-          const proposalsData: ProposalModel[] = td.proposals;
-          for (const pd of proposalsData) {
-            proposals.push(proposalModelToProposal(pd));
-          }
+          const proposals: Proposal[] = td.proposals
+          .map(proposalModelToProposal);
+          
           this.timetables.push({
             id: Number(td.id), // Convert the ID to a number
             name: td.name,
@@ -46,6 +44,7 @@ export class TimetablesComponent {
             end_date: new Date(td.end_date),
             proposals: proposals,
             scheduling_method: td.scheduling_method || "genetic_algorithm",
+            maintenance_on: td.maintenance_on,
           });
         }
         this.isLoading = false;
@@ -96,6 +95,7 @@ export class TimetablesComponent {
       name: timetable.name,
       start_date: timetable.start_date.toISOString().slice(0, 10),
       end_date: timetable.end_date.toISOString().slice(0, 10),
+      maintenance_on: timetable.maintenance_on,
       proposals: timetable.proposals.map(p => proposalToProposalModel(p))
     };
     this.isLoading = true;
