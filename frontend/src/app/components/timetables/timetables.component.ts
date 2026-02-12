@@ -129,7 +129,7 @@ export class TimetablesComponent {
       scheduling_method: timetable.scheduling_method,
     };
     this.isLoading = true;
-    this.timetableService.updateTimetable(timetablesModel).subscribe({
+    this.timetableService.rerunTimetable(timetablesModel).subscribe({
       next: (timetableModel: TimetableModel) => {
         console.log(`Timetable ${timetableId} updated successfully.`);
         this.loadTimetables();

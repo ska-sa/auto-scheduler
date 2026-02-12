@@ -111,5 +111,5 @@ def regenerate_timetable(timetable: TimetableModel) -> TimetableModel:
     Returns:
         TimetableModel: An instance of TimetableModel containing the regenerated timetable data.
     """
-    regenerated_timetable: TimetableModel = generate_timetable(timetable.id, timetable.name, date.fromisoformat(timetable.start_date), date.fromisoformat(timetable.end_date), timetable.proposal, timetable.maintenance_on)
+    regenerated_timetable: TimetableModel = generate_timetable(timetable.id, timetable.name, date.fromisoformat(timetable.start_date), date.fromisoformat(timetable.end_date), timetable.proposals, timetable.maintenance_on)
     return regenerated_timetable
