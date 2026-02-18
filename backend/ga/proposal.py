@@ -23,11 +23,11 @@ class Proposal():
         avoid_sunrise_sunset: bool,
         minimum_antennas: int,
         general_comments: str,
-        preferred_dates_start_date: list[date] = [],
-        preferred_dates_end_date: list[date] = [],
-        avoid_dates_start_date: list[date] = [],
-        avoid_dates_end_date: list[date] = [],
-        score: float = 1,
+        preferred_dates_start_date: list[date] | None = None,
+        preferred_dates_end_date: list[date] | None = None,
+        avoid_dates_start_date: list[date] | None = None,
+        avoid_dates_end_date: list[date] | None = None,
+        score: float = 1.0,
         scheduled_start_datetime: datetime | None = None,
         build_time: int = 0
     ) -> None:
@@ -54,10 +54,10 @@ class Proposal():
         general_comments (str): Any general comments regarding the proposal.
         preferred_dates_start_date (list[date]): The date that owner prefers the proposal to start by.
         preferred_dates_end_date (list[date]): The date that owner prefers the proposal to end by.
-        avoid_dates_start (list[date]): The start date that owner prefers the proposal to avoid
+        avoid_dates_start (list[date]|None): The start date that owner prefers the proposal to avoid
         avoid_dates_end (list[date]): The end date that owner prefers the proposal to avoid
-        score (int): The calculated score to penalize the observation for not adhearing to constraints.
-        scheduled_start_datetime (datetime)| None: The actual scheduled start datetime for a proposal.
+        score (float): The calculated score to penalize the observation for not adhearing to constraints.
+        scheduled_start_datetime (datetime|None): The actual scheduled start datetime for a proposal.
         build_time (int): The build time required before starting an observation in seconds.
 
         Returns:
@@ -80,10 +80,10 @@ class Proposal():
         self.avoid_sunrise_sunset: bool = avoid_sunrise_sunset
         self.minimum_antennas: int = minimum_antennas
         self.general_comments: str = general_comments
-        self.preferred_dates_start_date: list[date] = preferred_dates_start_date
-        self.preferred_dates_end_date: list[date] = preferred_dates_end_date
-        self.avoid_dates_start_date: list[date] = avoid_dates_start_date
-        self.avoid_dates_end_date: list[date] = avoid_dates_end_date
+        self.preferred_dates_start_date = preferred_dates_start_date or []
+        self.preferred_dates_end_date = preferred_dates_end_date or []
+        self.avoid_dates_start_date = avoid_dates_start_date or []
+        self.avoid_dates_end_date = avoid_dates_end_date or []
         self.score: float = score
         self.scheduled_start_datetime: datetime | None = scheduled_start_datetime
         self.build_time: int = build_time
@@ -111,6 +111,7 @@ class Proposal():
         else:
             # Single LST window
             return [(lst_start_time_utc, lst_end_time_utc)]
+        
     def get_build_info(self) -> tuple[list[str], list[str]]:
         """
         Get the build time information
@@ -238,15 +239,21 @@ class Proposal():
         plane_blocks: list[tuple[datetime, datetime]] = get_plane_arrival_and_departure_blocks(
             proposed_start_datetime.date()
         )
-        if len(plane_blocks) != 0: # Check if we have flight blocks
+        if plane_blocks:
             # Compute maintenance block start and end time
-            start_datetime: datetime = plane_blocks[0][0]  # Arrival start time
-            end_datetime: datetime = plane_blocks[-1][1]   # Departure end time
+            maintenance_start: datetime = plane_blocks[0][0]  # Arrival start time
+            maintenance_end: datetime = plane_blocks[-1][1]   # Departure end time
 
-            # Check if the proposed start datetime or its duration overlaps with the maintenance block
-            for dt in [proposed_start_datetime, proposed_start_datetime + timedelta(seconds=self.simulated_duration)]:
-                if start_datetime <= dt <= end_datetime:
-                    return False  # Clash detected
+            observation_start = proposed_start_datetime
+            observation_end = proposed_start_datetime + timedelta(seconds=self.simulated_duration)
+
+            # Check for any overlap between observation interval and maintenance interval
+            latest_start = max(observation_start, maintenance_start)
+            earliest_end = min(observation_end, maintenance_end)
+
+            overlap = (earliest_end - latest_start).total_seconds()
+            if overlap > 0:
+                return False  # Clash detected
 
         return True  # No clash
     
