@@ -29,41 +29,6 @@ class Timetable(Individual):
         PROPOSALS = [Proposal.from_dict(p) for p in proposals_dict]
 
         super(Timetable, self).__init__(schedules)
-    
-    def remove_clashes(self) -> None:
-        """
-        Removes any clashing proposals from the timetable using the scheduled_start_datetime and simulated_duration attributes of each proposal in the timetable's schedules list. If any two proposals have overlapping time slots, one of them is randomly removed from the timetable.
-
-        Args:
-            None
-
-        Returns:
-            None
-        """
-        schedules: list[Proposal] = self.schedules.copy()  # Create a copy to avoid modifying the original list during iteration
-        i = 0
-        while i < len(schedules):
-            proposal_i: Proposal = schedules[i]
-            if proposal_i.scheduled_start_datetime is None:
-                i += 1
-                continue
-            j = i + 1
-            while j < len(schedules):
-                proposal_j: Proposal = schedules[j]
-                if proposal_j.scheduled_start_datetime is None:
-                    j += 1
-                    continue
-                
-                # Check if the proposals have overlapping time slots
-                if (proposal_i.scheduled_start_datetime <= proposal_j.scheduled_start_datetime < proposal_i.scheduled_start_datetime + timedelta(seconds=proposal_i.simulated_duration)) or \
-                (proposal_j.scheduled_start_datetime <= proposal_i.scheduled_start_datetime < proposal_j.scheduled_start_datetime + timedelta(seconds=proposal_j.simulated_duration)):
-                    schedules.pop(j)
-                    continue
-                j += 1
-            if i < len(schedules):
-                i += 1
-        
-        self.schedules = schedules  # Update the schedules list with the modified version
 
 
     def plot(self, filename_suffix: str = ''):
