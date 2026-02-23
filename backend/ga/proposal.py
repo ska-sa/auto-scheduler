@@ -134,23 +134,6 @@ class Proposal():
             pool_resources_list
         )
 
-   #----> Methods to check constraints <----#
-
-    def lst_start_end_time_constraint_met(self, proposed_start_datetime: datetime) -> bool:
-        """
-        Check if the proposed start time is within the allowed Local Sidereal Time (LST) start and end times.
-
-        Args:
-            proposed_start_datetime (datetime): The proposed start datetime for this proposal.
-
-        Returns:
-            bool: True if the proposed start time is within the allowed LST range, False otherwise.
-        """
-        for lst_start_time_utc, lst_end_time_utc in self.get_utc_windows(proposed_start_datetime.date()):
-            if lst_start_time_utc <= proposed_start_datetime <= lst_end_time_utc:
-                return True
-        return False
-
     def night_obs_constraint_met(self, proposed_start_datetime: datetime) -> bool:
         """
         Check if the proposed start datetime meets the night observation constraints.
@@ -201,28 +184,6 @@ class Proposal():
             return not (is_sunrise_within_proposal or is_sunset_within_proposal)
 
         return True
-    
-    def avoid_flight_constraint_met(self, proposed_start_datetime: datetime) -> bool:
-        """
-        Checks if the proposed start datetime does not clash with existing plane arrival and departure blocks.
-
-        Args:
-            proposed_start_datetime (datetime): The proposed start datetime for the proposal.
-
-        Returns:
-            bool: True if no clashes occur with the plane schedules, False otherwise.
-        """
-        # Calculate the end datetime of the proposal
-        proposal_end_datetime = proposed_start_datetime + timedelta(seconds=self.simulated_duration)
-
-        # Get both arrival and departure blocks based on the proposed start date
-        plane_blocks = get_plane_arrival_and_departure_blocks(proposed_start_datetime.date())
-        # Check for time clashes with the proposal
-        for start, end in plane_blocks:
-            if (proposed_start_datetime <= end) and (proposal_end_datetime >= start):
-                return False  # There is a clash
-
-        return True  # No clashes found
     
     def maintenance_time_block_constraint_met(self, proposed_start_datetime: datetime) -> bool:
         """
@@ -285,19 +246,15 @@ class Proposal():
             bool: True if all constraints are met, False otherwise.
         """
         # Check each constraint and store the results
-        is_time_constraint_met = self.lst_start_end_time_constraint_met(proposed_start_datetime)
         is_night_obs_constraint_met = self.night_obs_constraint_met(proposed_start_datetime)
         is_avoid_sunrise_sunset_constraint_met = self.avoid_sunrise_sunset_constraint_met(proposed_start_datetime)
-        is_avoid_flight_constraint_met = self.avoid_flight_constraint_met(proposed_start_datetime) if maintenance_on  == True else True
         is_maintenance_time_block_constraint_met = self.maintenance_time_block_constraint_met(proposed_start_datetime) if maintenance_on  == True else True
         is_preferred_dates_constraint_met = self.preferred_dates_constraint_met(proposed_start_datetime)
 
         # Return True only if all constraints are satisfied
         return all([
-            is_time_constraint_met,
             is_night_obs_constraint_met,
             is_avoid_sunrise_sunset_constraint_met,
-            is_avoid_flight_constraint_met,
             is_maintenance_time_block_constraint_met,
             is_preferred_dates_constraint_met
         ])
