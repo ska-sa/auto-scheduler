@@ -1,5 +1,4 @@
 from datetime import date, datetime
-import random
 from ga import Proposal, Timetable, Individual, Genetic_Algorithm, update_global_vars, parse_time
 from model import ProposalModel, TimetableModel
 
