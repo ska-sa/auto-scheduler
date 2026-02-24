@@ -10,20 +10,6 @@ MAINTENANCE_ON: bool = False
 PROPOSALS: list[Proposal] = []
 BUILD_DURATION: int = 30 * 60  # 30 minutes in seconds
 
-def generate_random_date() -> date:
-    """
-    Randomly generates a date between START_DATE and END_DATE.
-
-    Args:
-        None
-
-    Returns:
-        date: A randomly generated date between START_DATE and END_DATE.
-    """
-    delta_days: int = (END_DATE - START_DATE).days
-    days: int = random.randint(0, delta_days)
-    return START_DATE + timedelta(days=days)
-
 def generate_random_start_datetime(proposal: Proposal) -> datetime | None:
     """
     Generates a random start datetime for a proposal, ensuring that all constraints are met.
@@ -34,20 +20,31 @@ def generate_random_start_datetime(proposal: Proposal) -> datetime | None:
     Returns:
         datetime|None: A randomly generated start datetime that meets all constraints, or None if no valid datetime could be found.
     """
-    observation_date: date = generate_random_date()
-    
-    # Get LST windows for the proposal on the selected observation date
-    lst_windows: list[tuple[datetime, datetime]] = proposal.get_utc_windows(observation_date)
+    total_days: int = (END_DATE - START_DATE).days + 1
 
-    random.shuffle(lst_windows)
+    # Cap number of days to try to 3
+    num_dates_to_try: int = int(min(3, total_days))
 
-    for lst_window_start_utc, lst_window_end_utc in lst_windows:
-        available_window_minutes = int((lst_window_end_utc - lst_window_start_utc).total_seconds()) // 60
-        offset_minutes: int = random.randint(0, available_window_minutes)
-        candidate_start_datetime: datetime = lst_window_start_utc + timedelta(minutes=offset_minutes)
-        candidate_end_datetime: datetime = candidate_start_datetime + timedelta(seconds=proposal.simulated_duration)
-        if proposal.all_constraints_met(candidate_start_datetime, MAINTENANCE_ON) and candidate_end_datetime.date() <= END_DATE:
-            return candidate_start_datetime
+    # Generate unique random dates
+    all_dates = [
+        START_DATE + timedelta(days=i)
+        for i in range(total_days)
+    ]
+    random_dates = random.sample(all_dates, k=num_dates_to_try)
+
+    for observation_date in random_dates:
+        # Get LST windows for the proposal on the selected observation date
+        lst_windows: list[tuple[datetime, datetime]] = proposal.get_utc_windows(observation_date)
+
+        random.shuffle(lst_windows)
+
+        for lst_window_start_utc, lst_window_end_utc in lst_windows:
+            available_window_minutes = int((lst_window_end_utc - lst_window_start_utc).total_seconds()) // 60
+            offset_minutes: int = random.randint(0, available_window_minutes)
+            candidate_start_datetime: datetime = lst_window_start_utc + timedelta(minutes=offset_minutes)
+            candidate_end_datetime: datetime = candidate_start_datetime + timedelta(seconds=proposal.simulated_duration)
+            if proposal.all_constraints_met(candidate_start_datetime, MAINTENANCE_ON) and candidate_end_datetime.date() <= END_DATE:
+                return candidate_start_datetime
     return None
 
 class Individual:
@@ -65,8 +62,8 @@ class Individual:
         Returns:
             None
         """
-        global START_DATE, END_DATE, PROPOSALS
-        START_DATE, END_DATE, proposals_dict, _ = get_global_vars()
+        global START_DATE, END_DATE, PROPOSALS, MAINTENANCE_ON
+        START_DATE, END_DATE, proposals_dict, MAINTENANCE_ON = get_global_vars()
         PROPOSALS = [Proposal.from_dict(p) for p in proposals_dict]
         self.schedules: list[Proposal] = []
 
