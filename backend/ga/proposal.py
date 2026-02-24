@@ -337,4 +337,3 @@ class Proposal():
             score=data["score"],
             # scheduled_start_datetime=datetime.fromisoformat(data["scheduled_start_datetime"]) if data["scheduled_start_datetime"] else None,
         )
-
