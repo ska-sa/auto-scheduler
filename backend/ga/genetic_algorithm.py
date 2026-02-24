@@ -40,11 +40,56 @@ class Genetic_Algorithm:
         # fill if not enough
         while len(self.population) < num_of_individuals:
             self.population.append(Individual())
-
-        # Run the GA main loop
-        self.run(True)
-
+            
+    # TODO: Experiment 2 two individuals GA beats multi individuals in 1 gen mutation
     def run(self, verbose: bool = True):
+        total_time = 0
+        best_ind = Individual()
+
+        for gen in range(self.num_of_generations):
+            start_time = timer()
+
+            old_ind = deepcopy(best_ind)
+            old_fitness = best_ind.compute_fitness()
+
+            # ---- Early stopping ----
+            if round(old_fitness, 4) >= 1.0:
+                if verbose:
+                    print("🎯 Perfect fitness achieved — stopping.")
+                break
+
+            # ---- Mutation ----
+            best_ind.mutation()
+            new_fitness = best_ind.compute_fitness()
+
+            if new_fitness < old_fitness:
+                best_ind = old_ind  # revert
+
+            best_fitness = best_ind.compute_fitness()
+
+            # ---- Logging ----
+            gen_time = timer() - start_time
+            total_time += gen_time
+
+            if verbose:
+                print(
+                    f"[Gen {gen:4d}] "
+                    f"Best: {best_fitness:.4f} | "
+                    f"Sched: ({best_ind.total_num_of_scheduled_proposals}-{best_ind.total_num_of_clashes})/{best_ind.total_num_of_proposals} | "
+                    f"NonClash: {best_ind.total_scheduled_non_clash_time}/{best_ind.total_proposals_duration_time} | "
+                    f"Time: {gen_time:.4f}s"
+                )
+
+        print(
+            f"[INFO] Best: {best_fitness:.4f} | "
+            f"Sched: {best_ind.total_num_of_scheduled_proposals-best_ind.total_num_of_clashes}/{best_ind.total_num_of_proposals} | "
+            f"Time: {total_time:.4f}s"
+        )
+
+        return best_ind
+
+    # TODO: Experiment why 2 individuals GA beats multi individuals in 1 gen mutation
+    def run_prev(self, verbose: bool = True):
         mutation_rate: float = 0.1
         crossover_rate: float = 0.25
         total_time: int = 0
@@ -293,7 +338,7 @@ def main():
     PROPOSALS = [Proposal.from_dict(p) for p in proposals_dict]
     initial_individuals: list[Individual] = []
 
-    scheduled_proposals = full_timetable(num_of_individuals=10, num_of_generations=1000, initial_individuals=initial_individuals)
+    scheduled_proposals = full_timetable(num_of_individuals=10, num_of_generations=10000, initial_individuals=initial_individuals)
     #scheduled_proposals = daily_timetables_combined(num_of_individuals=10, num_of_generations=500)
 
 if __name__ == "__main__":
