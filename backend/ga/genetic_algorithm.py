@@ -76,7 +76,6 @@ class Genetic_Algorithm:
                 child_schedules = parent1.crossover(parent2.schedules)
                 child = Individual(schedules=child_schedules)
                 child.mutation(mutation_rate)
-                #child.remove_clashes()
 
                 self.population[i] = child
 
