@@ -9,7 +9,7 @@ class ScheduleRequest(BaseModel):
     """Request model for scheduling observations."""
     timetable: TimetableModel = Field(..., description="Timetable model containing proposals to schedule")
     sort_fields: List[str] = Field(
-        default=['-has_preferred_dates', 'priority', '-night_observation', '-avoid_sunrise_sunset', '-duration'],
+        default=['-cadence', 'priority', '-night_observation', '-avoid_sunrise_sunset', '-has_preferred_dates', '-duration'],
         description="Fields to sort by (prefix with '-' for descending order)"
     )
     start_date: Optional[str] = Field(
