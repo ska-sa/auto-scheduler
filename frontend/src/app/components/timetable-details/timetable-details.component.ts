@@ -63,7 +63,7 @@ export class TimetableDetailsComponent implements OnInit{
           const dayOfWeek = current_date.getDay();
           const start_time = new Date(current_date);
           const end_time = new Date(current_date);
-          start_time.setHours(5, 0, 0)
+          start_time.setHours(6, 0, 0)
           end_time.setHours(15, 0, 0)
           
           if (dayOfWeek === 3){

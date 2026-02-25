@@ -1,9 +1,11 @@
 import math
 import random
+from copy import deepcopy
 from datetime import timedelta, time
 from .individual import Individual
 from .proposal import Proposal
 from katmlutils.utils import get_global_vars, update_global_vars
+from timeit import default_timer as timer
 
 class Genetic_Algorithm:
     """
@@ -29,25 +31,70 @@ class Genetic_Algorithm:
 
         self.num_of_individuals = num_of_individuals
         self.num_of_generations = num_of_generations
+        self.population: list[Individual] = []
 
         # initialize population
-        if initial_individuals is None:
-            self.population = []
-        else:
+        if initial_individuals is not None:
             self.population = list(initial_individuals)  # defensive copy
 
         # fill if not enough
         while len(self.population) < num_of_individuals:
             self.population.append(Individual())
-
-        # Run the GA main loop
-        self.run(True)
-
+            
+    # TODO: Experiment 2 two individuals GA beats multi individuals in 1 gen mutation
     def run(self, verbose: bool = True):
-        prev_fitness = 0.0
+        total_time = 0
+        best_ind = Individual()
 
         for gen in range(self.num_of_generations):
+            start_time = timer()
 
+            old_ind = deepcopy(best_ind)
+            old_fitness = best_ind.compute_fitness()
+
+            # ---- Early stopping ----
+            if round(old_fitness, 4) >= 1.0:
+                if verbose:
+                    print("🎯 Perfect fitness achieved — stopping.")
+                break
+
+            # ---- Mutation ----
+            best_ind.mutation()
+            new_fitness = best_ind.compute_fitness()
+
+            if new_fitness < old_fitness:
+                best_ind = old_ind  # revert
+
+            best_fitness = best_ind.compute_fitness()
+
+            # ---- Logging ----
+            gen_time = timer() - start_time
+            total_time += gen_time
+
+            if verbose:
+                print(
+                    f"[Gen {gen:4d}] "
+                    f"Best: {best_fitness:.4f} | "
+                    f"Sched: ({best_ind.total_num_of_scheduled_proposals}-{best_ind.total_num_of_clashes})/{best_ind.total_num_of_proposals} | "
+                    f"NonClash: {best_ind.total_scheduled_non_clash_time}/{best_ind.total_proposals_duration_time} | "
+                    f"Time: {gen_time:.4f}s"
+                )
+
+        print(
+            f"[INFO] Best: {best_fitness:.4f} | "
+            f"Sched: {best_ind.total_num_of_scheduled_proposals-best_ind.total_num_of_clashes}/{best_ind.total_num_of_proposals} | "
+            f"Time: {total_time:.4f}s"
+        )
+
+        return best_ind
+
+    # TODO: Experiment why 2 individuals GA beats multi individuals in 1 gen mutation
+    def run_prev(self, verbose: bool = True):
+        mutation_rate: float = 0.1
+        crossover_rate: float = 0.25
+        total_time: int = 0
+        for gen in range(self.num_of_generations):
+            start_time = timer()
             # ---- Compute fitness for each individual ----
             fitness_population = [(ind.compute_fitness(), ind) for ind in self.population]
             fitness_population.sort(key=lambda x: x[0], reverse=True)
@@ -56,34 +103,6 @@ class Genetic_Algorithm:
 
             best_fitness = fitness_population[0][0]
             best_ind = self.population[0]
-            avg_fitness = sum(f for f, _ in fitness_population) / self.num_of_individuals
-
-            # ---- Diversity estimation ----
-            unique_fitness_count = len(set(round(f, 4) for f, _ in fitness_population))
-            diversity_ratio = unique_fitness_count / self.num_of_individuals
-
-            # ---- Adaptive mutation ----
-            if diversity_ratio < 0.5 or prev_fitness == best_fitness:
-                boost = 0.25
-            else:
-                boost = 0.0
-
-            mutation_rate = random.uniform(0.0, 0.1)
-            crossover_rate = random.uniform(0.25, 0.25 + boost)
-
-            prev_fitness = best_fitness
-
-            # ---- Logging ----
-            if verbose:
-                print(
-                    f"[Gen {gen:4d}] "
-                    f"Best: {best_fitness:.5f} | "
-                    f"Sched: ({best_ind.total_num_of_scheduled_proposals} - {best_ind.total_num_of_clashes})/{best_ind.total_num_of_proposals} | "
-                    f"NonClash: {best_ind.total_scheduled_non_clash_time}/{best_ind.total_proposals_duration_time} | "
-                    f"Avg: {avg_fitness:.3f} | "
-                    f"Div: {diversity_ratio:.2f} | "
-                    f"Mut: {mutation_rate:.2f}"
-                )
 
             # ---- Early stopping ----
             if round(best_fitness, 4) >= 1.0:
@@ -92,14 +111,10 @@ class Genetic_Algorithm:
                 break
 
             # ---- Elitism ----
-            num_elites = max(2, int(self.num_of_individuals * crossover_rate))
-            elites = self.population[:num_elites]
-
-            # ---- Reproduction ----
-            new_population = elites.copy()
             top_pool = self.population[: self.num_of_individuals // 2]
-
-            while len(new_population) < self.num_of_individuals:
+            self.population[1] = deepcopy(best_ind)
+            self.population[1].mutation()
+            for i in range(int(self.num_of_individuals * crossover_rate), self.num_of_individuals):
                 parent1 = random.choice(top_pool)
                 parent2 = random.choice(top_pool)
 
@@ -107,24 +122,30 @@ class Genetic_Algorithm:
                 child = Individual(schedules=child_schedules)
                 child.mutation(mutation_rate)
 
-                new_population.append(child)
+                self.population[i] = child
 
-            # ---- Dedup using schedule signature ----
-            unique = {}
-            for ind in new_population:
-                sig = tuple(
-                    (p.proposal_id, p.scheduled_start_datetime)
-                    for p in sorted(ind.schedules, key=lambda x: x.proposal_id)
+            # ---- Logging ----
+            gen_time: float = timer() - start_time
+            total_time += gen_time
+            if verbose:
+                print(
+                    f"[Gen {gen:4d}] "
+                    f"Best: {best_fitness:.4f} | "
+                    f"Sched: ({best_ind.total_num_of_scheduled_proposals}-{best_ind.total_num_of_clashes})/{best_ind.total_num_of_proposals} | "
+                    f"NonClash: {best_ind.total_scheduled_non_clash_time}/{best_ind.total_proposals_duration_time} | "
+                    f"Mut: {mutation_rate:.4f} | "
+                    f"Cross: {crossover_rate:.4f} | "
+                    f"Time: {gen_time:.4f}s"
                 )
-                unique[sig] = ind
 
-            self.population = list(unique.values())
-
-            # ---- Refill if removed too many duplicates ----
-            while len(self.population) < self.num_of_individuals:
-                self.population.append(Individual())
+        print(
+            f"[INFO] Best: {best_fitness:.4f} | "
+            f"Sched: {best_ind.total_num_of_scheduled_proposals-best_ind.total_num_of_clashes}/{best_ind.total_num_of_proposals} | "
+            f"Time: {total_time:.4f}s"
+        )
 
         return self.get_best_fit_individual()
+
 
     def get_best_fit_individual(self) -> Individual:
         """
@@ -140,7 +161,7 @@ class Genetic_Algorithm:
 
 def full_timetable(num_of_individuals: int=10, num_of_generations: int=5000, initial_individuals: list[Individual]=[]) -> list[Proposal]:
     ga = Genetic_Algorithm(num_of_individuals=num_of_individuals, num_of_generations=num_of_generations, initial_individuals=initial_individuals)
-    return ga.get_best_fit_individual().schedules
+    return ga.run().schedules
 
 def total_hours(time: time) -> float:
     return timedelta(hours=time.hour, minutes=time.minute, seconds=time.second).total_seconds() / (60 * 60)
@@ -234,7 +255,7 @@ def daily_timetables_combined(
                 1,
                 math.ceil(PROPOSALS[selected_idx].simulated_duration / 3600)
             )
-            h += dur_hours
+            h += 1
 
         print(f"[DAY {d}] picked {len(daily_idxs)} candidates")
 
@@ -259,7 +280,8 @@ def daily_timetables_combined(
             initial_individuals=[]
         )
 
-        best_daily_ind = ga.get_best_fit_individual()
+        best_daily_ind = ga.run()
+        best_daily_ind.remove_clashes()
         best_daily = best_daily_ind.schedules
 
         best_by_id = {p.id: p for p in best_daily}
@@ -296,7 +318,9 @@ def daily_timetables_combined(
         initial_individuals=[Individual(schedules=PROPOSALS)]
     )
 
-    final_schedule = ga_final.get_best_fit_individual().schedules
+    final_individual = ga_final.run()
+    final_individual.remove_clashes()
+    final_schedule = final_individual.schedules
 
     # restore globals (important for caller)
     update_global_vars(
@@ -314,8 +338,8 @@ def main():
     PROPOSALS = [Proposal.from_dict(p) for p in proposals_dict]
     initial_individuals: list[Individual] = []
 
-    #scheduled_proposals = full_timetable(num_of_individuals=10, num_of_generations=500, initial_individuals=initial_individuals)
-    scheduled_proposals = daily_timetables_combined(num_of_individuals=10, num_of_generations=500)
+    scheduled_proposals = full_timetable(num_of_individuals=10, num_of_generations=10000, initial_individuals=initial_individuals)
+    #scheduled_proposals = daily_timetables_combined(num_of_individuals=10, num_of_generations=500)
 
 if __name__ == "__main__":
     main()

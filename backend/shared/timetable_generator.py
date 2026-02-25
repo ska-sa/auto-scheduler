@@ -1,5 +1,4 @@
 from datetime import date, datetime
-import random
 from ga import Proposal, Timetable, Individual, Genetic_Algorithm, update_global_vars, parse_time
 from model import ProposalModel, TimetableModel
 
@@ -85,13 +84,11 @@ def generate_timetable(timetable_id: int, timetable_name: str, start_date: date,
         # If so, seed the initial population with the existing scheduled proposals
         initial_individuals.append(Individual(schedules=proposals))
 
-    ga = Genetic_Algorithm(num_of_individuals=10, num_of_generations=1000, initial_individuals=initial_individuals)
-    scheduled_proposals = ga.get_best_fit_individual().schedules
+    ga = Genetic_Algorithm(num_of_individuals=10, num_of_generations=10000, initial_individuals=initial_individuals)
+    best_fit_individual: Individual = ga.run()
+    best_fit_individual.remove_clashes()
 
-    best_timetable = Timetable(schedules=scheduled_proposals)
-    #best_timetable.plot("_generated")
-    #best_timetable.remove_clashes()
-    #best_timetable.plot(filename_suffix="_clash_free_generated")
+    best_timetable = Timetable(schedules=best_fit_individual.schedules)
 
     # Updating the proposals in the create timetable model
     scheduled_proposals_models: list[ProposalModel] = []
