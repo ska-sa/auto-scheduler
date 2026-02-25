@@ -161,7 +161,7 @@ class Genetic_Algorithm:
 
 def full_timetable(num_of_individuals: int=10, num_of_generations: int=5000, initial_individuals: list[Individual]=[]) -> list[Proposal]:
     ga = Genetic_Algorithm(num_of_individuals=num_of_individuals, num_of_generations=num_of_generations, initial_individuals=initial_individuals)
-    return ga.get_best_fit_individual().schedules
+    return ga.run().schedules
 
 def total_hours(time: time) -> float:
     return timedelta(hours=time.hour, minutes=time.minute, seconds=time.second).total_seconds() / (60 * 60)
@@ -280,7 +280,7 @@ def daily_timetables_combined(
             initial_individuals=[]
         )
 
-        best_daily_ind = ga.get_best_fit_individual()
+        best_daily_ind = ga.run()
         best_daily_ind.remove_clashes()
         best_daily = best_daily_ind.schedules
 
@@ -318,7 +318,7 @@ def daily_timetables_combined(
         initial_individuals=[Individual(schedules=PROPOSALS)]
     )
 
-    final_individual = ga_final.get_best_fit_individual()
+    final_individual = ga_final.run()
     final_individual.remove_clashes()
     final_schedule = final_individual.schedules
 

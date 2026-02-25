@@ -210,7 +210,7 @@ class Individual:
         # Fitness (Clash Strict 1) 230/254
         #fitness: float = (self.total_num_of_scheduled_proposals - self.total_num_of_clashes) / self.total_num_of_proposals
 
-        # Fitness (Clash Strict 2) 227/224
+        # Fitness (Clash Strict 2) 227/224. Aim of this fitness function is to minimize number of unscheduled and clashing proposals*
         fitness: float = 1 / (1 + self.total_num_of_proposals - self.total_num_of_scheduled_proposals + self.total_num_of_clashes)
         
         # Fitness (Balanced Time and Clash) 224/254
