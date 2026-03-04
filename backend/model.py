@@ -1,4 +1,5 @@
 from pydantic import BaseModel, ConfigDict
+from datetime import time
 
 class ProposalModel(BaseModel):
     """Model representing a proposal."""
@@ -43,3 +44,9 @@ class TimetableModel(CreateTimetableModel):
 class RenameTimetableRequest(BaseModel):
     """Request to rename a timetable."""
     timetable_name: str
+
+class LSTWindowUtilization(BaseModel):
+    window_start: time
+    window_end: time
+    scheduled: int       # seconds
+    unscheduled: int     # seconds
