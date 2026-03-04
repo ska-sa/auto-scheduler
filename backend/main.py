@@ -3,8 +3,9 @@ import uvicorn
 from datetime import date
 from fastapi import FastAPI, Body
 from fastapi.middleware.cors import CORSMiddleware
-from model import CreateTimetableModel, TimetableModel, RenameTimetableRequest
+from model import CreateTimetableModel, TimetableModel, RenameTimetableRequest, LSTWindowUtilization, WindowUtilization
 from shared.timetable_generator import generate_timetable, regenerate_timetable
+from shared.lst_utilization import get_utilization
 from rl.service import call_rl_backend, ScheduleRequest
 
 app = FastAPI()
@@ -214,6 +215,23 @@ def delete_timetable(timetable_id: int):
             return timetable_to_delete
 
     return None
+    
+@app.get(router_url_prefix + "{timetable_id}/utilization", response_model=WindowUtilization | None)
+def get_timetable_lst_utilization(timetable_id: int, window_size: int = 3600):
+    """
+    Gets a timetable's LST window utilization for a given window size.
+    Args:
+        timetable_id (int): ID of the timetable whose LST utilization is to be calculated.
+        window_size (int): Size of each LST window in seconds. Defaults to 3600 (1 hour).
+    Returns:
+        WindowUtilization object containing per-window scheduled/unscheduled breakdown.
+        If timetable not found, returns None.
+    """
+    global timetables
+    timetable = timetables.get(timetable_id)
+    if timetable is None:
+        return None
+    return get_utilization(timetable=timetable, window_size=window_size)
 
 def main():
     uvicorn.run("main:app", host='0.0.0.0', port=8000, reload=True)
