@@ -38,9 +38,9 @@ class TimetableModel(CreateTimetableModel):
     """Model representing a timetable."""
     id: int
     name: str
-    
+
     model_config = ConfigDict(from_attributes=True)
-        
+
 class RenameTimetableRequest(BaseModel):
     """Request to rename a timetable."""
     timetable_name: str
