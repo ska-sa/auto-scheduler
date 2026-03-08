@@ -46,7 +46,7 @@ class RenameTimetableRequest(BaseModel):
     timetable_name: str
 
 class LSTWindowUtilization(BaseModel):
-    window_start: time
-    window_end: time
-    scheduled: int       # seconds
-    unscheduled: int     # seconds
+    start: time
+    end: time
+    scheduled: int
+    duration: int
