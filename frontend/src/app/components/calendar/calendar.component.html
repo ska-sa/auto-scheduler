@@ -1,12 +1,19 @@
 <div
-  class="calendar-legend" *ngIf="legend?.length" role="list" aria-label="Calendar legend">
+  class="calendar-legend"
+  *ngIf="legend"
+  role="list"
+  aria-label="Calendar legend"
+>
   <div
-    class="legend-item" *ngFor="let item of legend;" role="listitem">
+    class="legend-item"
+    *ngFor="let item of legend;"
+    role="listitem"
+  >
     <ng-container *ngIf="item.icon; else colorBox">
       <span class="legend-icon">{{ item.icon }}</span>
     </ng-container>
     <ng-template #colorBox>
-      <span class="legend-color" [ngClass]="{'outline-only': item.key === 'avoid'}" 
+      <span class="legend-color" [ngClass]="{'outline-only': item.key === 'avoid'}"
         [style.backgroundColor]="item.key === 'avoid' ? 'transparent' : item.color"
         [style.borderColor]="item.color"
         [style.borderWidth.px]="item.borderWidth || 2.5"
@@ -14,70 +21,33 @@
         aria-hidden="true">
       </span>
     </ng-template>
-    
+
     <span class="legend-label">
       {{ item.label }}
     </span>
   </div>
 </div>
-
-<div class="row p-2 vh-100 g-2">
-
-  <!-- Left Section: Unscheduled Proposals List -->
-  <div
-    class="col-lg-2 col-md-3 col-sm-5 col-12"
-    style="height: 100vh; overflow-y: auto;"
-  >
-    <h4 class="mb-2">
-      Unscheduled ({{ unscheduledProposals.length }})
-    </h4>
-    <hr>
-
+<full-calendar
+  *ngIf="calendarVisible()"
+  [options]="calendarOptions()"
+>
+  <ng-template #eventContent let-arg>
     <div
-      *ngFor="let proposal of unscheduledProposals"
-      class="unscheduled-proposal bg-light mb-2 p-2 rounded"
+      class="fc-event-tooltip h-100"
+      data-bs-toggle="tooltip"
+      [attr.title]="getTooltipContent(arg)"
     >
-      <!-- Proposal ID -->
-      <div>
-        {{ proposal.proposal_id }}
-      </div>
+      <b>{{ arg.timeText }}</b>
+      <i class="text-wrap">{{ arg.event.title }}</i>
 
-      <!-- Hover Details -->
-      <div class="d-none mt-2 small">
-        <pre>{{ proposal | json }}</pre>
-      </div>
-    </div>
-  </div>
-
-  <!-- Right Section: Scheduled Proposal Calendar -->
-  <div 
-    class="col"
-    style="height: 100vh; overflow-y: auto;"
-    >
-    <full-calendar
-      *ngIf="calendarVisible()"
-      [options]="calendarOptions()"
-    >
-      <ng-template #eventContent let-arg>
+      <ng-container *ngIf="isListView()">
         <div
-          class="fc-event-tooltip h-100"
-          data-bs-toggle="tooltip"
-          [attr.title]="getTooltipContent(arg)"
+          class="text-wrap"
+          *ngFor="let detail of arg.event.extendedProps.details"
         >
-          <b>{{ arg.timeText }}</b>
-          <i class="text-wrap">{{ arg.event.title }}</i>
-
-          <ng-container *ngIf="isListView()">
-            <div
-              class="text-wrap"
-              *ngFor="let detail of arg.event.extendedProps.details"
-            >
-              <i class="event-detail">{{ detail }}</i>
-            </div>
-          </ng-container>
+          <i class="event-detail">{{ detail }}</i>
         </div>
-      </ng-template>
-    </full-calendar>
-  </div>
-
-</div>
+      </ng-container>
+    </div>
+  </ng-template>
+</full-calendar>

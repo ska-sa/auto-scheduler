@@ -31,17 +31,3 @@
   vertical-align: middle;
 }
 
-.unscheduled-proposal {
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-/* Bold proposal ID on hover */
-.unscheduled-proposal:hover > div:first-child {
-  font-weight: 600;
-}
-
-/* Expand and show details on hover */
-.unscheduled-proposal:hover .d-none {
-  display: block !important;
-}
