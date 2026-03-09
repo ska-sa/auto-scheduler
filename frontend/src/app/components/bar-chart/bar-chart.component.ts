@@ -15,7 +15,7 @@ import { LSTWindowUtilizationService } from '../../services/lst-window-utilizati
   templateUrl: './bar-chart.component.html',
   styleUrl: './bar-chart.component.css'
 })
-export class BarChartComponent {
+export class BarChartComponent implements OnInit {
   windowSizeOptions: number[] = [30, 45, 60, 75, 90, 120];
   selectedWindowMinutes: number = 60;
   isLoading: boolean = false;
@@ -89,6 +89,13 @@ export class BarChartComponent {
         shared: true,
         borderColor: '#334155',
         fontColor: '#777777',
+        contentFormatter: (e: any) => {
+          let content = `<strong>${e.entries[0].dataPoint.label}</strong><br/>`;
+          e.entries.forEach((entry: any) => {
+            content += `${entry.dataSeries.name}: ${entry.dataPoint.y} min (${entry.dataPoint.percent}%)<br/>`;
+          });
+          return content;
+        }
       },
       legend: {
         horizontalAlign: 'center',
@@ -101,9 +108,6 @@ export class BarChartComponent {
           name: 'Observation',
           showInLegend: true,
           color: '#7dd3fc',         // sky-300 — water/glass blue
-          indexLabel: '{percent}%',
-          indexLabelPlacement: 'inside',
-          indexLabelFontColor: '#475569',
           indexLabelFontSize: 10,
           dataPoints: this.LSTWindowsUtilization.map(w => ({
             label: `${w.start} - ${w.end}`,
@@ -116,13 +120,11 @@ export class BarChartComponent {
           name: 'Unused',
           showInLegend: true,
           color: '#e0f2fe',         // sky-100 — frosted glass
-          indexLabel: '{percent}%',
-          indexLabelPlacement: 'inside',
-          indexLabelFontColor: '#475569',
-          indexLabelFontSize: 10,
           dataPoints: this.LSTWindowsUtilization.map(w => ({
-          y: this.toMinutes(w.duration - w.scheduled),
-          percent: this.toPercent(w.duration - w.scheduled, w.duration),          })),
+            label: `${w.start} - ${w.end}`,
+            y: this.toMinutes(w.duration - w.scheduled),
+            percent: this.toPercent(w.duration - w.scheduled, w.duration),
+          })),
         },
       ],
     };
