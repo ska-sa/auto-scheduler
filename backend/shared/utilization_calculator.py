@@ -6,13 +6,20 @@ from katmlutils.utils import lst_to_utc
 
 
 def _seconds_to_time(seconds: int) -> time:
-    """Converts total seconds into a time object (wraps at 24h)."""
+    """
+    Converts a total number of seconds into a time object, wrapping at 24 hours.
+
+    Args:
+        seconds (int): Total seconds to convert. Values >= 86400 wrap around.
+
+    Returns:
+        time: A time object representing the equivalent hour, minute, and second.
+    """
     seconds = seconds % (24 * 3600)
     h = seconds // 3600
     m = (seconds % 3600) // 60
     s = seconds % 60
     return time(h, m, s)
-
 
 def calculate_lst_windows_utilization(
     timetable_model: TimetableModel,
@@ -62,19 +69,16 @@ def calculate_lst_windows_utilization(
                     (utc_window_start, datetime.combine(current_date, time.max)),
                 ]
 
-            for utc_window_start, utc_window_end in utc_windows:
-                utc_window_duration = int((utc_window_end - utc_window_start).total_seconds())
+            for span_start, span_end in utc_windows:
+                utc_window_duration = int((span_end - span_start).total_seconds())
                 lst_window.duration += utc_window_duration
 
                 for proposal in proposals:
-                    # Check if a proposal is scheduled
                     if proposal.scheduled_start_datetime is not None:
                         obs_start: datetime = proposal.scheduled_start_datetime
                         obs_end: datetime = obs_start + timedelta(seconds=int(proposal.simulated_duration))
-
-                        # Overlap = how much of this proposal falls inside this UTC span
                         overlap = max(0, int(
-                            (min(obs_end, utc_window_end) - max(obs_start, utc_window_start)).total_seconds()
+                            (min(obs_end, span_end) - max(obs_start, span_start)).total_seconds()
                         ))
                         lst_window.scheduled += overlap
 
