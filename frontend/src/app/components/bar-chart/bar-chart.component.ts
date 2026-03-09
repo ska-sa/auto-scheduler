@@ -107,7 +107,7 @@ export class BarChartComponent implements OnInit {
           type: 'stackedColumn',
           name: 'Observation',
           showInLegend: true,
-          color: '#7dd3fc',         // sky-300 — water/glass blue
+          color: '#7dd3fc',         // sky-300 - water/glass blue
           indexLabelFontSize: 10,
           dataPoints: this.LSTWindowsUtilization.map(w => ({
             label: `${w.start} - ${w.end}`,
@@ -119,7 +119,7 @@ export class BarChartComponent implements OnInit {
           type: 'stackedColumn',
           name: 'Unused',
           showInLegend: true,
-          color: '#e0f2fe',         // sky-100 — frosted glass
+          color: '#e0f2fe',         // sky-100 - frosted glass
           dataPoints: this.LSTWindowsUtilization.map(w => ({
             label: `${w.start} - ${w.end}`,
             y: this.toMinutes(w.duration - w.scheduled),
