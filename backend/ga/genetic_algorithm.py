@@ -281,7 +281,7 @@ def daily_timetables_combined(
         )
 
         best_daily_ind = ga.run()
-        best_daily_ind.remove_clashes()
+        best_daily_ind.clean_up_for_frontend(maintenance_on=MAINTENANCE_ON)
         best_daily = best_daily_ind.schedules
 
         best_by_id = {p.id: p for p in best_daily}
@@ -319,7 +319,7 @@ def daily_timetables_combined(
     )
 
     final_individual = ga_final.run()
-    final_individual.remove_clashes()
+    final_individual.clean_up_for_frontend(maintenance_on=MAINTENANCE_ON)
     final_schedule = final_individual.schedules
 
     # restore globals (important for caller)

@@ -86,7 +86,7 @@ def generate_timetable(timetable_id: int, timetable_name: str, start_date: date,
 
     ga = Genetic_Algorithm(num_of_individuals=10, num_of_generations=10000, initial_individuals=initial_individuals)
     best_fit_individual: Individual = ga.run()
-    best_fit_individual.remove_clashes()
+    best_fit_individual.clean_up_for_frontend(maintenance_on)
 
     best_timetable = Timetable(schedules=best_fit_individual.schedules)
 

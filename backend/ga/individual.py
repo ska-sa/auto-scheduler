@@ -1,14 +1,13 @@
 import random
 from copy import deepcopy
-from datetime import date, datetime, timedelta
-from .proposal import Proposal
+from datetime import date, datetime, timedelta, time
+from .proposal import Proposal, get_plane_arrival_and_departure_blocks, BUILD_DURATION
 from katmlutils.utils import get_global_vars
 
 START_DATE: date = date.today()
 END_DATE: date = date.today()
 MAINTENANCE_ON: bool = False
 PROPOSALS: list[Proposal] = []
-BUILD_DURATION: int = 30 * 60  # 30 minutes in seconds
 
 def generate_random_start_datetime(proposal: Proposal) -> datetime | None:
     """
@@ -271,3 +270,57 @@ class Individual:
         for idx in self.clash_idxs:
             self.schedules[idx].scheduled_start_datetime = None
         return
+    
+    def add_build_time_after_maintenance(self) -> None:
+        """Makes sure that every observation that follows straight after a maintenance period has a build block.
+        """
+
+        # Sorting the schedules  and making a copy as to avoid mutating the original schedule list
+        proposals = sorted(
+            self.schedules,
+            key=lambda p: p.scheduled_start_datetime or datetime.max
+        )
+        scheduled: list[Proposal] = [p for p in proposals if p.scheduled_start_datetime is not None]
+        
+        last_maintenance_time: datetime = datetime.combine(START_DATE, time())
+        last_checked_date: date = START_DATE - timedelta(days=1)
+        built_after_last_maintenance: bool = False # Whether another observation has been scheduled since the last maintenance period
+
+        for p in scheduled:
+
+            num_days_to_check = (p.scheduled_start_datetime.date() - last_checked_date).days
+            for d in [last_checked_date + timedelta(days=i+1) for i in range(num_days_to_check)]:
+                plane_blocks: list[tuple[datetime, datetime]] = get_plane_arrival_and_departure_blocks(d)
+
+                if plane_blocks:
+                    # Compute maintenance block start and end time
+                    last_maintenance_time = plane_blocks[-1][1]   # Departure end time
+                    built_after_last_maintenance = False
+
+            # If no observations have been scheduled since the last maintenance period,
+            # check if this observation takes place after the last maintenance period
+            if not built_after_last_maintenance and p.scheduled_start_datetime >= last_maintenance_time:
+                # If so, this observation will have a forced build block
+                right_after_maintenance = True
+                built_after_last_maintenance = True
+            else:
+                # Otherwise don't force build block
+                right_after_maintenance = False
+
+            last_checked_date = p.scheduled_start_datetime.date()
+
+            # If right after maintenance, force a build block
+            if right_after_maintenance:
+                p.build_time = BUILD_DURATION
+
+    def clean_up_for_frontend(self, maintenance_on: bool) -> None:
+        """Makes a timetable fit for display on the frontend. It:
+        - Removes clashes
+        - Adds build time after maintenance blocks
+
+        Args:
+            maintenance_on (bool): True if maintenance is on, otherwise False.
+        """
+        self.remove_clashes()
+        if maintenance_on:
+            self.add_build_time_after_maintenance()

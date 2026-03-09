@@ -1,6 +1,8 @@
 from datetime import datetime, date, time, timedelta
 from katmlutils.utils import lst_to_utc, get_night_window, get_sunrise_sunset, get_plane_arrival_and_departure_blocks
 
+BUILD_DURATION: int = 30 * 60  # 30 minutes in seconds
+
 class Proposal():
     """ A class representing proposals to be scheduled.
     """
@@ -204,6 +206,8 @@ class Proposal():
             # Compute maintenance block start and end time
             maintenance_start: datetime = plane_blocks[0][0]  # Arrival start time
             maintenance_end: datetime = plane_blocks[-1][1]   # Departure end time
+
+            maintenance_end += timedelta(seconds=BUILD_DURATION) # Always allow for a build block after maintenance
 
             observation_start = proposed_start_datetime
             observation_end = proposed_start_datetime + timedelta(seconds=self.simulated_duration)
