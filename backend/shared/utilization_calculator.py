@@ -1,7 +1,7 @@
-from ga import Proposal
+from backend.ga import Proposal
 from datetime import date, time, timedelta, datetime
-from model import TimetableModel, LSTWindowUtilization
-from .timetable_generator import proposal_model_to_proposal
+from backend.model import TimetableModel, LSTWindowUtilization
+from backend.shared.timetable_generator import proposal_model_to_proposal
 from katmlutils.utils import lst_to_utc
 
 
@@ -37,9 +37,24 @@ def calculate_lst_windows_utilization(
     """
     start_date: date = date.fromisoformat(timetable_model.start_date)
     end_date: date = date.fromisoformat(timetable_model.end_date)
-    proposals: list[Proposal] = [proposal_model_to_proposal(p_m) for p_m in timetable_model.proposals]
     num_days: int = (end_date - start_date).days + 1
     max_lst_seconds: int = 24 * 60 * 60 - 4 * 60
+
+    # Filter scheduled proposals once to avoid repeated checks in inner loop
+    scheduled_proposals: list[Proposal] = [
+        proposal_model_to_proposal(p_m)
+        for p_m in timetable_model.proposals
+        if len(p_m.scheduled_start_datetime.strip()) > 0
+    ]
+
+    # Pre-compute obs_end for each proposal once
+    scheduled_observations: list[tuple[datetime, datetime]] = [
+        (
+            p.scheduled_start_datetime,
+            p.scheduled_start_datetime + timedelta(seconds=int(p.simulated_duration))
+        )
+        for p in scheduled_proposals
+    ]
 
     # Build LST windows across 00:00 - 23:56
     lst_windows: list[LSTWindowUtilization] = []
@@ -55,31 +70,29 @@ def calculate_lst_windows_utilization(
 
     for day_offset in range(num_days):
         current_date: date = start_date + timedelta(days=day_offset)
+        next_date: date = current_date + timedelta(days=1)
 
         for lst_window in lst_windows:
             utc_window_start = lst_to_utc(current_date, lst_window.start)
             utc_window_end = lst_to_utc(current_date, lst_window.end)
 
             if utc_window_end > utc_window_start:
-                utc_windows: list[tuple[datetime, datetime]] = [(utc_window_start, utc_window_end)]
+                utc_spans: list[tuple[datetime, datetime]] = [(utc_window_start, utc_window_end)]
             else:
-                # Handle 2 LST windows
-                utc_windows: list[tuple[datetime, datetime]] = [
+                # LST window wraps past UTC midnight - split into two spans
+                utc_spans = [
                     (datetime.combine(current_date, time.min), utc_window_end),
-                    (utc_window_start, datetime.combine(current_date, time.max)),
+                    (utc_window_start, datetime.combine(next_date, time.min)),
                 ]
 
-            for span_start, span_end in utc_windows:
-                utc_window_duration = int((span_end - span_start).total_seconds())
-                lst_window.duration += utc_window_duration
+            for span_start, span_end in utc_spans:
+                span_duration: int = int((span_end - span_start).total_seconds())
+                lst_window.duration += span_duration
 
-                for proposal in proposals:
-                    if proposal.scheduled_start_datetime is not None:
-                        obs_start: datetime = proposal.scheduled_start_datetime
-                        obs_end: datetime = obs_start + timedelta(seconds=int(proposal.simulated_duration))
-                        overlap = max(0, int(
-                            (min(obs_end, span_end) - max(obs_start, span_start)).total_seconds()
-                        ))
-                        lst_window.scheduled += overlap
+                for obs_start, obs_end in scheduled_observations:
+                    overlap = max(0, int(
+                        (min(obs_end, span_end) - max(obs_start, span_start)).total_seconds()
+                    ))
+                    lst_window.scheduled += overlap
 
     return lst_windows

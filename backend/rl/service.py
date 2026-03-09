@@ -2,7 +2,7 @@ import os
 import httpx
 from typing import List, Optional
 from pydantic import BaseModel, Field
-from model import TimetableModel
+from ..model import TimetableModel
 
 
 class ScheduleRequest(BaseModel):

@@ -1,12 +1,16 @@
+import sys
+import os
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import random
 import uvicorn
 from datetime import date
-from fastapi import FastAPI, Body
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from model import CreateTimetableModel, TimetableModel, RenameTimetableRequest, LSTWindowUtilization
-from shared.timetable_generator import generate_timetable, regenerate_timetable
+from backend.model import CreateTimetableModel, TimetableModel, RenameTimetableRequest, LSTWindowUtilization
+from backend.shared.timetable_generator import generate_timetable, regenerate_timetable
 from backend.shared.utilization_calculator import calculate_lst_windows_utilization
-from rl.service import call_rl_backend, ScheduleRequest
+from backend.rl.service import call_rl_backend, ScheduleRequest
+
 
 app = FastAPI()
 router_url_prefix = "/api/v1/timetables/"
