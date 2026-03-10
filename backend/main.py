@@ -239,7 +239,7 @@ def get_lst_windows_utilization(timetable_id: int, lst_window_duration: int = 36
     return calculate_lst_windows_utilization(timetable_model=timetable, lst_window_duration=lst_window_duration)
 
 def main():
-    uvicorn.run("main:app", host='0.0.0.0', port=8000, reload=True)
+    uvicorn.run("backend.main:app", host='0.0.0.0', port=8000, reload=True)
 
 if __name__ == "__main__":
     main()
