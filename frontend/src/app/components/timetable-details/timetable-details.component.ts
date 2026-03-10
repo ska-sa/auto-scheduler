@@ -9,12 +9,14 @@ import { ProposalModel } from '../../interfaces/proposal-model';
 import { CommonModule } from '@angular/common';
 import { eventsSignal, proposalsSignal } from '../../signal';
 import { proposalModelToProposal } from '../../utils';
+import { BarChartComponent } from '../bar-chart/bar-chart.component';
 
 @Component({
   selector: 'app-timetable-details',
   imports: [
     CommonModule,
-    CalendarComponent
+    BarChartComponent,
+    CalendarComponent,
   ],
   templateUrl: './timetable-details.component.html',
   styleUrl: './timetable-details.component.css'
@@ -23,13 +25,15 @@ export class TimetableDetailsComponent implements OnInit{
   id: number = 0;
   isLoading: boolean = true;
   timetable?: Timetable;
+  activeTab: 'calendar' | 'lst-utilization' = 'calendar';
+  unscheduledProposals: Proposal[] = [];
   calendarLegend: {
     key: string;
     label: string;
     color?: string;
     borderWidth: number;
     backgroundImage?: string;
-    icon?: string; 
+    icon?: string;
   }[] = [];
 
   constructor(private route: ActivatedRoute, private timetableService: TimetableService) {}
@@ -38,15 +42,16 @@ export class TimetableDetailsComponent implements OnInit{
     this.route.paramMap.subscribe({
       next: (params: ParamMap) => {
         this.id = Number(params.get('id'));
+        this.loadTimetable();
       },
       error: (error: Error) => {
         console.log(error);
       }
     });
-    this.loadTimetable();
   }
-  loadTimetable(): void {
 
+loadTimetable(): void {
+  this.unscheduledProposals = [];
   this.timetableService.getTimetable(this.id).subscribe({
     next: (timetableModel: TimetableModel) => {
 
@@ -65,7 +70,7 @@ export class TimetableDetailsComponent implements OnInit{
           const end_time = new Date(current_date);
           start_time.setHours(6, 0, 0)
           end_time.setHours(15, 0, 0)
-          
+
           if (dayOfWeek === 3){
             events.push({
                 id: `maintenance`,
@@ -91,10 +96,12 @@ export class TimetableDetailsComponent implements OnInit{
         }
       }
 
-
       timetableModel.proposals.forEach((proposalModel: ProposalModel) => {
-
-        proposals.push(proposalModelToProposal(proposalModel));
+        let proposal: Proposal = proposalModelToProposal(proposalModel);
+        proposals.push(proposal);
+        if(!proposal.scheduled_start_datetime) {
+          this.unscheduledProposals.push(proposal);
+        }
 
         // Skip unscheduled
         if (!proposalModel.scheduled_start_datetime) return;
@@ -151,7 +158,7 @@ export class TimetableDetailsComponent implements OnInit{
             }
           });
         }
-        
+
         const centerFreqDetails: string[] = [];
         if (proposalModel.instrument_center_freq) {
           centerFreqDetails.push(
@@ -168,7 +175,7 @@ export class TimetableDetailsComponent implements OnInit{
 
         // ---------- MAIN PUSH ----------
         events.push({
-          id: `proposal-${proposalModel.id}`,  
+          id: `proposal-${proposalModel.id}`,
           title: `${preferredDatesMarker}${proposalModel.proposal_id}`,
           start: scheduledStart.toISOString(),
           end: scheduledEnd.toISOString(),
@@ -245,7 +252,7 @@ export class TimetableDetailsComponent implements OnInit{
         }
       });
       this.calendarLegend = Array.from(map.values());
-      
+
       this.timetable = {
         id: Number(timetableModel.id),
         name: timetableModel.name,
@@ -263,6 +270,5 @@ export class TimetableDetailsComponent implements OnInit{
       console.error(error);
     }
   });
-  } 
-
+  }
 }

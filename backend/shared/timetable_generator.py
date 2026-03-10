@@ -1,6 +1,6 @@
 from datetime import date, datetime
-from ga import Proposal, Timetable, Individual, Genetic_Algorithm, update_global_vars, parse_time
-from model import ProposalModel, TimetableModel
+from backend.ga import Proposal, Timetable, Individual, Genetic_Algorithm, update_global_vars, parse_time
+from backend.model import ProposalModel, TimetableModel
 
 def proposal_model_to_proposal(proposal_model: ProposalModel) -> Proposal:
     """Converts a ProposalModel instance to a Proposal instance."""

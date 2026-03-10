@@ -1,4 +1,4 @@
-import { Component, signal, ChangeDetectorRef, Input } from '@angular/core';
+import { Component, signal, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FullCalendarModule } from '@fullcalendar/angular';
 import { CalendarOptions, DateSelectArg, EventClickArg, EventApi } from '@fullcalendar/core';
@@ -6,7 +6,7 @@ import interactionPlugin from '@fullcalendar/interaction';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import listPlugin from '@fullcalendar/list';
-import { eventsSignal, proposalsSignal } from '../../signal';
+import { eventsSignal } from '../../signal';
 import { Proposal } from '../../interfaces/proposal';
 
 @Component({
@@ -19,8 +19,6 @@ import { Proposal } from '../../interfaces/proposal';
   styleUrls: ['./calendar.component.css']
 })
 export class CalendarComponent {
-  scheduledProposals: Proposal[] = [];
-  unscheduledProposals: Proposal[] = [];
   calendarVisible = signal(true);
   currentViewType = 'timeGridWeek';
   @Input() legend: { key: string; label: string; color?: string; borderWidth: number; backgroundImage?: string; icon?: string;}[] = [];
@@ -58,23 +56,11 @@ export class CalendarComponent {
       const borderWidth = info.event.extendedProps['borderWidth'] || 1;
       info.el.style.borderWidth = borderWidth + 'px';
       info.el.style.borderStyle = 'solid';
-      info.el.style.borderColor = info.event.borderColor; 
+      info.el.style.borderColor = info.event.borderColor;
     }
   });
   currentEvents = signal<EventApi[]>([
   ]);
-
-  constructor(private changeDetector: ChangeDetectorRef) { 
-    proposalsSignal().forEach(
-      (p) => {
-        if(p.scheduled_start_datetime) { // Detect scheduled proposals
-          this.scheduledProposals.push(p);
-        } else {
-          this.unscheduledProposals.push(p);
-        }
-      }
-    );
-   }
 
   handleCalendarToggle() {
     this.calendarVisible.update((bool) => !bool);
@@ -106,7 +92,6 @@ export class CalendarComponent {
 
   handleEvents(events: EventApi[]) {
     this.currentEvents.set(events);
-    this.changeDetector.detectChanges(); // workaround for pressionChangedAfterItHasBeenCheckedError
   }
 
   handleEventClick(clickInfo: EventClickArg) {
@@ -135,5 +120,3 @@ export class CalendarComponent {
     return `${proposal[key as keyof Proposal]}`;
   }
 }
-
-

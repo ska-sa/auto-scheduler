@@ -1,3 +1,45 @@
-<ng-container *ngIf="!isLoading">
-    <app-calendar [legend]="calendarLegend"></app-calendar>
-</ng-container>
+<div class="row py-2 g-0" style="height: calc(100vh - 66px);">
+
+  <!-- Sidebar -->
+  <div class="col-lg-2 col-md-3 col-sm-5 col-12 h-100 overflow-y-auto px-2">
+    <h4 class="mb-2">Unscheduled ({{ unscheduledProposals.length }})</h4>
+    <hr>
+    <div
+      *ngFor="let proposal of unscheduledProposals"
+      class="unscheduled-proposal bg-light mb-2 p-2 rounded"
+    >
+      <div>{{ proposal.proposal_id }}</div>
+      <div class="d-none mt-2 small">
+        <pre>{{ proposal | json }}</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Panel -->
+  <div class="col h-100 d-flex flex-column">
+
+    <!-- Tabs -->
+    <ul class="nav nav-tabs px-2 pt-1 flex-shrink-0">
+      <li class="nav-item">
+        <button class="nav-link" [class.active]="activeTab === 'calendar'" (click)="activeTab = 'calendar'">
+          📅 Calendar
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" [class.active]="activeTab === 'lst-utilization'" (click)="activeTab = 'lst-utilization'">
+          📊 LST Utilization
+        </button>
+      </li>
+    </ul>
+
+    <!-- Tab Content -->
+    <div class="flex-grow-1 overflow-hidden">
+      @if (activeTab === 'calendar') {
+        <app-calendar [legend]="calendarLegend" class="h-100 d-block overflow-y-auto"></app-calendar>
+      } @else {
+        <app-bar-chart class="h-100 d-block" [timetableModelId]="id"></app-bar-chart>
+      }
+    </div>
+
+  </div>
+</div>

@@ -1,11 +1,16 @@
+import sys
+import os
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import random
 import uvicorn
 from datetime import date
-from fastapi import FastAPI, Body
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from model import CreateTimetableModel, TimetableModel, RenameTimetableRequest
-from shared.timetable_generator import generate_timetable, regenerate_timetable
-from rl.service import call_rl_backend, ScheduleRequest
+from backend.model import CreateTimetableModel, TimetableModel, RenameTimetableRequest, LSTWindowUtilization
+from backend.shared.timetable_generator import generate_timetable, regenerate_timetable
+from backend.shared.utilization_calculator import calculate_lst_windows_utilization
+from backend.rl.service import call_rl_backend, ScheduleRequest
+
 
 app = FastAPI()
 router_url_prefix = "/api/v1/timetables/"
@@ -91,7 +96,7 @@ async def create_timetable(create_timetable: CreateTimetableModel):
     timetable_name: str = random.choice(names)
     start_date = date.fromisoformat(create_timetable.start_date)
     end_date = date.fromisoformat(create_timetable.end_date)
-    
+
     scheduling_methods[timetable_id] = create_timetable.scheduling_method
     maintenance_on: bool = create_timetable.maintenance_on
 
@@ -116,7 +121,7 @@ async def create_timetable(create_timetable: CreateTimetableModel):
     else:  # Default to genetic_algorithm
         generated_timetable = generate_timetable(timetable_id, timetable_name, start_date, end_date, create_timetable.proposals, maintenance_on)
         generated_timetable.scheduling_method = "genetic_algorithm"
-    
+
     timetables[last_generated_id] = generated_timetable
     return generated_timetable
 
@@ -141,7 +146,7 @@ def rename_timetable(timetable_id: int, request: RenameTimetableRequest):
         return timetable
     else:
         return None
-    
+
 @app.patch(router_url_prefix+"rerun/{timetable_id}", response_model=TimetableModel | None)
 async def rerun_timetable(timetable_id: int, timetable: TimetableModel):
     """
@@ -158,7 +163,7 @@ async def rerun_timetable(timetable_id: int, timetable: TimetableModel):
 
     if timetable.id != timetable_id:
         return None  # or 400 later
-    
+
     # Check if timetable_id is within the valid range
     if timetable_id in timetables.keys():
         updated_timetable: TimetableModel = regenerate_timetable(timetable)
@@ -188,7 +193,7 @@ async def add_observations_to_timetable(timetable_id: int, timetable: TimetableM
         return timetable
     elif scheduling_method == "reinforcement_learning":
         return timetable
-        
+
     return None
 
 @app.delete(router_url_prefix+"{timetable_id}", response_model=TimetableModel | None)
@@ -215,8 +220,26 @@ def delete_timetable(timetable_id: int):
 
     return None
 
+@app.get(router_url_prefix + "{timetable_id}/lst_windows_utilization", response_model=list[LSTWindowUtilization] | None)
+def get_lst_windows_utilization(timetable_id: int, lst_window_duration: int = 3600):
+    """
+    Gets a timetable's LST windows utilization for a given window size.
+
+    Args:
+        timetable_id (int): ID of the timetable whose LST utilization is to be calculated.
+        lst_window_duration (int): Duration of each LST window in seconds. Defaults to 3600 (1 hour).
+
+    Returns:
+        List of LSTWindowUtilization objects, one per LST window, with scheduled and total duration. If timetable not found, returns None.
+    """
+    global timetables
+    timetable = timetables.get(timetable_id)
+    if timetable is None:
+        return None
+    return calculate_lst_windows_utilization(timetable_model=timetable, lst_window_duration=lst_window_duration)
+
 def main():
-    uvicorn.run("main:app", host='0.0.0.0', port=8000, reload=True)
+    uvicorn.run("backend.main:app", host='0.0.0.0', port=8000, reload=True)
 
 if __name__ == "__main__":
     main()
