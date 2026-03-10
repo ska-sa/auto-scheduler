@@ -72,23 +72,27 @@ export class BarChartComponent implements OnInit {
         text: 'LST Windows Utilization',
         fontSize: 24,
         fontWeight: 'bold',
+        titleFontFamily: 'Arial, Helvetica, sans-serif',
         padding: { top: 16, bottom: 16 },
       },
       axisX: {
         title: 'LST Window',
         titleFontSize: 16,
         labelFontSize: 12,
+        titleFontFamily: 'Arial, Helvetica, sans-serif',
       },
       axisY: {
         title: 'Time (minutes)',
         titleFontSize: 16,
         labelFontSize: 12,
+        titleFontFamily: 'Arial, Helvetica, sans-serif',
         minimum: 0,
       },
       toolTip: {
         shared: true,
         borderColor: '#334155',
         fontColor: '#777777',
+        titleFontFamily: 'Arial, Helvetica, sans-serif',
         contentFormatter: (e: any) => {
           let content = `<strong>${e.entries[0].dataPoint.label}</strong><br/>`;
           e.entries.forEach((entry: any) => {
@@ -105,10 +109,10 @@ export class BarChartComponent implements OnInit {
       data: [
         {
           type: 'stackedColumn',
-          name: 'Observation',
+          name: 'Used Time',
           showInLegend: true,
           color: '#7dd3fc',         // sky-300 - water/glass blue
-          indexLabelFontSize: 10,
+          titleFontFamily: 'Arial, Helvetica, sans-serif',
           dataPoints: this.LSTWindowsUtilization.map(w => ({
             label: `${w.start} - ${w.end}`,
             y: this.toMinutes(w.scheduled),
@@ -117,9 +121,10 @@ export class BarChartComponent implements OnInit {
         },
         {
           type: 'stackedColumn',
-          name: 'Unused',
+          name: 'Unused Time',
           showInLegend: true,
           color: '#e0f2fe',         // sky-100 - frosted glass
+          titleFontFamily: 'Arial, Helvetica, sans-serif',
           dataPoints: this.LSTWindowsUtilization.map(w => ({
             label: `${w.start} - ${w.end}`,
             y: this.toMinutes(w.duration - w.scheduled),

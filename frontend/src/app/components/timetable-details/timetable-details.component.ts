@@ -25,7 +25,7 @@ export class TimetableDetailsComponent implements OnInit{
   id: number = 0;
   isLoading: boolean = true;
   timetable?: Timetable;
-  activeTab: 'calendar' | 'utilization' = 'calendar';
+  activeTab: 'calendar' | 'lst-utilization' = 'calendar';
   unscheduledProposals: Proposal[] = [];
   calendarLegend: {
     key: string;
