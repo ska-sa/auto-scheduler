@@ -7,7 +7,6 @@ import { TimetableModel } from '../../interfaces/timetable-model';
 import { Proposal } from '../../interfaces/proposal';
 import { ProposalModel } from '../../interfaces/proposal-model';
 import { CommonModule } from '@angular/common';
-import { eventsSignal, proposalsSignal } from '../../signal';
 import { proposalModelToProposal } from '../../utils';
 import { BarChartComponent } from '../bar-chart/bar-chart.component';
 
@@ -35,6 +34,8 @@ export class TimetableDetailsComponent implements OnInit{
     backgroundImage?: string;
     icon?: string;
   }[] = [];
+  calendarEvents: any[] = [];
+  proposals: Proposal[] = [];
 
   constructor(private route: ActivatedRoute, private timetableService: TimetableService) {}
 
@@ -262,8 +263,8 @@ loadTimetable(): void {
         proposals: proposals,
         scheduling_method: timetableModel.scheduling_method,
       };
-      eventsSignal.set(events);
-      proposalsSignal.set(proposals);
+      this.calendarEvents = events;
+      this.proposals = proposals;
       this.isLoading = false;
     },
     error: (error: Error) => {
