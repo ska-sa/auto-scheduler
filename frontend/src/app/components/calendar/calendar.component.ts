@@ -1,4 +1,4 @@
-import { Component, signal, Input } from '@angular/core';
+import { Component, signal, Input, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FullCalendarModule } from '@fullcalendar/angular';
 import { CalendarOptions, DateSelectArg, EventClickArg, EventApi } from '@fullcalendar/core';
@@ -6,7 +6,6 @@ import interactionPlugin from '@fullcalendar/interaction';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import listPlugin from '@fullcalendar/list';
-import { eventsSignal } from '../../signal';
 import { Proposal } from '../../interfaces/proposal';
 
 @Component({
@@ -22,6 +21,8 @@ export class CalendarComponent {
   calendarVisible = signal(true);
   currentViewType = 'timeGridWeek';
   @Input() legend: { key: string; label: string; color?: string; borderWidth: number; backgroundImage?: string; icon?: string;}[] = [];
+  @Input() calendarEvents: any[] = [];
+
   calendarOptions = signal<CalendarOptions>({
     plugins: [
       interactionPlugin,
@@ -38,7 +39,8 @@ export class CalendarComponent {
       this.currentViewType = arg.view.type;
     },
     initialView: 'timeGridWeek',
-    initialEvents: eventsSignal(),
+    initialEvents: [],
+    events: this.calendarEvents,
     weekends: true,
     editable: true,
     selectable: true,
@@ -59,8 +61,16 @@ export class CalendarComponent {
       info.el.style.borderColor = info.event.borderColor;
     }
   });
-  currentEvents = signal<EventApi[]>([
-  ]);
+  currentEvents = signal<EventApi[]>(this.calendarEvents);
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['calendarEvents'] && this.calendarEvents.length > 0) {
+      this.calendarOptions.update(options => ({
+        ...options,
+        events: this.calendarEvents,
+      }));
+    }
+  }
 
   handleCalendarToggle() {
     this.calendarVisible.update((bool) => !bool);
@@ -81,7 +91,7 @@ export class CalendarComponent {
 
     if (title) {
       calendarApi.addEvent({
-        id: eventsSignal().length.toString(),
+        id: this.calendarEvents.length.toString(),
         title,
         start: selectInfo.startStr,
         end: selectInfo.endStr,

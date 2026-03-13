@@ -35,7 +35,7 @@
     <!-- Tab Content -->
     <div class="flex-grow-1 overflow-hidden">
       @if (activeTab === 'calendar') {
-        <app-calendar [legend]="calendarLegend" class="h-100 d-block overflow-y-auto"></app-calendar>
+        <app-calendar [legend]="calendarLegend" [calendarEvents]="calendarEvents" class="h-100 d-block overflow-y-auto"></app-calendar>
       } @else {
         <app-bar-chart class="h-100 d-block" [timetableModelId]="id"></app-bar-chart>
       }
