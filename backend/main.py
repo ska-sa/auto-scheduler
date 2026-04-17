@@ -136,14 +136,7 @@ def rename_timetable(timetable_id: int, request: RenameTimetableRequest):
         If not found, None.
     """
 
-    # Check if timetable_id is within the valid range
-    if timetable_id in timetables.keys():
-
-        timetable = timetables[timetable_id]
-        timetable.name = request.timetable_name
-        return timetable
-    else:
-        return None
+    return db.rename_timetable(timetable_id, request.timetable_name)
 
 @app.patch(router_url_prefix+"rerun/{timetable_id}", response_model=TimetableModel | None)
 async def rerun_timetable(timetable_id: int, timetable: TimetableModel):

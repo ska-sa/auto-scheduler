@@ -1,4 +1,4 @@
-from pymongo import MongoClient
+from pymongo import MongoClient, ReturnDocument
 
 from backend.model import TimetableModel
 
@@ -34,6 +34,14 @@ def get_next_timetable_id():
         return document_to_timetable_model(timetable).id + 1
     else:
         return 0
+
+
+def rename_timetable(timetable_id: int, new_name: str):
+    return timetable_collection.find_one_and_update(
+        filter={"id": timetable_id},
+        update={"$set": {"name": new_name}},
+        return_document=ReturnDocument.AFTER,
+    )
 
 
 def delete_timetable(timetable_id: int):
