@@ -11,6 +11,8 @@ from backend.shared.timetable_generator import generate_timetable, regenerate_ti
 from backend.shared.utilization_calculator import calculate_lst_windows_utilization
 from backend.rl.service import call_rl_backend, ScheduleRequest
 
+from backend import db
+
 
 app = FastAPI()
 router_url_prefix = "/api/v1/timetables/"
@@ -61,8 +63,7 @@ def get_timetables():
         JSON list of all timetables.
         If no timetables exist, returns an empty list.
     """
-    global timetables
-    return list(timetables.values())
+    return db.get_timetables()
 
 @app.get(router_url_prefix+"{timetable_id}", response_model=TimetableModel | None)
 def get_timetable(timetable_id: int):

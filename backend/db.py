@@ -15,3 +15,7 @@ def document_to_timetable_model(document: dict):
 def timetable_model_to_document(timetable_model: TimetableModel):
     return timetable_model.model_dump()
 
+
+def get_timetables():
+    return [document_to_timetable_model(t) for t in timetable_collection.find()]
+
