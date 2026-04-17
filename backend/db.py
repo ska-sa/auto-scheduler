@@ -23,3 +23,10 @@ def get_timetables():
 def get_timetable(filter: dict):
     return document_to_timetable_model(timetable_collection.find_one(filter))
 
+
+def get_next_timetable_id():
+    cursor = timetable_collection.find().sort({"id": -1}).limit(1)
+    for timetable in cursor:
+        return document_to_timetable_model(timetable).id + 1
+    else:
+        return 0
