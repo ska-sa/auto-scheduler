@@ -30,7 +30,6 @@ app.add_middleware(
 
 timetables: dict[int, list[TimetableModel]] = {}
 scheduling_methods = {}
-last_generated_id = 0
 
 # Timetable names to choose from
 names: list[str] = [
@@ -90,9 +89,7 @@ async def create_timetable(create_timetable: CreateTimetableModel):
     Returns:
         JSON object of the newly generated timetable.
     """
-    global last_generated_id
-    last_generated_id += 1
-    timetable_id: int = last_generated_id
+    timetable_id: int = db.get_next_timetable_id()
     timetable_name: str = random.choice(names)
     start_date = date.fromisoformat(create_timetable.start_date)
     end_date = date.fromisoformat(create_timetable.end_date)
@@ -122,7 +119,8 @@ async def create_timetable(create_timetable: CreateTimetableModel):
         generated_timetable = generate_timetable(timetable_id, timetable_name, start_date, end_date, create_timetable.proposals, maintenance_on)
         generated_timetable.scheduling_method = "genetic_algorithm"
 
-    timetables[last_generated_id] = generated_timetable
+    db.add_timetable(generated_timetable)
+
     return generated_timetable
 
 @app.patch(router_url_prefix+"rename/{timetable_id}", response_model=TimetableModel | None)

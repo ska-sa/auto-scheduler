@@ -16,6 +16,10 @@ def timetable_model_to_document(timetable_model: TimetableModel):
     return timetable_model.model_dump()
 
 
+def add_timetable(timetable: TimetableModel):
+    return timetable_collection.insert_one(timetable_model_to_document(timetable))
+
+
 def get_timetables():
     return [document_to_timetable_model(t) for t in timetable_collection.find()]
 
