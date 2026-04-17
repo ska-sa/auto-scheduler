@@ -37,3 +37,13 @@ services:
       - PYTHONUNBUFFERED=1
     networks:
       - shared-network
+
+  mongodb:
+    image: mongo:latest
+    volumes:
+      - db-data:/data/db
+    networks:
+      - shared-network
+
+volumes:
+  db-data:
