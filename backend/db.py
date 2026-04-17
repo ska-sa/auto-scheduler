@@ -1,0 +1,17 @@
+from pymongo import MongoClient
+
+from backend.model import TimetableModel
+
+# Set up db connection
+client = MongoClient("mongodb://mongodb:27017")
+database = client["autoscheduler"]
+timetable_collection = database.get_collection("timetables")
+
+
+def document_to_timetable_model(document: dict):
+    return TimetableModel.model_validate(document)
+
+
+def timetable_model_to_document(timetable_model: TimetableModel):
+    return timetable_model.model_dump()
+
