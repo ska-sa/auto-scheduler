@@ -206,17 +206,7 @@ def delete_timetable(timetable_id: int):
         JSON object of deleted timetable.
         If not found, returns None.
     """
-    global timetables
-
-    # Check if timetable_id is within the valid range
-    if timetable_id in timetables.keys():
-        # Find the timetable to delete
-        timetable_to_delete: TimetableModel = timetables[timetable_id]
-        if timetable_to_delete.id == timetable_id:
-            timetables.pop(timetable_id)
-            return timetable_to_delete
-
-    return None
+    return db.delete_timetable(timetable_id)
 
 @app.get(router_url_prefix + "{timetable_id}/lst_windows_utilization", response_model=list[LSTWindowUtilization] | None)
 def get_lst_windows_utilization(timetable_id: int, lst_window_duration: int = 3600):

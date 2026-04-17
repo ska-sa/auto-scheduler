@@ -34,3 +34,7 @@ def get_next_timetable_id():
         return document_to_timetable_model(timetable).id + 1
     else:
         return 0
+
+
+def delete_timetable(timetable_id: int):
+    return timetable_collection.find_one_and_delete({"id": timetable_id})
