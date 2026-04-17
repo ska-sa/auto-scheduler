@@ -19,3 +19,7 @@ def timetable_model_to_document(timetable_model: TimetableModel):
 def get_timetables():
     return [document_to_timetable_model(t) for t in timetable_collection.find()]
 
+
+def get_timetable(filter: dict):
+    return document_to_timetable_model(timetable_collection.find_one(filter))
+

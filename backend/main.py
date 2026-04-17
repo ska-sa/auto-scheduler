@@ -77,8 +77,7 @@ def get_timetable(timetable_id: int):
         JSON object of the timetable with the specified ID.
         If not found, returns None.
     """
-    global timetables
-    return timetables.get(timetable_id)
+    return db.get_timetable({"id": timetable_id})
 
 @app.post(router_url_prefix, response_model=TimetableModel)
 async def create_timetable(create_timetable: CreateTimetableModel):
