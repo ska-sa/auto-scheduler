@@ -25,9 +25,8 @@ def get_timetables():
 
 
 def get_timetable(timetable_id: int):
-    return document_to_timetable_model(
-        timetable_collection.find_one({"id": timetable_id})
-    )
+    doc = timetable_collection.find_one({"id": timetable_id})
+    return document_to_timetable_model(doc) if doc else None
 
 
 def get_next_timetable_id():
