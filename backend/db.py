@@ -24,8 +24,10 @@ def get_timetables():
     return [document_to_timetable_model(t) for t in timetable_collection.find()]
 
 
-def get_timetable(filter: dict):
-    return document_to_timetable_model(timetable_collection.find_one(filter))
+def get_timetable(timetable_id: int):
+    return document_to_timetable_model(
+        timetable_collection.find_one({"id": timetable_id})
+    )
 
 
 def get_next_timetable_id():
