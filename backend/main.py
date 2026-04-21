@@ -28,8 +28,6 @@ app.add_middleware(
     allow_headers=["*"],  # Allows all headers
 )
 
-timetables: dict[int, list[TimetableModel]] = {}
-
 # Timetable names to choose from
 names: list[str] = [
     "Alpha", "Bravo", "Charlie", "Delta", "Echo", 
@@ -173,7 +171,6 @@ async def add_observations_to_timetable(timetable_id: int, timetable: TimetableM
         JSON object of the updated timetable.
         If not found, None.
     """
-    global timetables
 
     scheduling_method = timetable.scheduling_method
 
@@ -210,8 +207,7 @@ def get_lst_windows_utilization(timetable_id: int, lst_window_duration: int = 36
     Returns:
         List of LSTWindowUtilization objects, one per LST window, with scheduled and total duration. If timetable not found, returns None.
     """
-    global timetables
-    timetable = timetables.get(timetable_id)
+    timetable = db.get_timetable(timetable_id)
     if timetable is None:
         return None
     return calculate_lst_windows_utilization(timetable_model=timetable, lst_window_duration=lst_window_duration)
