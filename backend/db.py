@@ -47,3 +47,7 @@ def rename_timetable(timetable_id: int, new_name: str):
 
 def delete_timetable(timetable_id: int):
     return timetable_collection.find_one_and_delete({"id": timetable_id})
+
+
+def check_timetable_exists(timetable_id: int):
+    return get_timetable(timetable_id) is not None
