@@ -156,10 +156,9 @@ async def rerun_timetable(timetable_id: int, timetable: TimetableModel):
         return None  # or 400 later
 
     # Check if timetable_id is within the valid range
-    if timetable_id in timetables.keys():
+    if db.check_timetable_exists(timetable_id):
         updated_timetable: TimetableModel = regenerate_timetable(timetable)
-        timetables[timetable_id] = updated_timetable  # Update the timetable in the list
-        return updated_timetable
+        return db.replace_timetable(timetable_id, updated_timetable)
 
 
 
