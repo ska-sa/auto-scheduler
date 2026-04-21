@@ -29,7 +29,6 @@ app.add_middleware(
 )
 
 timetables: dict[int, list[TimetableModel]] = {}
-scheduling_methods = {}
 
 # Timetable names to choose from
 names: list[str] = [
@@ -94,7 +93,6 @@ async def create_timetable(create_timetable: CreateTimetableModel):
     start_date = date.fromisoformat(create_timetable.start_date)
     end_date = date.fromisoformat(create_timetable.end_date)
 
-    scheduling_methods[timetable_id] = create_timetable.scheduling_method
     maintenance_on: bool = create_timetable.maintenance_on
 
     if create_timetable.scheduling_method == "reinforcement_learning":
@@ -177,7 +175,7 @@ async def add_observations_to_timetable(timetable_id: int, timetable: TimetableM
     """
     global timetables
 
-    scheduling_method = scheduling_methods[timetable_id]
+    scheduling_method = timetable.scheduling_method
 
     if scheduling_method == "genetic_algorithm":
         return timetable
