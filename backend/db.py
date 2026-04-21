@@ -51,3 +51,11 @@ def delete_timetable(timetable_id: int):
 
 def check_timetable_exists(timetable_id: int):
     return get_timetable(timetable_id) is not None
+
+
+def replace_timetable(timetable_id: int, new_timetable: TimetableModel):
+    return timetable_collection.find_one_and_replace(
+        filter={"id": timetable_id},
+        replacement=timetable_model_to_document(new_timetable),
+        return_document=ReturnDocument.AFTER,
+    )
