@@ -34,7 +34,7 @@ def get_next_timetable_id():
     for timetable in cursor:
         return document_to_timetable_model(timetable).id + 1
     else:
-        return 0
+        return 1
 
 
 def rename_timetable(timetable_id: int, new_name: str):
