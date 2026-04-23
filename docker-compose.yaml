@@ -25,6 +25,8 @@ services:
       - RL_BACKEND_URL=http://auto-scheduler-rlscheduler-api:8000
     volumes:
       - ./backend/outputs:/app/outputs
+    depends_on:
+      - mongodb
     networks:
       - shared-network
   scheduler-api:
