@@ -11,6 +11,8 @@ from backend.shared.timetable_generator import generate_timetable, regenerate_ti
 from backend.shared.utilization_calculator import calculate_lst_windows_utilization
 from backend.rl.service import call_rl_backend, ScheduleRequest
 
+from backend import db
+
 
 app = FastAPI()
 router_url_prefix = "/api/v1/timetables/"
@@ -25,10 +27,6 @@ app.add_middleware(
     allow_methods=["*"],  # Allows all HTTP methods
     allow_headers=["*"],  # Allows all headers
 )
-
-timetables: dict[int, list[TimetableModel]] = {}
-scheduling_methods = {}
-last_generated_id = 0
 
 # Timetable names to choose from
 names: list[str] = [
@@ -61,8 +59,7 @@ def get_timetables():
         JSON list of all timetables.
         If no timetables exist, returns an empty list.
     """
-    global timetables
-    return list(timetables.values())
+    return db.get_timetables()
 
 @app.get(router_url_prefix+"{timetable_id}", response_model=TimetableModel | None)
 def get_timetable(timetable_id: int):
@@ -76,8 +73,7 @@ def get_timetable(timetable_id: int):
         JSON object of the timetable with the specified ID.
         If not found, returns None.
     """
-    global timetables
-    return timetables.get(timetable_id)
+    return db.get_timetable(timetable_id)
 
 @app.post(router_url_prefix, response_model=TimetableModel)
 async def create_timetable(create_timetable: CreateTimetableModel):
@@ -90,14 +86,11 @@ async def create_timetable(create_timetable: CreateTimetableModel):
     Returns:
         JSON object of the newly generated timetable.
     """
-    global last_generated_id
-    last_generated_id += 1
-    timetable_id: int = last_generated_id
+    timetable_id: int = db.get_next_timetable_id()
     timetable_name: str = random.choice(names)
     start_date = date.fromisoformat(create_timetable.start_date)
     end_date = date.fromisoformat(create_timetable.end_date)
 
-    scheduling_methods[timetable_id] = create_timetable.scheduling_method
     maintenance_on: bool = create_timetable.maintenance_on
 
     if create_timetable.scheduling_method == "reinforcement_learning":
@@ -122,7 +115,8 @@ async def create_timetable(create_timetable: CreateTimetableModel):
         generated_timetable = generate_timetable(timetable_id, timetable_name, start_date, end_date, create_timetable.proposals, maintenance_on)
         generated_timetable.scheduling_method = "genetic_algorithm"
 
-    timetables[last_generated_id] = generated_timetable
+    db.add_timetable(generated_timetable)
+
     return generated_timetable
 
 @app.patch(router_url_prefix+"rename/{timetable_id}", response_model=TimetableModel | None)
@@ -138,14 +132,7 @@ def rename_timetable(timetable_id: int, request: RenameTimetableRequest):
         If not found, None.
     """
 
-    # Check if timetable_id is within the valid range
-    if timetable_id in timetables.keys():
-
-        timetable = timetables[timetable_id]
-        timetable.name = request.timetable_name
-        return timetable
-    else:
-        return None
+    return db.rename_timetable(timetable_id, request.timetable_name)
 
 @app.patch(router_url_prefix+"rerun/{timetable_id}", response_model=TimetableModel | None)
 async def rerun_timetable(timetable_id: int, timetable: TimetableModel):
@@ -165,10 +152,9 @@ async def rerun_timetable(timetable_id: int, timetable: TimetableModel):
         return None  # or 400 later
 
     # Check if timetable_id is within the valid range
-    if timetable_id in timetables.keys():
+    if db.check_timetable_exists(timetable_id):
         updated_timetable: TimetableModel = regenerate_timetable(timetable)
-        timetables[timetable_id] = updated_timetable  # Update the timetable in the list
-        return updated_timetable
+        return db.replace_timetable(timetable_id, updated_timetable)
 
 
 
@@ -185,9 +171,8 @@ async def add_observations_to_timetable(timetable_id: int, timetable: TimetableM
         JSON object of the updated timetable.
         If not found, None.
     """
-    global timetables
 
-    scheduling_method = scheduling_methods[timetable_id]
+    scheduling_method = timetable.scheduling_method
 
     if scheduling_method == "genetic_algorithm":
         return timetable
@@ -208,17 +193,7 @@ def delete_timetable(timetable_id: int):
         JSON object of deleted timetable.
         If not found, returns None.
     """
-    global timetables
-
-    # Check if timetable_id is within the valid range
-    if timetable_id in timetables.keys():
-        # Find the timetable to delete
-        timetable_to_delete: TimetableModel = timetables[timetable_id]
-        if timetable_to_delete.id == timetable_id:
-            timetables.pop(timetable_id)
-            return timetable_to_delete
-
-    return None
+    return db.delete_timetable(timetable_id)
 
 @app.get(router_url_prefix + "{timetable_id}/lst_windows_utilization", response_model=list[LSTWindowUtilization] | None)
 def get_lst_windows_utilization(timetable_id: int, lst_window_duration: int = 3600):
@@ -232,8 +207,7 @@ def get_lst_windows_utilization(timetable_id: int, lst_window_duration: int = 36
     Returns:
         List of LSTWindowUtilization objects, one per LST window, with scheduled and total duration. If timetable not found, returns None.
     """
-    global timetables
-    timetable = timetables.get(timetable_id)
+    timetable = db.get_timetable(timetable_id)
     if timetable is None:
         return None
     return calculate_lst_windows_utilization(timetable_model=timetable, lst_window_duration=lst_window_duration)
