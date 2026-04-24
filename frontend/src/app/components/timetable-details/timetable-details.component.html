@@ -3,6 +3,10 @@
   <!-- Sidebar -->
   <div class="col-lg-2 col-md-3 col-sm-5 col-12 h-100 overflow-y-auto px-2">
     <h4 class="mb-2">Unscheduled ({{ numUnscheduledProposals }})</h4>
+    <a id="download-unscheduled-as-csv-button" class="btn btn-sm btn-success m-1 px-2 align-text-center">
+          <i class="fas fa-download"></i>
+          <span class="d-none d-md-inline ps-1">Download CSV</span>
+    </a>
     <hr>
     <div
       *ngFor="let proposal of unscheduledProposals | keyvalue"

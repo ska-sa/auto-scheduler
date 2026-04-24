@@ -4,7 +4,7 @@ import { ActivatedRoute, ParamMap } from '@angular/router';
 import { Timetable } from '../../interfaces/timetable';
 import { TimetableService } from '../../services/timetable.service';
 import { TimetableModel } from '../../interfaces/timetable-model';
-import { Proposal } from '../../interfaces/proposal';
+import { Proposal, proposalsToCSV } from '../../interfaces/proposal';
 import { ProposalModel } from '../../interfaces/proposal-model';
 import { CommonModule } from '@angular/common';
 import { proposalModelToProposal } from '../../utils';
@@ -272,6 +272,18 @@ loadTimetable(): void {
       this.calendarEvents = events;
       this.proposals = proposals;
       this.isLoading = false;
+
+      // ---------- DOWNLOAD UNSCHEDULED AS CSV ----------
+
+      var csvString = proposalsToCSV(Object.values(this.unscheduledProposals).flat())
+
+      const csvFileBlob = new Blob([csvString], { type: 'text/plain' });
+      const url = window.URL.createObjectURL(csvFileBlob);
+
+      const csvButton = document.getElementById("download-unscheduled-as-csv-button") as HTMLAnchorElement;
+      csvButton.href = url;
+      csvButton.download = (timetableModel.name == "Auto-scheduled Timetable" ? `timetable_${timetableModel.id}` : timetableModel.name) + "_unscheduled.csv";
+
     },
     error: (error: Error) => {
       console.error(error);
