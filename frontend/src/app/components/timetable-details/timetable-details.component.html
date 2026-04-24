@@ -2,15 +2,19 @@
 
   <!-- Sidebar -->
   <div class="col-lg-2 col-md-3 col-sm-5 col-12 h-100 overflow-y-auto px-2">
-    <h4 class="mb-2">Unscheduled ({{ unscheduledProposals.length }})</h4>
+    <h4 class="mb-2">Unscheduled ({{ numUnscheduledProposals }})</h4>
     <hr>
     <div
-      *ngFor="let proposal of unscheduledProposals"
+      *ngFor="let proposal of unscheduledProposals | keyvalue"
       class="unscheduled-proposal bg-light mb-2 p-2 rounded"
     >
-      <div>{{ proposal.proposal_id }}</div>
+      <div>{{ proposal.key }} ({{ proposal.value.length }})</div>
+      <div>{{ proposal.value[0].description }}</div>
       <div class="d-none mt-2 small">
-        <pre>{{ proposal | json }}</pre>
+        <div class="observation-details" *ngFor="let observation of proposal.value">
+          <b>{{observation.description}}</b>
+          <pre>{{ observation | json }}</pre>
+        </div>
       </div>
     </div>
   </div>

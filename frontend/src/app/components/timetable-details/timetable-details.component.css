@@ -4,7 +4,7 @@
 }
 
 /* Bold proposal ID on hover */
-.unscheduled-proposal:hover > div:first-child {
+.unscheduled-proposal > div:first-child {
   font-weight: 600;
 }
 

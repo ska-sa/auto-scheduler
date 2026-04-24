@@ -25,7 +25,8 @@ export class TimetableDetailsComponent implements OnInit{
   isLoading: boolean = true;
   timetable?: Timetable;
   activeTab: 'calendar' | 'lst-utilization' = 'calendar';
-  unscheduledProposals: Proposal[] = [];
+  unscheduledProposals: Record<string, Proposal[]> = {};
+  numUnscheduledProposals: number = 0;
   calendarLegend: {
     key: string;
     label: string;
@@ -52,7 +53,8 @@ export class TimetableDetailsComponent implements OnInit{
   }
 
 loadTimetable(): void {
-  this.unscheduledProposals = [];
+  this.unscheduledProposals = {};
+  this.numUnscheduledProposals = 0;
   this.timetableService.getTimetable(this.id).subscribe({
     next: (timetableModel: TimetableModel) => {
 
@@ -101,7 +103,11 @@ loadTimetable(): void {
         let proposal: Proposal = proposalModelToProposal(proposalModel);
         proposals.push(proposal);
         if(!proposal.scheduled_start_datetime) {
-          this.unscheduledProposals.push(proposal);
+          this.numUnscheduledProposals += 1;
+          if (this.unscheduledProposals[proposal.proposal_id])
+            this.unscheduledProposals[proposal.proposal_id].push(proposal);
+          else
+            this.unscheduledProposals[proposal.proposal_id] = [proposal];
         }
 
         // Skip unscheduled
