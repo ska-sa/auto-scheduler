@@ -13,7 +13,7 @@
       class="unscheduled-proposal bg-light mb-2 p-2 rounded"
     >
       <div>{{ proposal.key }} ({{ proposal.value.length }})</div>
-      <div>{{ proposal.value[0].description }}</div>
+      <div>{{ proposal.value[0].description.length < 50 ? proposal.value[0].description : proposal.value[0].description.slice(0, 47) + "..." }}<i>{{proposal.value.length > 1 ? ` + ${proposal.value.length - 1} more` : ""}}</i></div>
       <div class="d-none mt-2 small">
         <div class="observation-details" *ngFor="let observation of proposal.value">
           <b>{{observation.description}}</b>
