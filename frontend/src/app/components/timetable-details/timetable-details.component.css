@@ -7,3 +7,10 @@
 .unscheduled-proposal > div:first-child {
   font-weight: 600;
 }
+
+.unscheduled-proposal-details {
+  background-color: rgb(230, 230, 230);
+  padding: 1rem;
+  border-radius: 0.6rem;
+  margin-top: 0.5rem;
+}
