@@ -38,6 +38,8 @@ export class TimetableDetailsComponent implements OnInit{
   calendarEvents: any[] = [];
   proposals: Proposal[] = [];
 
+  selectedUnscheduledProposal: string | null = null;
+
   constructor(private route: ActivatedRoute, private timetableService: TimetableService) {}
 
   ngOnInit(): void {
@@ -290,4 +292,12 @@ loadTimetable(): void {
     }
   });
   }
+
+  toggleUnscheduledProposal(proposalId: string): void {
+    if (this.selectedUnscheduledProposal === proposalId)
+      this.selectedUnscheduledProposal = null;
+    else
+      this.selectedUnscheduledProposal = proposalId;
+  }
+
 }

@@ -7,8 +7,3 @@
 .unscheduled-proposal > div:first-child {
   font-weight: 600;
 }
-
-/* Expand and show details on hover */
-.unscheduled-proposal:hover .d-none {
-  display: block !important;
-}
