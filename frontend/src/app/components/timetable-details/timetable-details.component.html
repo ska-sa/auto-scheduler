@@ -10,7 +10,7 @@
     <hr>
     <div
       *ngFor="let proposal of unscheduledProposals | keyvalue"
-      class="unscheduled-proposal bg-light mb-2 p-2 rounded"
+      [ngClass]="['unscheduled-proposal bg-light mb-2 p-2 rounded', proposal.key === selectedUnscheduledProposal ? 'selected-unscheduled-proposal' : '']"
       (click)="toggleUnscheduledProposal(proposal.key)"
     >
     <div class="unscheduled-proposal-header">
