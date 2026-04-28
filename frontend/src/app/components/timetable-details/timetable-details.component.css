@@ -14,3 +14,11 @@
   border-radius: 0.6rem;
   margin-top: 0.5rem;
 }
+
+.unscheduled-proposal-header {
+  display: flex;
+}
+
+.unscheduled-proposal-header > div {
+  flex: 1;
+}

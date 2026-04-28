@@ -13,7 +13,10 @@
       class="unscheduled-proposal bg-light mb-2 p-2 rounded"
       (click)="toggleUnscheduledProposal(proposal.key)"
     >
+    <div class="unscheduled-proposal-header">
       <div>{{ proposal.key }} ({{ proposal.value.length }})</div>
+      <i [ngClass]="proposal.key === selectedUnscheduledProposal ? 'fas fa-angle-up' : 'fas fa-angle-down'"></i>
+      </div>
       <div *ngIf="proposal.key !== selectedUnscheduledProposal">{{ proposal.value[0].description.length < 50 ? proposal.value[0].description : proposal.value[0].description.slice(0, 47) + "..." }}<i>{{proposal.value.length > 1 ? ` + ${proposal.value.length - 1} more` : ""}}</i></div>
       <div class="mt-2 small" *ngIf="proposal.key === selectedUnscheduledProposal">
         <div class="observation-details" *ngFor="let observation of proposal.value">
