@@ -51,8 +51,8 @@
       <div class="col-2 col-md">
         {{ getScheduledProposalsCount(timetable) }} / {{ timetable.proposals.length }}
       </div>
-      <div class="col-2 col-md">
-        {{ getUsedAndAvailableTime(timetable) }}
+      <div class="col-2 col-md" data-toggle="tooltip" data-placement="bottom" [attr.title]="timetableTimeUsedStats[timetable.id - 1].tooltip">
+        {{ timetableTimeUsedStats[timetable.id - 1].summary }}
       </div>
       <div class="col-2 col-md">
         {{ timetable.scheduling_method === "genetic_algorithm" ? "Genetic Algorithm" : "Reinforcement Learning" }}

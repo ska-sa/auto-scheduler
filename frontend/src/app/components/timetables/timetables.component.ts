@@ -20,6 +20,11 @@ import { proposalModelToProposal, proposalToProposalModel } from '../../utils';
 export class TimetablesComponent {
   timetables: Timetable[] = [];
 
+  timetableTimeUsedStats: {
+    summary: string,
+    tooltip: string,
+  }[] = []
+
   isLoading: boolean = true;
 
   constructor(private timetableService: TimetableService, public router: Router) { }
@@ -37,7 +42,7 @@ export class TimetablesComponent {
           const proposals: Proposal[] = td.proposals
           .map(proposalModelToProposal);
           
-          this.timetables.push({
+          const newTimetable = {
             id: Number(td.id), // Convert the ID to a number
             name: td.name,
             start_date: new Date(td.start_date),
@@ -45,7 +50,10 @@ export class TimetablesComponent {
             proposals: proposals,
             scheduling_method: td.scheduling_method || "genetic_algorithm",
             maintenance_on: td.maintenance_on,
-          });
+          };
+          
+          this.timetables.push(newTimetable);
+          this.timetableTimeUsedStats.push(this.GetTimeUsedStats(newTimetable))
         }
         this.isLoading = false;
       },
@@ -146,17 +154,42 @@ export class TimetablesComponent {
     return timetable.proposals.filter(p => p.scheduled_start_datetime != null).length;
   }
 
-  getUsedAndAvailableTime(timetable: Timetable): string {
+  GetTimeUsedStats(timetable: Timetable): {summary: string, tooltip: string} {
 
     let hoursTotal = (timetable.end_date.getTime() - timetable.start_date.getTime()) / 3600000;
     let daysTotal = hoursTotal / 24;
     const numMaintenancePeriods = Math.floor(daysTotal / 7) + (timetable.start_date.getDay() <= 3 && timetable.end_date.getDay() > 3 ? 1 : 0);
 
+
+    let observingTime = 0;
+    let buildTime = 0;
+    timetable.proposals.forEach(obs => {
+      if (obs.scheduled_start_datetime) {
+        observingTime += obs.simulated_duration;
+        buildTime += obs.build_time;
+      }
+      
+    });
+
+    observingTime /= 3600;
+    buildTime /= 3600;
+
+    const usedTime = observingTime + buildTime;
+    
     let availableTime = hoursTotal;
     if (timetable.maintenance_on) {
        availableTime -= 9 * numMaintenancePeriods;
     }
-    let usedTime = 0;
-    return `${usedTime} / ${availableTime} hrs - (${usedTime/availableTime}%) ${timetable.start_date.getDay()} ${timetable.end_date.getDay()}`;
+    
+    return {
+      summary : `${(usedTime/availableTime * 100).toFixed(2)}% `,
+      tooltip: `Usage Details:
+Observing: ${observingTime.toFixed(2)} hours
+Building: ${buildTime.toFixed(2)} hours
+Maintenance: ${numMaintenancePeriods * 9} hours
+Unused: ${(availableTime - observingTime - buildTime).toFixed(2)} hours
+================================
+Total: ${hoursTotal.toFixed(2)} hours`,
+    };
   }
 }
