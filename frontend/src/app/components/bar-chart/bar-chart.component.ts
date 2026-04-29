@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CanvasJSAngularChartsModule } from '@canvasjs/angular-charts';
 import { LSTWindowUtilization } from '../../interfaces/lst-window-utilization';
@@ -15,7 +15,7 @@ import { LSTWindowUtilizationService } from '../../services/lst-window-utilizati
   templateUrl: './bar-chart.component.html',
   styleUrl: './bar-chart.component.css'
 })
-export class BarChartComponent implements OnInit {
+export class BarChartComponent implements OnInit, OnChanges {
   windowSizeOptions: number[] = [30, 45, 60, 75, 90, 120];
   selectedWindowMinutes: number = 60;
   viewOptions: string[] = ['Combined', 'Day', 'Night'];
@@ -39,12 +39,16 @@ export class BarChartComponent implements OnInit {
 
   onViewChange(): void {
     this.isLoading = true;
-    this.buildChart();
-    this.isLoading = false;
+    setTimeout(() => {
+      this.buildChart();
+      this.isLoading = false; // Recreates a fresh chart instance
+    }, 10);
   }
 
-  ngOnChange(): void {
-    this.buildChart();
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['timetableModelId'] && !changes['timetableModelId'].firstChange) {
+      this.loadWindows();
+    }
   }
 
   loadWindows(): void {
@@ -87,7 +91,7 @@ export class BarChartComponent implements OnInit {
   }
 
   private buildChart(): void {
-    console.log(this.selectedView);
+    console.log("Building chart for view:", this.selectedView);
     const titleSuffix = this.selectedView === 'Combined' ? '' : ` - ${this.selectedView} Only`;
 
     this.chartOptions = {
