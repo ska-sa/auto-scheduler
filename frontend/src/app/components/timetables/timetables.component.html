@@ -17,7 +17,10 @@
         End Date
       </div>
       <div class="col-2 col-md">
-        Scheduled Observations Ratio
+        Observations Scheduled
+      </div>
+       <div class="col-2 col-md">
+        Time Used
       </div>
       <div class="col-2 col-md">
         Scheduled Using
@@ -47,6 +50,11 @@
       </div>
       <div class="col-2 col-md">
         {{ getScheduledProposalsCount(timetable) }} / {{ timetable.proposals.length }}
+      </div>
+      <div class="col-2 col-md">
+        <span class="timetable-time-usage"  data-toggle="tooltip" data-delay="{'show': 0}" data-placement="bottom" [attr.title]="timetableTimeUsedStats[timetable.id - 1].tooltip">
+          {{ timetableTimeUsedStats[timetable.id - 1].summary }}
+        </span>
       </div>
       <div class="col-2 col-md">
         {{ timetable.scheduling_method === "genetic_algorithm" ? "Genetic Algorithm" : "Reinforcement Learning" }}
