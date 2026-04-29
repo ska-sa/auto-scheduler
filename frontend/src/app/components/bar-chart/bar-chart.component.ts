@@ -18,15 +18,16 @@ import { LSTWindowUtilizationService } from '../../services/lst-window-utilizati
 export class BarChartComponent implements OnInit {
   windowSizeOptions: number[] = [30, 45, 60, 75, 90, 120];
   selectedWindowMinutes: number = 60;
+  viewOptions: string[] = ['Combined', 'Day', 'Night'];
+  selectedView: string = 'Combined';
   isLoading: boolean = false;
 
   LSTWindowsUtilization: LSTWindowUtilization[] = [];
-
   chartOptions: any = {};
 
   @Input() timetableModelId: number | null = null;
 
-  constructor(private LSTWindowsUtilizationService: LSTWindowUtilizationService) {}
+  constructor(private LSTWindowsUtilizationService: LSTWindowUtilizationService) { }
 
   ngOnInit(): void {
     this.loadWindows();
@@ -36,16 +37,27 @@ export class BarChartComponent implements OnInit {
     this.loadWindows();
   }
 
+  onViewChange(): void {
+    this.isLoading = true;
+    this.buildChart();
+    this.isLoading = false;
+  }
+
+  ngOnChange(): void {
+    this.buildChart();
+  }
+
   loadWindows(): void {
     this.isLoading = true;
-    if(this.timetableModelId) {
-      this.LSTWindowsUtilizationService.getLstWindowsUtilization(this.timetableModelId, this.selectedWindowMinutes * 60).subscribe({
-        next: (LSTWindowsUtilization: LSTWindowUtilization[]) => {
-          this.LSTWindowsUtilization = LSTWindowsUtilization;
-          console.log('LST Windows Utilization loaded successfully', LSTWindowsUtilization);
+    if (this.timetableModelId) {
+      this.LSTWindowsUtilizationService.getLstWindowsUtilization(
+        this.timetableModelId,
+        this.selectedWindowMinutes * 60
+      ).subscribe({
+        next: (data: LSTWindowUtilization[]) => {
+          this.LSTWindowsUtilization = data;
           this.buildChart();
           this.isLoading = false;
-
         },
         error: (error: Error) => {
           console.error('Failed to load LST window utilization', error);
@@ -63,16 +75,30 @@ export class BarChartComponent implements OnInit {
     return total > 0 ? parseFloat(((part / total) * 100).toFixed(2)) : 0;
   }
 
+  private getDataForView(w: LSTWindowUtilization): { scheduled: number; duration: number } {
+    switch (this.selectedView) {
+      case 'Day': return { scheduled: w.day_scheduled, duration: w.day_duration };
+      case 'Night': return { scheduled: w.night_scheduled, duration: w.night_duration };
+      default: return {
+        scheduled: w.day_scheduled + w.night_scheduled,
+        duration: w.day_duration + w.night_duration,
+      };
+    }
+  }
+
   private buildChart(): void {
+    console.log(this.selectedView);
+    const titleSuffix = this.selectedView === 'Combined' ? '' : ` - ${this.selectedView} Only`;
+
     this.chartOptions = {
       animationEnabled: true,
       exportEnabled: true,
       backgroundColor: '#ffffff',
       title: {
-        text: 'LST Windows Utilization',
+        text: `LST Windows Utilization${titleSuffix}`,
         fontSize: 24,
         fontWeight: 'bold',
-        titleFontFamily: 'Arial, Helvetica, sans-serif',
+        fontFamily: 'Arial, Helvetica, sans-serif',
         padding: { top: 16, bottom: 16 },
       },
       axisX: {
@@ -92,7 +118,6 @@ export class BarChartComponent implements OnInit {
         shared: true,
         borderColor: '#334155',
         fontColor: '#777777',
-        titleFontFamily: 'Arial, Helvetica, sans-serif',
         contentFormatter: (e: any) => {
           let content = `<strong>${e.entries[0].dataPoint.label}</strong><br/>`;
           e.entries.forEach((entry: any) => {
@@ -105,31 +130,36 @@ export class BarChartComponent implements OnInit {
         horizontalAlign: 'center',
         verticalAlign: 'bottom',
         fontSize: 16,
+        fontFamily: 'Arial, Helvetica, sans-serif',
       },
       data: [
         {
           type: 'stackedColumn',
           name: 'Used Time',
           showInLegend: true,
-          color: '#7dd3fc',         // sky-300 - water/glass blue
-          titleFontFamily: 'Arial, Helvetica, sans-serif',
-          dataPoints: this.LSTWindowsUtilization.map(w => ({
-            label: `${w.start} - ${w.end}`,
-            y: this.toMinutes(w.scheduled),
-            percent: this.toPercent(w.scheduled, w.duration),
-          })),
+          color: '#7dd3fc',
+          dataPoints: this.LSTWindowsUtilization.map(w => {
+            const { scheduled, duration } = this.getDataForView(w);
+            return {
+              label: `${w.start.substring(0, 5)} - ${w.end.substring(0, 5)}`,
+              y: this.toMinutes(scheduled),
+              percent: this.toPercent(scheduled, duration),
+            };
+          }),
         },
         {
           type: 'stackedColumn',
           name: 'Unused Time',
           showInLegend: true,
-          color: '#e0f2fe',         // sky-100 - frosted glass
-          titleFontFamily: 'Arial, Helvetica, sans-serif',
-          dataPoints: this.LSTWindowsUtilization.map(w => ({
-            label: `${w.start} - ${w.end}`,
-            y: this.toMinutes(w.duration - w.scheduled),
-            percent: this.toPercent(w.duration - w.scheduled, w.duration),
-          })),
+          color: '#e0f2fe',
+          dataPoints: this.LSTWindowsUtilization.map(w => {
+            const { scheduled, duration } = this.getDataForView(w);
+            return {
+              label: `${w.start.substring(0, 5)} - ${w.end.substring(0, 5)}`,
+              y: this.toMinutes(duration - scheduled),
+              percent: this.toPercent(duration - scheduled, duration),
+            };
+          }),
         },
       ],
     };

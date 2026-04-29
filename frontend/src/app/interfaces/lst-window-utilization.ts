@@ -1,6 +1,8 @@
 export interface LSTWindowUtilization {
     start: string;
     end: string;
-    scheduled: number;
-    duration: number;
+    day_scheduled: number;
+    day_duration: number;
+    night_scheduled: number;
+    night_duration: number;
 }
