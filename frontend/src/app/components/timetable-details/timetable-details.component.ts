@@ -4,7 +4,7 @@ import { ActivatedRoute, ParamMap } from '@angular/router';
 import { Timetable } from '../../interfaces/timetable';
 import { TimetableService } from '../../services/timetable.service';
 import { TimetableModel } from '../../interfaces/timetable-model';
-import { Proposal } from '../../interfaces/proposal';
+import { Proposal, proposalsToCSV } from '../../interfaces/proposal';
 import { ProposalModel } from '../../interfaces/proposal-model';
 import { CommonModule } from '@angular/common';
 import { proposalModelToProposal } from '../../utils';
@@ -25,7 +25,8 @@ export class TimetableDetailsComponent implements OnInit{
   isLoading: boolean = true;
   timetable?: Timetable;
   activeTab: 'calendar' | 'lst-utilization' = 'calendar';
-  unscheduledProposals: Proposal[] = [];
+  unscheduledProposals: Record<string, Proposal[]> = {};
+  numUnscheduledProposals: number = 0;
   calendarLegend: {
     key: string;
     label: string;
@@ -36,6 +37,8 @@ export class TimetableDetailsComponent implements OnInit{
   }[] = [];
   calendarEvents: any[] = [];
   proposals: Proposal[] = [];
+
+  selectedUnscheduledProposal: string | null = null;
 
   constructor(private route: ActivatedRoute, private timetableService: TimetableService) {}
 
@@ -52,7 +55,8 @@ export class TimetableDetailsComponent implements OnInit{
   }
 
 loadTimetable(): void {
-  this.unscheduledProposals = [];
+  this.unscheduledProposals = {};
+  this.numUnscheduledProposals = 0;
   this.timetableService.getTimetable(this.id).subscribe({
     next: (timetableModel: TimetableModel) => {
 
@@ -101,7 +105,11 @@ loadTimetable(): void {
         let proposal: Proposal = proposalModelToProposal(proposalModel);
         proposals.push(proposal);
         if(!proposal.scheduled_start_datetime) {
-          this.unscheduledProposals.push(proposal);
+          this.numUnscheduledProposals += 1;
+          if (this.unscheduledProposals[proposal.proposal_id])
+            this.unscheduledProposals[proposal.proposal_id].push(proposal);
+          else
+            this.unscheduledProposals[proposal.proposal_id] = [proposal];
         }
 
         // Skip unscheduled
@@ -266,10 +274,30 @@ loadTimetable(): void {
       this.calendarEvents = events;
       this.proposals = proposals;
       this.isLoading = false;
+
+      // ---------- DOWNLOAD UNSCHEDULED AS CSV ----------
+
+      var csvString = proposalsToCSV(Object.values(this.unscheduledProposals).flat())
+
+      const csvFileBlob = new Blob([csvString], { type: 'text/plain' });
+      const url = window.URL.createObjectURL(csvFileBlob);
+
+      const csvButton = document.getElementById("download-unscheduled-as-csv-button") as HTMLAnchorElement;
+      csvButton.href = url;
+      csvButton.download = (timetableModel.name == "Auto-scheduled Timetable" ? `timetable_${timetableModel.id}` : timetableModel.name) + "_unscheduled.csv";
+
     },
     error: (error: Error) => {
       console.error(error);
     }
   });
   }
+
+  toggleUnscheduledProposal(proposalId: string): void {
+    if (this.selectedUnscheduledProposal === proposalId)
+      this.selectedUnscheduledProposal = null;
+    else
+      this.selectedUnscheduledProposal = proposalId;
+  }
+
 }
