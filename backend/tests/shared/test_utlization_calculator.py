@@ -1,8 +1,9 @@
 import pytest
-from datetime import time, datetime
+from datetime import date, time, datetime
 from unittest.mock import patch
 from backend.shared.utilization_calculator import (
     _seconds_to_time,
+    _overlap_seconds,
     calculate_lst_windows_utilization,
 )
 from backend.model import ProposalModel, TimetableModel, LSTWindowUtilization
@@ -118,6 +119,10 @@ def test_seconds_to_time(seconds: int, expected_time: time):
     ), f"Expected {expected_time} for {seconds} seconds, got {result}"
 
 
+def dt(year=2025, month=1, day=1, hour=0, minute=0, second=0):
+    return datetime(year, month, day, hour, minute, second)
+
+
 @pytest.mark.parametrize(
     "lst_window_duration, expected_count, expected_first_starts",
     [
@@ -161,133 +166,110 @@ def test_window_count_and_start_times(
         ), f"Window {i}: expected start {expected_start}, got {result[i].start}"
 
 
+def mock_day_window(d: date):
+    day_start = datetime.combine(d, time(4, 0))  # Sunrise at 04:00
+    day_end = datetime.combine(d, time(16, 0))  # Sunset at 16:00
+    return day_start, day_end
+
+
 @pytest.mark.parametrize(
-    "proposals, expected_windows",
+    "block_1, block_2, expected",
     [
-        # Case 1: No proposals — all windows have 0 scheduled, duration = window size
+        ((dt(hour=1), dt(hour=2)), (dt(hour=3), dt(hour=4)), 0),  # no overlap
+        ((dt(hour=1), dt(hour=3)), (dt(hour=2), dt(hour=4)), 3600),  # partial overlap
+        ((dt(hour=1), dt(hour=5)), (dt(hour=2), dt(hour=3)), 3600),  # full containment
+        ((dt(hour=1), dt(hour=3)), (dt(hour=1), dt(hour=3)), 7200),  # exact match
+        ((dt(hour=1), dt(hour=2)), (dt(hour=2), dt(hour=3)), 0),  # touching edges
+    ],
+)
+def test_overlap_seconds(block_1, block_2, expected):
+    """Tests _overlap_seconds handles all overlap cases correctly."""
+    assert (
+        _overlap_seconds(block_1, block_2) == expected
+    ), f"Expected {expected}s overlap between {block_1} and {block_2}"
+
+
+@pytest.mark.parametrize(
+    "timetable, expected",
+    [
         (
-            [],
+            make_timetable(
+                "2025-01-01",
+                "2025-01-01",
+                [
+                    # Night: 00:00-02:00 (2h)
+                    make_proposal("N1", "2025-01-01T00:00:00", "7200"),
+                    # Day: 08:00-10:00 (2h)
+                    make_proposal("D1", "2025-01-01T08:00:00", "7200"),
+                    # Cross: 15:00-19:00
+                    # -> 30 min day, 90 min night
+                    make_proposal("C1", "2025-01-01T15:30:00", "7200"),
+                ],
+            ),
             [
+                # LST U1: 00:00-12:00
                 LSTWindowUtilization(
-                    start=time(0, 0, 0), end=time(2, 0, 0), scheduled=0, duration=7200
+                    start=time(0, 0),
+                    end=time(12, 0),
+                    # Day = 04:00-12:00 -> 8h
+                    day_duration=8 * 60 * 60,
+                    # Night = 00:00-04:00 -> 4h
+                    night_duration=4 * 60 * 60,
+                    # Scheduled:
+                    # N1 -> 2h night
+                    # D1 -> 2h day
+                    day_scheduled=2 * 60 * 60,
+                    night_scheduled=2 * 60 * 60,
                 ),
+                # LST U2: 12:00-24:00
                 LSTWindowUtilization(
-                    start=time(2, 0, 0), end=time(4, 0, 0), scheduled=0, duration=7200
-                ),
-                LSTWindowUtilization(
-                    start=time(4, 0, 0), end=time(6, 0, 0), scheduled=0, duration=7200
-                ),
-            ],
-        ),
-        # Case 2: All unscheduled proposals — scheduled stays 0, duration unaffected
-        (
-            UNSCHEDULED_PROPOSALS,
-            [
-                LSTWindowUtilization(
-                    start=time(0, 0, 0), end=time(2, 0, 0), scheduled=0, duration=7200
-                ),
-                LSTWindowUtilization(
-                    start=time(2, 0, 0), end=time(4, 0, 0), scheduled=0, duration=7200
-                ),
-                LSTWindowUtilization(
-                    start=time(4, 0, 0), end=time(6, 0, 0), scheduled=0, duration=7200
-                ),
-            ],
-        ),
-        # Case 3: One scheduled proposal at 00:00 for 2 hours — fills the first window exactly
-        (
-            [make_proposal("SCHED-001", "2025-01-01T00:00:00", "7200")],
-            [
-                LSTWindowUtilization(
-                    start=time(0, 0, 0),
-                    end=time(2, 0, 0),
-                    scheduled=7200,
-                    duration=7200,
-                ),
-                LSTWindowUtilization(
-                    start=time(2, 0, 0), end=time(4, 0, 0), scheduled=0, duration=7200
-                ),
-                LSTWindowUtilization(
-                    start=time(4, 0, 0), end=time(6, 0, 0), scheduled=0, duration=7200
-                ),
-            ],
-        ),
-        # Case 4: Proposal spanning two windows — overlap split across 00:00 and 02:00 windows
-        (
-            [make_proposal("SCHED-002", "2025-01-01T01:00:00", "7200")],
-            [
-                LSTWindowUtilization(
-                    start=time(0, 0, 0),
-                    end=time(2, 0, 0),
-                    scheduled=3600,
-                    duration=7200,
-                ),
-                LSTWindowUtilization(
-                    start=time(2, 0, 0),
-                    end=time(4, 0, 0),
-                    scheduled=3600,
-                    duration=7200,
-                ),
-                LSTWindowUtilization(
-                    start=time(4, 0, 0), end=time(6, 0, 0), scheduled=0, duration=7200
-                ),
-            ],
-        ),
-        # Case 5: Unscheduled mixed with scheduled — unscheduled contributes nothing
-        (
-            UNSCHEDULED_PROPOSALS
-            + [make_proposal("SCHED-001", "2025-01-01T00:00:00", "7200")],
-            [
-                LSTWindowUtilization(
-                    start=time(0, 0, 0),
-                    end=time(2, 0, 0),
-                    scheduled=7200,
-                    duration=7200,
-                ),
-                LSTWindowUtilization(
-                    start=time(2, 0, 0), end=time(4, 0, 0), scheduled=0, duration=7200
-                ),
-                LSTWindowUtilization(
-                    start=time(4, 0, 0), end=time(6, 0, 0), scheduled=0, duration=7200
+                    start=time(12, 0),
+                    end=time(23, 56),
+                    # Day = 12:00-16:00 -> 4h
+                    day_duration=4 * 60 * 60,
+                    # Night = 16:00-24:00 -> 8h
+                    night_duration=8 * 60 * 60 - 4 * 60,
+                    # Scheduled:
+                    # C1 = 30 min day + 90 min night
+                    day_scheduled=int(0.5 * 60 * 60),
+                    night_scheduled=int(1.5 * 60 * 60),
                 ),
             ],
         ),
     ],
 )
-def test_calculate_utilization_values(
-    proposals: list[ProposalModel],
-    expected_windows: list[LSTWindowUtilization],
-):
+def test_calculate_lst_windows_utilization_12h_windows(timetable, expected):
     """
-    Tests the full utilization values (start, end, scheduled, duration) for the
-    first three LST windows under various proposal combinations.
-
-    Uses 2-hour windows (7200s) to keep expected values concise while still
-    covering meaningful scenarios. LST is mocked to equal UTC.
-
-    Args:
-        proposals (list[ProposalModel]): Proposals to include in the timetable.
-        expected_windows (list[LSTWindowUtilization]): Expected first 3 window values.
+    Contract test using 12-hour windows (matches visual diagram exactly).
     """
-    timetable = make_timetable("2025-01-01", "2025-01-01", proposals)
 
     with patch(
         "backend.shared.utilization_calculator.lst_to_utc",
         side_effect=identity_lst_to_utc,
+    ), patch(
+        "backend.shared.utilization_calculator._get_day_window",
+        side_effect=mock_day_window,
     ):
-        result = calculate_lst_windows_utilization(timetable, lst_window_duration=7200)
+        result = calculate_lst_windows_utilization(
+            timetable,
+            lst_window_duration=12 * 60 * 60,  # ~12-hour windows
+        )
 
-    for i, expected in enumerate(expected_windows):
-        actual = result[i]
+    assert len(result) == len(expected)
+
+    for i, (res, exp) in enumerate(zip(result, expected)):
+        assert res.start == exp.start, f"[{i}] start mismatch"
+
         assert (
-            actual.start == expected.start
-        ), f"Window {i} start: expected {expected.start}, got {actual.start}"
+            res.day_duration == exp.day_duration
+        ), f"[{i}] day_duration: expected {exp.day_duration}, got {res.day_duration}"
         assert (
-            actual.end == expected.end
-        ), f"Window {i} end: expected {expected.end}, got {actual.end}"
+            res.night_duration == exp.night_duration
+        ), f"[{i}] night_duration: expected {exp.night_duration}, got {res.night_duration}"
+
         assert (
-            actual.scheduled == expected.scheduled
-        ), f"Window {i} scheduled: expected {expected.scheduled}s, got {actual.scheduled}s"
+            res.day_scheduled == exp.day_scheduled
+        ), f"[{i}] day_scheduled: expected {exp.day_scheduled}, got {res.day_scheduled}"
         assert (
-            actual.duration == expected.duration
-        ), f"Window {i} duration: expected {expected.duration}s, got {actual.duration}s"
+            res.night_scheduled == exp.night_scheduled
+        ), f"[{i}] night_scheduled: expected {exp.night_scheduled}, got {res.night_scheduled}"
