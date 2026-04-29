@@ -3,12 +3,28 @@
   transition: all 0.15s ease;
 }
 
+.selected-unscheduled-proposal {
+  border: 2px outset rgb(211, 211, 211);
+}
+
 /* Bold proposal ID on hover */
-.unscheduled-proposal:hover > div:first-child {
+.unscheduled-proposal > div:first-child {
   font-weight: 600;
 }
 
-/* Expand and show details on hover */
-.unscheduled-proposal:hover .d-none {
-  display: block !important;
+.unscheduled-proposal-details {
+  background-color: rgb(230, 230, 230);
+  padding: 1rem;
+  border-radius: 0.6rem;
+  margin-top: 0.5rem;
+}
+
+.unscheduled-proposal-header {
+  display: flex;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgb(221, 221, 221);
+}
+
+.unscheduled-proposal-header > div {
+  flex: 1;
 }

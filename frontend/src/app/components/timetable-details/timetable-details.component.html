@@ -2,15 +2,27 @@
 
   <!-- Sidebar -->
   <div class="col-lg-2 col-md-3 col-sm-5 col-12 h-100 overflow-y-auto px-2">
-    <h4 class="mb-2">Unscheduled ({{ unscheduledProposals.length }})</h4>
+    <h4 class="mb-2">Unscheduled ({{ numUnscheduledProposals }})</h4>
+    <a id="download-unscheduled-as-csv-button" class="btn btn-sm btn-success m-1 px-2 align-text-center">
+          <i class="fas fa-download"></i>
+          <span class="d-none d-md-inline ps-1">Download CSV</span>
+    </a>
     <hr>
     <div
-      *ngFor="let proposal of unscheduledProposals"
-      class="unscheduled-proposal bg-light mb-2 p-2 rounded"
+      *ngFor="let proposal of unscheduledProposals | keyvalue"
+      [ngClass]="['unscheduled-proposal bg-light mb-2 p-2 rounded', proposal.key === selectedUnscheduledProposal ? 'selected-unscheduled-proposal' : '']"
+      (click)="toggleUnscheduledProposal(proposal.key)"
     >
-      <div>{{ proposal.proposal_id }}</div>
-      <div class="d-none mt-2 small">
-        <pre>{{ proposal | json }}</pre>
+    <div class="unscheduled-proposal-header">
+      <div>{{ proposal.key }} ({{ proposal.value.length }})</div>
+      <i [ngClass]="proposal.key === selectedUnscheduledProposal ? 'fas fa-angle-up' : 'fas fa-angle-down'"></i>
+      </div>
+      <div *ngIf="proposal.key !== selectedUnscheduledProposal">{{ proposal.value[0].description.length < 50 ? proposal.value[0].description : proposal.value[0].description.slice(0, 47) + "..." }}<i>{{proposal.value.length > 1 ? ` + ${proposal.value.length - 1} more` : ""}}</i></div>
+      <div class="mt-2 small" *ngIf="proposal.key === selectedUnscheduledProposal">
+        <div class="observation-details" *ngFor="let observation of proposal.value">
+          <b>{{observation.description}}</b>
+          <pre class="unscheduled-proposal-details" (click)="$event.stopPropagation()">{{ observation | json }}</pre>
+        </div>
       </div>
     </div>
   </div>
