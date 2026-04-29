@@ -58,8 +58,6 @@ export function proposalsToCSV(observations: Proposal[]): string {
         }
 
         max_preferred_dates = Math.max(max_preferred_dates, obs.preferred_dates_start_date.length);
-        if (obs.preferred_dates_start_date.length == 25)
-            console.log(obs)
         max_avoid_dates = Math.max(max_avoid_dates, obs.avoid_dates_start_date.length);
 
         for (let i = 1; i < obs.preferred_dates_start_date.length; ++i) {
@@ -115,12 +113,6 @@ export function proposalsToCSV(observations: Proposal[]): string {
     for (const csvObs of csvObservations) {
         csvString += fieldNames.map(field => csvObs[field] ?? "").join(",") + "\n";
     }
-
-    console.log(csvObservations)
-    console.log(max_preferred_dates);
-    console.log(max_avoid_dates)
-
-    
 
     return csvString;
 }
