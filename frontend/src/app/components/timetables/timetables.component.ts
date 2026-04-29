@@ -145,4 +145,18 @@ export class TimetablesComponent {
   getScheduledProposalsCount(timetable: Timetable): number {
     return timetable.proposals.filter(p => p.scheduled_start_datetime != null).length;
   }
+
+  getUsedAndAvailableTime(timetable: Timetable): string {
+
+    let hoursTotal = (timetable.end_date.getTime() - timetable.start_date.getTime()) / 3600000;
+    let daysTotal = hoursTotal / 24;
+    const numMaintenancePeriods = Math.floor(daysTotal / 7) + (timetable.start_date.getDay() <= 3 && timetable.end_date.getDay() > 3 ? 1 : 0);
+
+    let availableTime = hoursTotal;
+    if (timetable.maintenance_on) {
+       availableTime -= 9 * numMaintenancePeriods;
+    }
+    let usedTime = 0;
+    return `${usedTime} / ${availableTime} hrs - (${usedTime/availableTime}%) ${timetable.start_date.getDay()} ${timetable.end_date.getDay()}`;
+  }
 }
