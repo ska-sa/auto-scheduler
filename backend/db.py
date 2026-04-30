@@ -1,9 +1,17 @@
+import socket
 from pymongo import MongoClient, ReturnDocument
 
 from backend.model import TimetableModel
 
+# Resolve MongoDB's Host name
+try:
+    socket.gethostbyname("mongodb")
+    HOST_NAME = "mongodb"
+except socket.gaierror:
+    HOST_NAME = "localhost"
+
 # Set up db connection
-client = MongoClient("mongodb://mongodb:27017")
+client = MongoClient(f"mongodb://{HOST_NAME}:27017/")
 database = client["autoscheduler"]
 timetable_collection = database.get_collection("timetables")
 

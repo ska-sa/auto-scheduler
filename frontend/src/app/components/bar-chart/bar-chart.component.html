@@ -1,17 +1,25 @@
 <div class="chart-wrapper">
   <div class="chart-controls">
-    <label for="windowSize">LST Window:</label>
-    <select id="windowSize" [(ngModel)]="selectedWindowMinutes" (ngModelChange)="onWindowSizeChange()">
-      @for (opt of windowSizeOptions; track opt) {
-        <option [value]="opt">{{ opt }} minutes</option>
-      }
-    </select>
+    <div class="control-group">
+      <label for="windowSize">LST Window:</label>
+      <select id="windowSize" [(ngModel)]="selectedWindowMinutes" (ngModelChange)="onWindowSizeChange()">
+        @for (opt of windowSizeOptions; track opt) {
+          <option [value]="opt">{{ opt }} minutes</option>
+        }
+      </select>
+    </div>
+    <div class="control-group">
+      <label for="viewMode">View:</label>
+      <select id="viewMode" [(ngModel)]="selectedView" (ngModelChange)="onViewChange()">
+        @for (opt of viewOptions; track opt) {
+          <option [value]="opt">{{ opt }}</option>
+        }
+      </select>
+    </div>
   </div>
 
   @if (isLoading) {
-    <div
-      class="d-flex align-items-center justify-content-center h-100"
-    >
+    <div class="d-flex align-items-center justify-content-center h-100">
       Loading...
     </div>
   } @else {
