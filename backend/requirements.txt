@@ -42,7 +42,7 @@ pydantic_core==2.33.2
 pyerfa==2.0.1.5
 Pygments==2.19.2
 pylint==3.3.4
-pymongo==4.16.0
+pymongo==4.4.0
 pyparsing==3.2.1
 pytest==8.3.5
 python-dateutil==2.9.0.post0
