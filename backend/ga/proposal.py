@@ -217,7 +217,7 @@ class Proposal():
             earliest_end = min(observation_end, maintenance_end)
 
             overlap = (earliest_end - latest_start).total_seconds()
-            if overlap > 0:
+            if overlap >= 0: # If there's an overlap or edge clash, the constraint is not met
                 return False  # Clash detected
 
         return True  # No clash
