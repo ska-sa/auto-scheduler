@@ -38,11 +38,10 @@ def get_timetable(timetable_id: int):
 
 
 def get_next_timetable_id():
-    cursor = timetable_collection.find().sort({"id": -1}).limit(1)
+    cursor = timetable_collection.find().sort("id", -1).limit(1)
     for timetable in cursor:
         return document_to_timetable_model(timetable).id + 1
-    else:
-        return 1
+    return 1
 
 
 def rename_timetable(timetable_id: int, new_name: str):

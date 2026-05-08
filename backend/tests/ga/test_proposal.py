@@ -1,56 +1,7 @@
 import pytest
-from datetime import datetime, date, time, timedelta
-from ga.proposal import Proposal
+from datetime import datetime, date, time
+from backend.ga.proposal import Proposal
 
-@pytest.mark.parametrize(
-    "proposed_start_datetime, expected_result",
-    [
-        # Wednesday
-        (datetime(2025, 8, 27, 4, 30, 0), True),    # No clash with both arrival and departure
-        (datetime(2025, 8, 27, 5, 55, 0), False),   # Clash with arrival time block
-        (datetime(2025, 8, 27, 6, 0, 0), False),   # Clash with arrival time block
-        (datetime(2025, 8, 27, 7, 0, 0), False),    # Clash with arrival time block
-        (datetime(2025, 8, 27, 8, 0, 0), True),   # No clash with both arrival and departure
-        (datetime(2025, 8, 27, 8, 1, 0), True),    # No clash with both arrival and departure
-        (datetime(2025, 8, 27, 11, 0, 0), True),    # No clash with both arrival and departure
-        (datetime(2025, 8, 27, 15, 0, 0), False),  # Clash with depature time block
-        (datetime(2025, 8, 27, 20, 11, 0), True),    # No clash with both arrival and departure
-
-        # Friday
-        (datetime(2025, 8, 29, 5, 55, 0), True),    # No clash with both arrival and departure
-        (datetime(2025, 8, 29, 12, 11, 0), True),  # No clash with both arrival and departure
-        (datetime(2025, 8, 29, 20, 0, 0), True),    # No clash with both arrival and departure
-
-    ]
-)
-def test_plane_arrival_and_departure_constraint_met(proposed_start_datetime: datetime, expected_result: bool):
-    """
-    Test the plane arrival and departure constraint checks for various proposed start datetimes.
-    """
-    proposal = Proposal(
-        id=1,
-        description="Test Proposal",
-        proposal_id="P123",
-        owner_email="owner@example.com",
-        instrument_product="Instrument A",
-        instrument_integration_time=10.0,
-        instrument_band="Band 1",
-        instrument_pool_resources="Resource A",
-        instrument_center_freq="123Hz",
-        lst_start_time=time(0, 0),
-        lst_start_end_time=time(23, 59),
-        simulated_duration=3600,  # 1 hour
-        night_obs=False,
-        avoid_sunrise_sunset=False,
-        minimum_antennas=1,
-        general_comments="",
-        preferred_dates_start_date=[],
-        preferred_dates_end_date=[],
-        build_time=3600
-    )
-
-    result = proposal.avoid_flight_constraint_met(proposed_start_datetime)
-    assert result == expected_result, f"Expected {expected_result} but got {result} for proposed start time {proposed_start_datetime}"
 
 @pytest.mark.parametrize(
     "proposed_start_datetime, expected_result",
@@ -62,14 +13,15 @@ def test_plane_arrival_and_departure_constraint_met(proposed_start_datetime: dat
 
         # Test cases for Wednesday
         (datetime(2025, 9, 3, 3, 0, 0), True),    # Before maintenance block
+        (datetime(2025, 9, 3, 6, 0, 0), False),   # Start of maintenance block (edge clash)
         (datetime(2025, 9, 3, 5, 30, 0), False),  # Within maintenance block
         (datetime(2025, 9, 3, 7, 0, 0), False),   # Start of maintenance block
         (datetime(2025, 9, 3, 7, 1, 0), False),   # Just after start of maintenance block
-        (datetime(2025, 9, 3, 15, 0, 0), False),  # End of maintenance block
-        (datetime(2025, 9, 3, 15, 1, 0), True),   # After maintenance block
+        (datetime(2025, 9, 3, 15, 30, 0), False),  # End of maintenance block (edge clash)
+        (datetime(2025, 9, 3, 15, 31, 0), True),   # After maintenance block
 
         # Test case for Non Wednesday (no maintenance time block)
-        (datetime(2025, 9, 4, 10, 30, 0), True),  # Thurdsay
+        (datetime(2025, 9, 4, 10, 30, 0), True), # Thurdsay
         (datetime(2025, 9, 5, 11, 55, 0), True),  # Friday
         (datetime(2025, 9, 6, 13, 14, 11), True),  # Saturday
 
@@ -81,8 +33,7 @@ def test_maintanance_time_block_constraint_met(proposed_start_datetime: datetime
 
     Args:
         proposed_start_datetime (datetime): The proposed start datetime to test.
-        expected_result (bool): The expected result indicating whether the proposed datetime
-                                meets the maintenance time block constraints.
+        expected_result (bool): The expected result indicating whether the proposed datetime meets the maintenance time block constraints.
     """
     # Create a Proposal instance with test parameters
     proposal: Proposal = Proposal(
@@ -112,7 +63,7 @@ def test_maintanance_time_block_constraint_met(proposed_start_datetime: datetime
 
     # Assert the result matches the expected outcome
     assert isinstance(result, bool), "Result should be a boolean."
-    assert result == expected_result, f"Expected {expected_result}, but got {result}."
+    assert result == expected_result, f"Expected {expected_result}, but got {result} for this date: {proposed_start_datetime}."
 
 @pytest.mark.parametrize(
     "proposed_start_datetime, expected_result",

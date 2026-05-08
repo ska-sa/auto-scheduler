@@ -245,6 +245,8 @@ class Individual:
             None 
         """ 
         n: int = len(self.schedules) 
+        if n == 0: # Exit if individual has no schedules
+            return
         num_mutations: int = 1
         indexes: list[int] = random.sample(range(n), num_mutations) 
 

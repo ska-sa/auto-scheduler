@@ -1,6 +1,6 @@
 import pytest
-from shared.timetable_generator import generate_timetable, regenerate_timetable
-from model import ProposalModel, CreateTimetableModel, TimetableModel
+from backend.shared.timetable_generator import generate_timetable, regenerate_timetable
+from backend.model import ProposalModel, CreateTimetableModel, TimetableModel
 from datetime import date
 
 # Sample proposal models for testing
@@ -78,28 +78,32 @@ PROPOSAL_MODELS: list[ProposalModel] = [
         CreateTimetableModel(
             start_date="2023-10-01",
             end_date="2023-10-03",
-            proposals=PROPOSAL_MODELS[:2]
+            proposals=PROPOSAL_MODELS[:2],
+            maintenance_on=False,
         ),
         TimetableModel(
             id=1,
             name="Test Timetable 1",
             start_date="2023-10-01",
             end_date="2023-10-03",
-            proposals=PROPOSAL_MODELS[:2]
+            proposals=PROPOSAL_MODELS[:2],
+            maintenance_on=False,
         )
     ),
     (
         CreateTimetableModel(
             start_date="2023-09-05",
             end_date="2023-09-05",
-            proposals=[]
+            proposals=[],
+            maintenance_on=False,
         ),
         TimetableModel(
             id=1,
             name="Test Timetable 1",
             start_date="2023-09-05",
             end_date="2023-09-05",
-            proposals=[]
+            proposals=[],
+            maintenance_on=False,
         )
     ),
 ])
@@ -156,21 +160,24 @@ def test_generate_timetable(create_timetable: CreateTimetableModel, expected_tim
         name="Test Timetable 1",
         start_date="2023-10-01",
         end_date="2023-10-31",
-        proposals=PROPOSAL_MODELS[1:]
+        proposals=PROPOSAL_MODELS[1:],
+        maintenance_on=False,
     ),
     TimetableModel(
         id=2,
         name="Test Timetable 2",
         start_date="2024-11-01",
         end_date="2024-11-30",
-        proposals=PROPOSAL_MODELS
+        proposals=PROPOSAL_MODELS,
+        maintenance_on=False,
     ),
     TimetableModel(
         id=3,
         name="Test Timetable 3",
         start_date="2023-12-01",
         end_date="2023-12-15",
-        proposals=[]
+        proposals=[],
+            maintenance_on=False,
     )
 ])
 def test_regenerate_timetable(timetable: TimetableModel):
