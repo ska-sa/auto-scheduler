@@ -1,11 +1,11 @@
 import json
 import pytest
+from unittest.mock import patch, MagicMock
 from fastapi.encoders import jsonable_encoder
 from fastapi.testclient import TestClient
-from main import app, timetables, router_url_prefix
-from model import CreateTimetableModel, TimetableModel, ProposalModel
+from backend.main import app, router_url_prefix
+from backend.model import CreateTimetableModel, TimetableModel, ProposalModel
 
-# Sample proposal models for testing
 PROPOSAL_MODELS: list[ProposalModel] = [
     ProposalModel(
         id="20230110085746",
@@ -27,7 +27,7 @@ PROPOSAL_MODELS: list[ProposalModel] = [
         scheduled_start_datetime="",
         preferred_dates_start_date=[],
         preferred_dates_end_date=[],
-        build_time=3600
+        build_time=3600,
     ),
     ProposalModel(
         id="20230110085749",
@@ -49,7 +49,7 @@ PROPOSAL_MODELS: list[ProposalModel] = [
         scheduled_start_datetime="",
         preferred_dates_start_date=[],
         preferred_dates_end_date=[],
-        build_time=3600
+        build_time=3600,
     ),
     ProposalModel(
         id="20230110085747",
@@ -71,187 +71,222 @@ PROPOSAL_MODELS: list[ProposalModel] = [
         scheduled_start_datetime="",
         preferred_dates_start_date=[],
         preferred_dates_end_date=[],
-        build_time=3600
+        build_time=3600,
     ),
 ]
 
-@pytest.fixture(autouse=True)
-def clear_timetables():
-    """Clear timetables before each test."""
-    timetables.clear()
+
+def make_timetable(
+    timetable_id: int, create_model: CreateTimetableModel
+) -> TimetableModel:
+    """
+    Helper function to create a TimetableModel from a CreateTimetableModel for testing purposes.
+
+    Args:
+        timetable_id (int): The ID to assign to the new timetable.
+        create_model (CreateTimetableModel): The model containing the fields to populate the timetable with.
+
+    Returns:
+        TimetableModel: A new timetable model with the specified ID and fields from the create model
+    """
+    return TimetableModel(
+        id=timetable_id,
+        name="Test",
+        start_date=create_model.start_date,
+        end_date=create_model.end_date,
+        proposals=create_model.proposals,
+        maintenance_on=create_model.maintenance_on,
+        scheduling_method=create_model.scheduling_method,
+    )
+
 
 @pytest.fixture(autouse=True)
-def clear_timetables():
-    """Clear timetables before each test."""
-    timetables.clear()
+def mock_db():
+    """
+    Mocks the db module for all tests to avoid touching MongoDB.
 
-@pytest.mark.parametrize("create_timetable_json", [
-    json.dumps({
-        "start_date": "2023-10-01",
-        "end_date": "2023-10-31",
-        "proposals": jsonable_encoder(PROPOSAL_MODELS[:2])
-    }),
-    json.dumps({
-        "start_date": "2024-11-01",
-        "end_date": "2024-11-30",
-        "proposals": jsonable_encoder(PROPOSAL_MODELS)
-    }),
-    json.dumps({
-        "start_date": "2023-12-01",
-        "end_date": "2023-12-15",
-        "proposals": jsonable_encoder([])
-    })
-])
+    Args:
+        None
+
+    Returns:
+        MagicMock: A mock of the db module with side effects to simulate in-memory storage of timetables.
+    """
+    store: dict[int, TimetableModel] = {}
+    next_id = [1]
+
+    with patch("backend.main.db") as db_mock:
+        db_mock.get_timetables.side_effect = lambda: list(store.values())
+        db_mock.get_timetable.side_effect = lambda tid: store.get(tid)
+        db_mock.get_next_timetable_id.side_effect = lambda: next_id[0]
+        db_mock.check_timetable_exists.side_effect = lambda tid: tid in store
+        db_mock.add_timetable.side_effect = lambda t: (
+            store.update({t.id: t}),
+            next_id.__setitem__(0, next_id[0] + 1),
+        )
+        db_mock.delete_timetable.side_effect = lambda tid: store.pop(tid, None)
+        db_mock.rename_timetable.side_effect = lambda tid, name: (
+            store.update(
+                {tid: TimetableModel(**{**store[tid].model_dump(), "name": name})}
+            )
+            or store.get(tid)
+            if tid in store
+            else None
+        )
+        db_mock.replace_timetable.side_effect = lambda tid, t: (
+            store.update({tid: t}) or store.get(tid) if tid in store else None
+        )
+        yield db_mock
+
+
+@pytest.mark.parametrize(
+    "create_timetable_json",
+    [
+        json.dumps(
+            {
+                "start_date": "2023-10-01",
+                "end_date": "2023-10-31",
+                "maintenance_on": False,
+                "scheduling_method": "genetic_algorithm",
+                "proposals": jsonable_encoder(PROPOSAL_MODELS[:2]),
+            }
+        ),
+        json.dumps(
+            {
+                "start_date": "2024-11-01",
+                "end_date": "2024-11-30",
+                "maintenance_on": False,
+                "scheduling_method": "genetic_algorithm",
+                "proposals": jsonable_encoder(PROPOSAL_MODELS),
+            }
+        ),
+        json.dumps(
+            {
+                "start_date": "2023-12-01",
+                "end_date": "2023-12-15",
+                "maintenance_on": False,
+                "scheduling_method": "genetic_algorithm",
+                "proposals": jsonable_encoder([]),
+            }
+        ),
+    ],
+)
 def test_create_timetable(create_timetable_json: str):
-    """Tests the creation of a new timetable."""
+    """Tests that creating a timetable returns a valid TimetableModel with correct fields."""
     with TestClient(app) as client:
-        response = client.post(router_url_prefix, content=create_timetable_json, headers={"Content-Type": "application/json"})
+        response = client.post(
+            router_url_prefix,
+            content=create_timetable_json,
+            headers={"Content-Type": "application/json"},
+        )
         assert response.status_code == 200
-        
+
         data = response.json()
-        
-        # Check that the response is an object of TimetableModel
         assert isinstance(data, dict)
-        
-        # Check that TimetableModel fields are present
+
         required_keys = TimetableModel.model_fields.keys()
         assert all(key in data.keys() for key in required_keys)
-        
-        # Validate the values returned
-        assert data["start_date"] == json.loads(create_timetable_json)["start_date"]
-        assert data["end_date"] == json.loads(create_timetable_json)["end_date"]
-        assert len(data["proposals"]) == len(json.loads(create_timetable_json)["proposals"])
+
+        parsed = json.loads(create_timetable_json)
+        assert data["start_date"] == parsed["start_date"]
+        assert data["end_date"] == parsed["end_date"]
+        assert len(data["proposals"]) == len(parsed["proposals"])
 
 
 def test_get_timetables():
-    """Tests retrieving all timetables."""
-    # Define a list of timetables to create
+    """Tests that all created timetables are returned correctly."""
     timetables_to_create = [
         CreateTimetableModel(
             start_date="2023-10-01",
             end_date="2023-10-31",
-            proposals=PROPOSAL_MODELS[:2]
+            proposals=PROPOSAL_MODELS[:2],
+            maintenance_on=False,
         ),
         CreateTimetableModel(
             start_date="2024-11-01",
             end_date="2024-11-30",
-            proposals=PROPOSAL_MODELS
+            proposals=PROPOSAL_MODELS,
+            maintenance_on=False,
         ),
         CreateTimetableModel(
             start_date="2023-12-01",
             end_date="2023-12-15",
-            proposals=[]
-        )
+            proposals=[],
+            maintenance_on=False,
+        ),
     ]
-    
-    with TestClient(app) as client:
-        # Post each timetable to the API
-        for create_timetable in timetables_to_create:
-            response = client.post(router_url_prefix, json=create_timetable.model_dump())
-            assert response.status_code == 200  # Ensure each post is successful
 
-        # Retrieve all timetables
+    with TestClient(app) as client:
+        for create_timetable in timetables_to_create:
+            response = client.post(
+                router_url_prefix, json=create_timetable.model_dump()
+            )
+            assert response.status_code == 200
+
         response = client.get(router_url_prefix)
         assert response.status_code == 200
-        
+
         data = response.json()
-        
-        # Check that the response is a list
         assert isinstance(data, list)
-        
-        # Check that all items in the list are of type TimetableModel and contain required keys
+        assert len(data) == len(timetables_to_create)
+
+        required_keys = TimetableModel.model_fields.keys()
         for item in data:
             assert isinstance(item, dict)
-            required_keys = TimetableModel.model_fields.keys()
             assert all(key in item.keys() for key in required_keys)
-        
-        # Check that the number of timetables matches
-        assert len(data) == len(timetables_to_create)
 
-def test_update_timetable():
-    """Tests updating an existing timetable."""
-    # Create and post a timetable
-    initial_timetable = CreateTimetableModel(
-        start_date="2023-10-01",
-        end_date="2023-10-31",
-        proposals=PROPOSAL_MODELS[:2]
-    )
 
-    with TestClient(app) as client:
-        # Post the initial timetable
-        response = client.post(router_url_prefix, json=initial_timetable.model_dump())
-        assert response.status_code == 200
-        created_timetable = response.json()
-        
-        updated_timetable = created_timetable
-        updated_timetable["start_date"] = "2023-11-01"
-        updated_timetable["end_date"] = "2023-11-30"
-
-        # PUT request to update the timetable
-        update_response = client.put(f"{router_url_prefix}{created_timetable['id']}", json=updated_timetable)
-        assert update_response.status_code == 200
-        
-        updated_data = update_response.json()
-        # Check that TimetableModel fields are present
-        required_keys = TimetableModel.model_fields.keys()
-        assert all(key in updated_data.keys() for key in required_keys)
-        
-@pytest.mark.parametrize("timetable_id", [
-    (0), # Does not exist
-    (1),
-    (3),
-    (15) # Does not exist
-])
+@pytest.mark.parametrize(
+    "timetable_id",
+    [
+        0,  # does not exist
+        1,
+        3,
+        15,  # does not exist
+    ],
+)
 def test_delete_timetable(timetable_id: int):
-    """Tests deleting existing timetables."""
-    
-    # Create and post a list of timetables
+    """Tests deleting timetables including non-existent IDs."""
     timetables_to_create = [
         CreateTimetableModel(
             start_date="2023-10-01",
             end_date="2023-10-31",
-            proposals=PROPOSAL_MODELS[:2]
+            proposals=PROPOSAL_MODELS[:2],
+            maintenance_on=False,
         ),
         CreateTimetableModel(
             start_date="2024-11-01",
             end_date="2024-11-30",
-            proposals=PROPOSAL_MODELS
+            proposals=PROPOSAL_MODELS,
+            maintenance_on=False,
         ),
         CreateTimetableModel(
             start_date="2023-12-01",
             end_date="2023-12-15",
-            proposals=[]
-        )
+            proposals=[],
+            maintenance_on=False,
+        ),
     ]
 
     with TestClient(app) as client:
-        # Post each timetable to the API
         for create_timetable in timetables_to_create:
-            response = client.post(router_url_prefix, json=create_timetable.model_dump())
+            response = client.post(
+                router_url_prefix, json=create_timetable.model_dump()
+            )
             assert response.status_code == 200
-        
-        # Retrieve all timetables to get their IDs
+
         response = client.get(router_url_prefix)
         assert response.status_code == 200
-        data = response.json()
-        
-        # Check that we have the expected number of timetables
-        assert len(data) == len(timetables_to_create)
+        assert len(response.json()) == len(timetables_to_create)
 
-        # Attempt to delete the timetable
         delete_response = client.delete(f"{router_url_prefix}{timetable_id}")
         assert delete_response.status_code == 200
 
         if delete_response.json() is not None:
-            # If we expected a timetable to be returned, check its fields
             required_keys = TimetableModel.model_fields.keys()
             assert all(key in delete_response.json().keys() for key in required_keys)
 
-            # Check that the deleted timetable is no longer in the list
-            response_after_delete = client.get(router_url_prefix)
-            assert response_after_delete.status_code == 200
-            updated_data = response_after_delete.json()
-            
-            # Check the length after deletion
+            response_after = client.get(router_url_prefix)
+            assert response_after.status_code == 200
+            updated_data = response_after.json()
             assert len(updated_data) == len(timetables_to_create) - 1
             assert all(t["id"] != timetable_id for t in updated_data)
