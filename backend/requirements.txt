@@ -105,3 +105,8 @@ virtualenv==20.27.1
 watchfiles==1.1.0
 websockets==15.0.1
 xlrd==2.0.1
+gymnasium==1.2.0
+tqdm==4.67.1
+lst-pressure==1.8.6
+intervaltree
+pydantic==2.11.7
