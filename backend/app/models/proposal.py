@@ -1,5 +1,5 @@
 from datetime import datetime, date, time, timedelta
-from ..utils import (
+from ..utils.astronomy import (
     lst_to_utc,
     get_night_window,
     get_sunrise_sunset,
