@@ -1,8 +1,10 @@
-networks:
-  shared-network:
-    driver: bridge
-
 services:
+  mongodb:
+    image: mongo:latest
+    volumes:
+      - db-data:/data/db
+    ports:
+      - "27017:27017"
   auto-scheduler-frontend-service:
     image: auto-scheduler-frontend-image
     container_name: auto-scheduler-frontend-container
@@ -11,8 +13,8 @@ services:
       dockerfile: Dockerfile
     ports:
       - "4200:4200"
-    networks:
-      - shared-network
+    depends_on:
+      - auto-scheduler-backend-service
   auto-scheduler-backend-service:
     image: auto-scheduler-backend-image
     container_name: auto-scheduler-backend-container
@@ -21,33 +23,7 @@ services:
       dockerfile: Dockerfile
     ports:
       - "8000:8000"
-    environment:
-      - RL_BACKEND_URL=http://auto-scheduler-rlscheduler-api:8000
-    volumes:
-      - ./backend/outputs:/app/outputs
     depends_on:
       - mongodb
-    networks:
-      - shared-network
-  scheduler-api:
-    # NB! You need to build this image separately using docker-compose in kat-rlscheduler repo
-    image: kat-rlscheduler-scheduler-api:latest
-    container_name: auto-scheduler-rlscheduler-api
-    ports:
-      - "8001:8000"
-    environment:
-      - PYTHONUNBUFFERED=1
-    networks:
-      - shared-network
-
-  mongodb:
-    image: mongo:latest
-    volumes:
-      - db-data:/data/db
-    ports:
-      - "27017:27017"
-    networks:
-      - shared-network
-
 volumes:
   db-data:
