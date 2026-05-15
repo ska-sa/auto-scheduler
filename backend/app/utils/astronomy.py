@@ -66,7 +66,7 @@ SKA_LATITUDE: float = degrees_string_to_float(SKA_LATITUDE_STR)
 SKA_LONGITUDE: float = degrees_string_to_float(SKA_LONGITUDE_STR)
 
 
-def get_global_vars() -> tuple[date, date, list[dict]]:
+def get_global_vars() -> tuple[date, date, list[dict], bool]:
     """
     Get the current values of the global variables from the JSON file.
 
@@ -74,7 +74,7 @@ def get_global_vars() -> tuple[date, date, list[dict]]:
         None
 
     Returns:
-        tuple[date, date, list[dict]]: The current values of START_DATE, END_DATE, and PROPOSALS.
+        tuple[date, date, list[dict], bool]: The current values of START_DATE, END_DATE, PROPOSALS, and MAINTENANCE_ON.
     """
     try:
         with open(GLOBAL_VARS_FILE, "r") as file:
@@ -82,15 +82,17 @@ def get_global_vars() -> tuple[date, date, list[dict]]:
             start_date = date.fromisoformat(data["START_DATE"])
             end_date = date.fromisoformat(data["END_DATE"])
             proposals = data["PROPOSALS"]
-            return start_date, end_date, proposals
+            maintenance_on = data.get("MAINTENANCE_ON", False)
+            return start_date, end_date, proposals, maintenance_on
     except FileNotFoundError:
-        return date(2024, 1, 1), date(2024, 1, 22), []
+        return date(2024, 1, 1), date(2024, 1, 22), [], False
 
 
 def update_global_vars(
     start_date: date = date.today(),
     end_date: date = date.today(),
     proposals: list[dict] = [],
+    maintenance_on: bool = False,
 ) -> None:
     """
     Update the global variables and write them to the JSON file.
@@ -99,6 +101,7 @@ def update_global_vars(
         start_date (date): The new start date.
         end_date (date): The new end date.
         proposals (list[dict]): The new list of proposal data.
+        maintenance_on (bool): The new maintenance mode status.
 
     Returns:
         None
@@ -107,6 +110,7 @@ def update_global_vars(
         "START_DATE": start_date.isoformat(),
         "END_DATE": end_date.isoformat(),
         "PROPOSALS": proposals,
+        "MAINTENANCE_ON": maintenance_on,
     }
     with open(GLOBAL_VARS_FILE, "w") as file:
         json.dump(data, file)
