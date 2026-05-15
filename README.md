@@ -1,4 +1,4 @@
-# Genetic Algorithm Auto Scheduler
+# Auto Scheduler
 
 ## Description
 
@@ -12,19 +12,21 @@
 
 ### Cloning the Repository
 
-- `git clone https://github.com/ska-sa/genetic-algorithm-auto-scheduler`
+- `git clone https://github.com/ska-sa/auto-scheduler`
 
 ### Running the Backend:
 
 - Open new terminal, and `cd backend`.
 
-- Create Virtual Environment `virtualenv venv`.
+- Create Virtual Environment `virtualenv .venv`.
 
-- Activate Virtual Environment `. venv/bin/activate`.
+- Activate Virtual Environment `. .venv/bin/activate`.
 
-- Install dependecies `pip install -r requirements.txt`.
+- Install dependencies `pip install -r requirements.txt`.
 
-- Run backend script `python main.py`.
+- Install backend as executable `pip install -e .`
+
+- Run backend script `python -m app.main`.
 
 ### Running the Frontend:
 
@@ -42,9 +44,9 @@
 
 - Build and start app containers `docker-compose up --build`.
 
-### File Structure
+## File Structure
 
-- **backend/**: For the backend files including the FASTAPI for Timetables, and GA module.
+- **backend/**: For the backend files including the FASTAPI for Timetables, GA, RL module etc.
 
 - **frontend/**: For the frontend angular application for generating Timetables.
 
@@ -56,11 +58,15 @@
 
 - **README.md**: This project description file.
 
-## What is Genetic Algorithm?
+## Working Principles
+
+The used approachs inclules genetic algorithm and heuristics
+
+### Genetic Algorithm?
 
 - Genetic Algorithm is a computer science technique that uses natural selection and genetic operations to find the best solution to a problem.
 
-## Genetic Operations
+**Genetic Operations:**
 
 - Encoding of a solution as an Individual.
 
@@ -78,7 +84,7 @@
 
 - Decoding the fittest individuals after N Generations, yielding the best solution.
 
-## Advantages of GA
+**Advantages of GA:**
 
 - Global optimization: As it explores the entire solution space, hence avoiding local optima.
 
@@ -86,7 +92,7 @@
 
 - Parallelism: The population of solutions allows for easy parallel processing.
 
-## Disadvantages of GA
+**Disadvantages of GA:**
 
 - Computational Cost: It can be computationally intensive, especially for large-scale problems.
 
