@@ -1,0 +1,68 @@
+import socket
+from pymongo import MongoClient, ReturnDocument
+
+from backend.model import TimetableModel
+
+# Resolve MongoDB's Host name
+try:
+    socket.gethostbyname("mongodb")
+    HOST_NAME = "mongodb"
+except socket.gaierror:
+    HOST_NAME = "localhost"
+
+# Set up db connection
+client = MongoClient(f"mongodb://{HOST_NAME}:27017/")
+database = client["autoscheduler"]
+timetable_collection = database.get_collection("timetables")
+
+
+def document_to_timetable_model(document: dict):
+    return TimetableModel.model_validate(document)
+
+
+def timetable_model_to_document(timetable_model: TimetableModel):
+    return timetable_model.model_dump()
+
+
+def add_timetable(timetable: TimetableModel):
+    return timetable_collection.insert_one(timetable_model_to_document(timetable))
+
+
+def get_timetables():
+    return [document_to_timetable_model(t) for t in timetable_collection.find()]
+
+
+def get_timetable(timetable_id: int):
+    doc = timetable_collection.find_one({"id": timetable_id})
+    return document_to_timetable_model(doc) if doc else None
+
+
+def get_next_timetable_id():
+    cursor = timetable_collection.find().sort("id", -1).limit(1)
+    for timetable in cursor:
+        return document_to_timetable_model(timetable).id + 1
+    return 1
+
+
+def rename_timetable(timetable_id: int, new_name: str):
+    return timetable_collection.find_one_and_update(
+        filter={"id": timetable_id},
+        update={"$set": {"name": new_name}},
+        return_document=ReturnDocument.AFTER,
+    )
+
+
+def delete_timetable(timetable_id: int):
+    return timetable_collection.find_one_and_delete({"id": timetable_id})
+
+
+def check_timetable_exists(timetable_id: int):
+    return get_timetable(timetable_id) is not None
+
+
+def replace_timetable(timetable_id: int, new_timetable: TimetableModel):
+    return timetable_collection.find_one_and_replace(
+        filter={"id": timetable_id},
+        replacement=timetable_model_to_document(new_timetable),
+        return_document=ReturnDocument.AFTER,
+    )
