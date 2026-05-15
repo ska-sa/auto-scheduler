@@ -6,6 +6,7 @@ __pycache__/
 backend/tmp/*json
 .DS_Store
 backend/.DS_Store
+*.egg-info/
 
 # Frontend files
 package-lock.json
