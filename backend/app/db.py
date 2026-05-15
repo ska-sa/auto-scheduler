@@ -1,7 +1,7 @@
 import socket
 from pymongo import MongoClient, ReturnDocument
 
-from backend.model import TimetableModel
+from .models.timetable_model import TimetableModel
 
 # Resolve MongoDB's Host name
 try:

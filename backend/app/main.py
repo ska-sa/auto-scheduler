@@ -4,18 +4,18 @@ from datetime import date
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-import db
-from .models import (
+from app import db
+from .models.lst_window_utilization import LSTWindowUtilization
+from .models.timetable_model import (
     CreateTimetableModel,
     TimetableModel,
     RenameTimetableRequest,
-    LSTWindowUtilization,
 )
-from .utils import (
+from .utils.timetable_generator import (
     generate_timetable,
     regenerate_timetable,
-    calculate_lst_windows_utilization,
 )
+from .utils.utilization_calculator import calculate_lst_windows_utilization
 
 app = FastAPI()
 router_url_prefix = "/api/v1/timetables/"
@@ -201,7 +201,7 @@ def get_lst_windows_utilization(timetable_id: int, lst_window_duration: int = 36
     return calculate_lst_windows_utilization(timetable_model=timetable, lst_window_duration=lst_window_duration)
 
 def main():
-    uvicorn.run("backend.app.main:app", host='0.0.0.0', port=8000, reload=True)
+    uvicorn.run("app.main:app", host='0.0.0.0', port=8000, reload=True)
 
 if __name__ == "__main__":
     main()
