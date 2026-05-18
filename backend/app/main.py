@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import db
 from .models.lst_window_utilization import LSTWindowUtilization
+from .models.schedule_request import ScheduleRequest
 from .models.timetable_model import (
     CreateTimetableModel,
     TimetableModel,
@@ -16,6 +17,7 @@ from .utils.timetable_generator import (
     regenerate_timetable,
 )
 from .utils.utilization_calculator import calculate_lst_windows_utilization
+from .heuristics.main import schedule_observations
 
 app = FastAPI()
 router_url_prefix = "/api/v1/timetables/"
@@ -97,8 +99,24 @@ async def create_timetable(create_timetable: CreateTimetableModel):
     maintenance_on: bool = create_timetable.maintenance_on
 
     if create_timetable.scheduling_method == "reinforcement_learning":
-        # Create a temporary timetable for the RL request
-        ...
+        temp_timetable = TimetableModel(
+            id=timetable_id,
+            name=timetable_name,
+            start_date=create_timetable.start_date,
+            end_date=create_timetable.end_date,
+            proposals=create_timetable.proposals,
+            maintenance_on=create_timetable.maintenance_on,
+        )
+        num_days = (end_date - start_date).days
+        generated_timetable = schedule_observations(
+            ScheduleRequest(
+                timetable=temp_timetable, 
+                num_days=num_days,
+                sort_fields=['-cadence', 'priority', '-night_observation', '-avoid_sunrise_sunset', '-has_preferred_dates', '-duration'],
+            )
+        )
+        generated_timetable.scheduling_method = "reinforcement_learning"
+
     else:  # Default to genetic_algorithm
         generated_timetable = generate_timetable(timetable_id, timetable_name, start_date, end_date, create_timetable.proposals, maintenance_on)
         generated_timetable.scheduling_method = "genetic_algorithm"
