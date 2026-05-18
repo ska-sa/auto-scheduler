@@ -1,3 +1,4 @@
+import os
 import random
 import uvicorn
 from datetime import date
@@ -219,7 +220,20 @@ def get_lst_windows_utilization(timetable_id: int, lst_window_duration: int = 36
     return calculate_lst_windows_utilization(timetable_model=timetable, lst_window_duration=lst_window_duration)
 
 def main():
-    uvicorn.run("app.main:app", host='0.0.0.0', port=8000, reload=True)
+    watch_dirs: list[str] = []
+
+    for path in os.listdir():
+        # Skip non-directories or logs folder
+        if os.path.isdir(path) and not path.startswith("logs"):
+            watch_dirs.append(path)
+
+    uvicorn.run(
+        "app.main:app",
+        host='0.0.0.0',
+        port=8000,
+        reload=True,
+        reload_dirs=watch_dirs
+    )
 
 if __name__ == "__main__":
     main()
