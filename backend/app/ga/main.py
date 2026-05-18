@@ -941,7 +941,7 @@ def main():
         num_of_generations=10000,
         initial_individuals=initial_individuals,
     )
-    # scheduled_proposals = daily_timetables_combined(num_of_individuals=10, num_of_generations=500)
+    scheduled_proposals = daily_timetables_combined(num_of_individuals=10, num_of_generations=500)
 
 
 if __name__ == "__main__":
