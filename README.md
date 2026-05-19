@@ -62,43 +62,87 @@
 
 The used approachs inclules genetic algorithm and heuristics
 
+## Working Principles
+
+The used approaches includes Genetic Algorithm (GA) and Heuristics.
+
 ### Genetic Algorithm?
 
-- Genetic Algorithm is a computer science technique that uses natural selection and genetic operations to find the best solution to a problem.
+- Genetic Algorithm is a search and optimization technique inspired by natural selection.
 
 **Genetic Operations:**
 
-- Encoding of a solution as an Individual.
+- Encoding a timetable solution as an Individual.
 
-- Generating a list of individuals to form a Population.
+- Generating a Population of timetable Individuals.
 
-- Evolution of Individuals in a Population over N Generations, which includes:
-    
-    - Computing an Individual's fitness in terms of the constraints such as `clash time` and `schedule ratio`.
+- Evolving the Population over N Generations, which includes:
 
-    - Selection of the fittest Individuals as Parents.
+  - Computing fitness using constraints such as `clash time`, `schedule ratio`, and resource usage.
 
-    - Crossover or Mating, which copies genetic material from Parents to Offspring.
+  - Selecting the fittest Individuals as Parents.
 
-    - Mutation, which modifies the genetic material of the generated Offspring.
+  - Crossover or Mating, which combines timetable blocks from Parents.
 
-- Decoding the fittest individuals after N Generations, yielding the best solution.
+  - Mutation, which randomly changes timetable blocks or usable times.
+
+- Decoding the fittest Individual after N Generations to produce the best timetable.
 
 **Advantages of GA:**
 
-- Global optimization: As it explores the entire solution space, hence avoiding local optima.
+- Explores a large solution space and avoids local optima.
 
-- Adaptability and versatility: It can be adapted to various optimization problems, including those with continuous, discrete, and multi-objective constraints.
+- Flexible for different scheduling constraints and objectives.
 
-- Parallelism: The population of solutions allows for easy parallel processing.
+- Works well for complex optimization problems.
 
 **Disadvantages of GA:**
 
-- Computational Cost: It can be computationally intensive, especially for large-scale problems.
+- Computationally expensive for large timetables.
 
-- Parameter Tuning: Finding the optimal settings for parameters like population size, mutation rate, and crossover probabilities.
+- Requires parameter tuning such as mutation rate and population size.
 
-- Lack of Guarantee: There's no guarantee that a genetic algorithm will converge to a global optimum.
+- No guarantee of finding the global optimum.
+
+### Heuristics?
+
+- Heuristics uses predefined usable time ranges to build a timetable sequentially.
+
+**Heuristic Process:**
+
+- Define usable and unusable time ranges such as maintenance windows.
+
+- Iterate from the timetable start time to end time.
+
+- At each usable time slot, check for valid observation proposals.
+
+- If multiple valid proposals exists, randomly pick one from the list.
+
+- Schedule the selected proposal and jump to the end of its block.
+
+- Continue checking the next available times until the timetable end.
+
+**Difference from GA:**
+
+- Heuristics schedules observations sequentially using usable time ranges.
+
+- GA randomly selects proposals or timetable blocks, then randomly selects usable times during evolution.
+
+**Advantages of Heuristics:**
+
+- Faster timetable generation.
+
+- Lower computational cost.
+
+- Easier to control scheduling behaviour.
+
+**Disadvantages of Heuristics:**
+
+- Can miss better timetable combinations.
+
+- More dependent on predefined rules and time ranges.
+
+- Less flexible than GA for global optimization.
 
 ## Constraints
 
