@@ -183,14 +183,15 @@ export class TimetablesComponent {
 
     return {
       summary: `${(usedTime / availableTime * 100).toFixed(2)}% `,
-      tooltip:
-        `Usage Details:
-        Observing: ${observingTime.toFixed(2)} hours
-        Building: ${buildTime.toFixed(2)} hours
-        Maintenance: ${(timetable.maintenance_on) ? numMaintenancePeriods * 9 : 0} hours
-        Unused: ${(availableTime - observingTime - buildTime).toFixed(2)} hours
-        ================================
-        Total: ${hoursTotal.toFixed(2)} hours`,
+      tooltip: [
+        "Usage Details:",
+        `Observing: ${observingTime.toFixed(2)} hours`,
+        `Building: ${buildTime.toFixed(2)} hours`,
+        `Maintenance: ${(timetable.maintenance_on) ? numMaintenancePeriods * 9 : 0} hours`,
+        `Unused: ${(availableTime - observingTime - buildTime).toFixed(2)} hours`,
+        "================================",
+        `Total: ${hoursTotal.toFixed(2)} hours`
+      ].join("\n"),
     };
   }
 }
