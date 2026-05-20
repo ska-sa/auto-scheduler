@@ -110,3 +110,4 @@ tqdm==4.67.1
 lst-pressure==1.8.6
 intervaltree
 pydantic==2.11.7
+katmlutils
