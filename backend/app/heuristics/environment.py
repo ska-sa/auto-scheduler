@@ -7,7 +7,7 @@ import datetime
 import math
 import pandas as pd
 
-from ..utils.astronomy import get_UTC_sunrise_sunset_times, lst_to_utc
+from katmlutils.utils import get_UTC_sunrise_sunset_times, lst_to_utc
 
 from .data_models import ObservationBlock, UnavailableTime, ProposalModel, TimetableModel
 

@@ -2,7 +2,7 @@ from datetime import date, time, timedelta, datetime, timezone
 
 from ..models.timetable_model import TimetableModel
 from ..models.lst_window_utilization import LSTWindowUtilization
-from .astronomy import lst_to_utc, get_night_window
+from katmlutils.utils import lst_to_utc, get_night_window
 
 
 def _seconds_to_time(seconds: int) -> time:

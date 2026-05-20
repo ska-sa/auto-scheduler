@@ -5,7 +5,7 @@ from typing import List, Dict, Any
 import datetime
 
 import pandas as pd
-from ..utils.astronomy import parse_time
+from katmlutils.utils import parse_time
 
 from .data_models import ObservationBlock, ProposalModel
 

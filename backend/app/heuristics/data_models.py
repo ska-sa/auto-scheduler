@@ -2,7 +2,7 @@ import datetime
 from typing import List
 from ..models.proposal_model import ProposalModel
 from ..models.timetable_model import TimetableModel
-from ..utils.astronomy import parse_time
+from katmlutils.utils import parse_time
 
 
 class ObservationBlock:

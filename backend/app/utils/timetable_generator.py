@@ -3,7 +3,7 @@ from ..models.proposal import Proposal
 from ..models.proposal_model import ProposalModel
 from ..models.timetable_model import TimetableModel
 from ..ga.main import Individual, Timetable, Genetic_Algorithm
-from .astronomy import parse_time, update_global_vars
+from katmlutils.utils import parse_time, update_global_vars
 
 def proposal_model_to_proposal(proposal_model: ProposalModel) -> Proposal:
     """Converts a ProposalModel instance to a Proposal instance."""

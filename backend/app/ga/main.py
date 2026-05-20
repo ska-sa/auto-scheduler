@@ -6,7 +6,7 @@ from timeit import default_timer as timer
 from datetime import date, datetime, timedelta, time
 
 from ..models.proposal import Proposal
-from ..utils.astronomy import (
+from katmlutils.utils import (
     get_global_vars,
     update_global_vars,
     get_plane_arrival_and_departure_blocks,

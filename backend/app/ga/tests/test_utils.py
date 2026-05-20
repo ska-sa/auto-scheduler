@@ -1,6 +1,6 @@
 import pytest
 from datetime import date, time, datetime, timedelta
-from ...utils.astronomy import lst_to_utc, get_sunrise_sunset, get_plane_arrival_and_departure_blocks, get_night_window
+from katmlutils.utils import lst_to_utc, get_sunrise_sunset, get_plane_arrival_and_departure_blocks, get_night_window
 
 SARAO_CPT_LAT: float = -33.94470
 SARAO_CPT_LON: float = 18.47810
