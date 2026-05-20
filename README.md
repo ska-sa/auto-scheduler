@@ -1,4 +1,4 @@
-# Genetic Algorithm Auto Scheduler
+# Auto Scheduler
 
 ## Description
 
@@ -12,19 +12,21 @@
 
 ### Cloning the Repository
 
-- `git clone https://github.com/ska-sa/genetic-algorithm-auto-scheduler`
+- `git clone https://github.com/ska-sa/auto-scheduler`
 
 ### Running the Backend:
 
 - Open new terminal, and `cd backend`.
 
-- Create Virtual Environment `virtualenv venv`.
+- Create Virtual Environment `virtualenv .venv`.
 
-- Activate Virtual Environment `. venv/bin/activate`.
+- Activate Virtual Environment `. .venv/bin/activate`.
 
-- Install dependecies `pip install -r requirements.txt`.
+- Install dependencies `pip install -r requirements.txt`.
 
-- Run backend script `python main.py`.
+- Install backend as executable `pip install -e .`
+
+- Run backend script `python -m app.main`.
 
 ### Running the Frontend:
 
@@ -42,9 +44,9 @@
 
 - Build and start app containers `docker-compose up --build`.
 
-### File Structure
+## File Structure
 
-- **backend/**: For the backend files including the FASTAPI for Timetables, and GA module.
+- **backend/**: For the backend files including the FASTAPI for Timetables, GA, RL module etc.
 
 - **frontend/**: For the frontend angular application for generating Timetables.
 
@@ -56,43 +58,91 @@
 
 - **README.md**: This project description file.
 
-## What is Genetic Algorithm?
+## Working Principles
 
-- Genetic Algorithm is a computer science technique that uses natural selection and genetic operations to find the best solution to a problem.
+The used approachs inclules genetic algorithm and heuristics
 
-## Genetic Operations
+## Working Principles
 
-- Encoding of a solution as an Individual.
+The used approaches includes Genetic Algorithm (GA) and Heuristics.
 
-- Generating a list of individuals to form a Population.
+### Genetic Algorithm?
 
-- Evolution of Individuals in a Population over N Generations, which includes:
-    
-    - Computing an Individual's fitness in terms of the constraints such as `clash time` and `schedule ratio`.
+- Genetic Algorithm is a search and optimization technique inspired by natural selection.
 
-    - Selection of the fittest Individuals as Parents.
+**Genetic Operations:**
 
-    - Crossover or Mating, which copies genetic material from Parents to Offspring.
+- Encoding a timetable solution as an Individual.
 
-    - Mutation, which modifies the genetic material of the generated Offspring.
+- Generating a Population of timetable Individuals.
 
-- Decoding the fittest individuals after N Generations, yielding the best solution.
+- Evolving the Population over N Generations, which includes:
 
-## Advantages of GA
+  - Computing fitness using constraints such as `clash time`, `schedule ratio`, and resource usage.
 
-- Global optimization: As it explores the entire solution space, hence avoiding local optima.
+  - Selecting the fittest Individuals as Parents.
 
-- Adaptability and versatility: It can be adapted to various optimization problems, including those with continuous, discrete, and multi-objective constraints.
+  - Crossover or Mating, which combines timetable blocks from Parents.
 
-- Parallelism: The population of solutions allows for easy parallel processing.
+  - Mutation, which randomly changes timetable blocks or usable times.
 
-## Disadvantages of GA
+- Decoding the fittest Individual after N Generations to produce the best timetable.
 
-- Computational Cost: It can be computationally intensive, especially for large-scale problems.
+**Advantages of GA:**
 
-- Parameter Tuning: Finding the optimal settings for parameters like population size, mutation rate, and crossover probabilities.
+- Explores a large solution space and avoids local optima.
 
-- Lack of Guarantee: There's no guarantee that a genetic algorithm will converge to a global optimum.
+- Flexible for different scheduling constraints and objectives.
+
+- Works well for complex optimization problems.
+
+**Disadvantages of GA:**
+
+- Computationally expensive for large timetables.
+
+- Requires parameter tuning such as mutation rate and population size.
+
+- No guarantee of finding the global optimum.
+
+### Heuristics?
+
+- Heuristics uses predefined usable time ranges to build a timetable sequentially.
+
+**Heuristic Process:**
+
+- Define usable and unusable time ranges such as maintenance windows.
+
+- Iterate from the timetable start time to end time.
+
+- At each usable time slot, check for valid observation proposals.
+
+- If multiple valid proposals exists, randomly pick one from the list.
+
+- Schedule the selected proposal and jump to the end of its block.
+
+- Continue checking the next available times until the timetable end.
+
+**Difference from GA:**
+
+- Heuristics schedules observations sequentially using usable time ranges.
+
+- GA randomly selects proposals or timetable blocks, then randomly selects usable times during evolution.
+
+**Advantages of Heuristics:**
+
+- Faster timetable generation.
+
+- Lower computational cost.
+
+- Easier to control scheduling behaviour.
+
+**Disadvantages of Heuristics:**
+
+- Can miss better timetable combinations.
+
+- More dependent on predefined rules and time ranges.
+
+- Less flexible than GA for global optimization.
 
 ## Constraints
 

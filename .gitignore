@@ -1,22 +1,15 @@
 # Backend files
 venv/
+.venv/
 __pycache__/
 .pytest_cache/
-
-
-# Backend Temporal files
 backend/tmp/*json
-
-
-# MacOS files
 .DS_Store
 backend/.DS_Store
+*.egg-info/
+*.log
 
-# Data
-fake/
-proposals/
-
-# Angular files
+# Frontend files
 package-lock.json
 node_modules/
 package-lock.json
