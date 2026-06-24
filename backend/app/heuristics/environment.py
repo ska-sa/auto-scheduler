@@ -207,7 +207,7 @@ class AutoSchedulerEnv(gym.Env):
                 # have to take into account the duration of each block
 
                 duration_in_slots = math.ceil(block.duration / self.minutes_per_slot)
-                block_valid_start_times[i, unavailable_start_slot - duration_in_slots + 1:unavailable_end_slot] = 0
+                block_valid_start_times[i, max(0, unavailable_start_slot - duration_in_slots) + 1:unavailable_end_slot] = 0
 
         self._timesteps_until_end_of_next_start_window = np.full((self.num_blocks, self.num_slots), -1)
 

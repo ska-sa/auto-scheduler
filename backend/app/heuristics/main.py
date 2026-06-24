@@ -115,7 +115,7 @@ def schedule_observations(request: ScheduleRequest) -> TimetableModel:
         first_wednesday = (2 - offset) % 7
 
         unavailable_times += [UnavailableTime(
-            start_time=datetime.time(5),
+            start_time=datetime.time(6),
             end_time=datetime.time(15),
             start_day=i,
         ) for i in range(first_wednesday, request.num_days, 7)]
