@@ -20,6 +20,8 @@ export class BarChartComponent implements OnInit, OnChanges {
   selectedWindowMinutes: number = 60;
   viewOptions: string[] = ['Combined', 'Day', 'Night'];
   selectedView: string = 'Combined';
+  binSizeOptions: string[] = ['Combined', 'Day', 'Week', 'Month'];
+  selectedBinSize: string = 'Combined';
   isLoading: boolean = false;
 
   LSTWindowsUtilization: LSTWindowUtilization[] = [];
@@ -43,6 +45,10 @@ export class BarChartComponent implements OnInit, OnChanges {
       this.buildChart();
       this.isLoading = false; // Recreates a fresh chart instance
     }, 10);
+  }
+
+  onBinSizeChange(): void {
+    console.log(this.selectedBinSize);
   }
 
   ngOnChanges(changes: SimpleChanges): void {

@@ -16,6 +16,14 @@
         }
       </select>
     </div>
+    <div class="control-group">
+      <label for="binSize">Group by:</label>
+      <select id="binSize" [(ngModel)]="selectedBinSize" (ngModelChange)="onBinSizeChange()">
+        @for (opt of binSizeOptions; track opt) {
+          <option [value]="opt">{{ opt }}</option>
+        }
+      </select>
+    </div>
   </div>
 
   @if (isLoading) {
