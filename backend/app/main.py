@@ -4,6 +4,8 @@ import uvicorn
 from datetime import date
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from typing import Literal
+from datetime import datetime
 
 from app import db
 from .models.lst_window_utilization import LSTWindowUtilization
@@ -203,13 +205,14 @@ def delete_timetable(timetable_id: int):
     return db.delete_timetable(timetable_id)
 
 @app.get(router_url_prefix + "{timetable_id}/lst_windows_utilization", response_model=list[LSTWindowUtilization] | None)
-def get_lst_windows_utilization(timetable_id: int, lst_window_duration: int = 3600):
+def get_lst_windows_utilization(timetable_id: int, lst_window_duration: int = 3600, group_by: Literal["week", "month"] | None = None):
     """
     Gets a timetable's LST windows utilization for a given window size.
 
     Args:
         timetable_id (int): ID of the timetable whose LST utilization is to be calculated.
         lst_window_duration (int): Duration of each LST window in seconds. Defaults to 3600 (1 hour).
+        group_by (str): Time period to group utilization by. Defaults to None (i.e. don't group). Options are "week" and "month".
 
     Returns:
         List of LSTWindowUtilization objects, one per LST window, with scheduled and total duration. If timetable not found, returns None.
@@ -217,7 +220,21 @@ def get_lst_windows_utilization(timetable_id: int, lst_window_duration: int = 36
     timetable = db.get_timetable(timetable_id)
     if timetable is None:
         return None
-    return calculate_lst_windows_utilization(timetable_model=timetable, lst_window_duration=lst_window_duration)[0]
+    
+    # DEBUG
+    group_by = "month"
+
+    bin_boundaries = []
+    if group_by == "month":
+        start_date = datetime.fromisoformat(timetable.start_date)
+        end_date = datetime.fromisoformat(timetable.end_date)
+
+        for m in range(start_date.month + 1, end_date.month + 1):
+            bin_boundaries.append((datetime(start_date.year, m, 1) - start_date).days)
+
+    print("bin boundaries:", bin_boundaries)
+
+    return calculate_lst_windows_utilization(timetable_model=timetable, lst_window_duration=lst_window_duration, bin_boundaries=bin_boundaries)[0]
 
 def main():
     watch_dirs: list[str] = []
