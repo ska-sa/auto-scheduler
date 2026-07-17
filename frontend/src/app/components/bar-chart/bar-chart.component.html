@@ -2,7 +2,7 @@
   <div class="chart-controls">
     <div class="control-group">
       <label for="windowSize">LST Window:</label>
-      <select id="windowSize" [(ngModel)]="selectedWindowMinutes" (ngModelChange)="onWindowSizeChange()">
+      <select id="windowSize" [(ngModel)]="selectedWindowMinutes" (ngModelChange)="onOptionsChange()">
         @for (opt of windowSizeOptions; track opt) {
           <option [value]="opt">{{ opt }} minutes</option>
         }
@@ -18,7 +18,7 @@
     </div>
     <div class="control-group">
       <label for="binSize">Group by:</label>
-      <select id="binSize" [(ngModel)]="selectedBinSize" (ngModelChange)="onBinSizeChange()">
+      <select id="binSize" [(ngModel)]="selectedBinSize" (ngModelChange)="onOptionsChange()">
         @for (opt of binSizeOptions; track opt) {
           <option [value]="opt">{{ opt }}</option>
         }

@@ -6,3 +6,8 @@ export interface LSTWindowUtilization {
     night_scheduled: number;
     night_duration: number;
 }
+
+export interface LSTWindowUtilizationResponse {
+    bin_labels: string[];
+    utilization_windows: LSTWindowUtilization[][];
+}
