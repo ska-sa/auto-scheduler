@@ -217,7 +217,7 @@ def get_lst_windows_utilization(timetable_id: int, lst_window_duration: int = 36
     timetable = db.get_timetable(timetable_id)
     if timetable is None:
         return None
-    return calculate_lst_windows_utilization(timetable_model=timetable, lst_window_duration=lst_window_duration)
+    return calculate_lst_windows_utilization(timetable_model=timetable, lst_window_duration=lst_window_duration)[0]
 
 def main():
     watch_dirs: list[str] = []

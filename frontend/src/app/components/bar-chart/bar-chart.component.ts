@@ -20,8 +20,8 @@ export class BarChartComponent implements OnInit, OnChanges {
   selectedWindowMinutes: number = 60;
   viewOptions: string[] = ['Combined', 'Day', 'Night'];
   selectedView: string = 'Combined';
-  binSizeOptions: string[] = ['Combined', 'Day', 'Week', 'Month'];
-  selectedBinSize: string = 'Combined';
+  binSizeOptions: string[] = ['Total', 'Month'];
+  selectedBinSize: string = 'Total';
   isLoading: boolean = false;
 
   LSTWindowsUtilization: LSTWindowUtilization[] = [];
