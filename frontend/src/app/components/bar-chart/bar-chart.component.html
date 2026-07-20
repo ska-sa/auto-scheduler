@@ -24,6 +24,14 @@
         }
       </select>
     </div>
+    <div class="control-group" *ngIf="selectedBinSize !== 'Total'">
+      <label for="selectedBin">{{ selectedBinSize }}:</label>
+      <select id="selectedBin" [(ngModel)]="selectedBinIdx" (ngModelChange)="onOptionsChange()">
+        @for (opt of binValues; track opt) {
+          <option [value]="opt">{{ binLabels[opt] }}</option>
+        }
+      </select>
+    </div>
   </div>
 
   @if (isLoading) {

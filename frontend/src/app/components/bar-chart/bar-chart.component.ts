@@ -25,6 +25,7 @@ export class BarChartComponent implements OnInit, OnChanges {
   isLoading: boolean = false;
   selectedBinIdx: number = 0;
 
+  binValues: number [] = [];
   binLabels: string[] = [];
   LSTWindowsUtilization: LSTWindowUtilization[][] = [];
   chartOptions: any = {};
@@ -66,6 +67,10 @@ export class BarChartComponent implements OnInit, OnChanges {
         next: (data: LSTWindowUtilizationResponse) => {
           this.LSTWindowsUtilization = data.utilization_windows;
           this.binLabels = data.bin_labels;
+          this.binValues = [...Array(data.bin_labels.length).keys()];
+          if (this.selectedBinSize === "Total") {
+            this.selectedBinIdx = 0;
+          }
           this.buildChart();
           this.isLoading = false;
         },
@@ -97,7 +102,6 @@ export class BarChartComponent implements OnInit, OnChanges {
   }
 
   private buildChart(): void {
-    console.log("Building chart for view:", this.selectedView);
     const titleSuffix = this.selectedView === 'Combined' ? '' : ` - ${this.selectedView} Only`;
 
     this.chartOptions = {
