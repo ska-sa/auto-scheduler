@@ -238,9 +238,6 @@ def get_lst_windows_utilization(timetable_id: int, lst_window_duration: int = 36
     else:
         bin_labels.append("Total")
 
-    print("bin boundaries:", bin_boundaries)
-    print("bin_labels:", bin_labels)
-
     bins = calculate_lst_windows_utilization(timetable_model=timetable, lst_window_duration=lst_window_duration, bin_boundaries=bin_boundaries)
 
     return {"bin_labels": bin_labels, "utilization_windows": bins}
