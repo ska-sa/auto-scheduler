@@ -86,7 +86,7 @@ def calculate_lst_windows_utilization(
             scheduling period. If None, utilizations won't be binned. (default: `None`).
 
     Returns:
-        list[list[LSTWindowUtilization]]: Per-window utilization with day/night breakdown.
+        list[list[LSTWindowUtilization]]: Per-window utilization with day/night breakdown, grouped by bin.
 
     Notes:
     - LST Windows that cross UTC midnight are split and processed independently.

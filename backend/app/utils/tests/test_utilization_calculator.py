@@ -159,7 +159,7 @@ def test_window_count_and_start_times(
         "app.utils.utilization_calculator.lst_to_utc",
         side_effect=identity_lst_to_utc,
     ):
-        result = calculate_lst_windows_utilization(timetable, lst_window_duration)
+        result = calculate_lst_windows_utilization(timetable, lst_window_duration)[0]
 
     assert (
         len(result) == expected_count
@@ -257,7 +257,7 @@ def test_calculate_lst_windows_utilization_12h_windows(timetable, expected):
         result = calculate_lst_windows_utilization(
             timetable,
             lst_window_duration=12 * 60 * 60,  # ~12-hour windows
-        )
+        )[0]
 
     assert len(result) == len(expected)
 
