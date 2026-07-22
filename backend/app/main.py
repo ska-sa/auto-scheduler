@@ -4,6 +4,9 @@ import uvicorn
 from datetime import date
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from typing import Literal, Any
+from datetime import datetime
+import calendar
 
 from app import db
 from .models.lst_window_utilization import LSTWindowUtilization
@@ -202,14 +205,15 @@ def delete_timetable(timetable_id: int):
     """
     return db.delete_timetable(timetable_id)
 
-@app.get(router_url_prefix + "{timetable_id}/lst_windows_utilization", response_model=list[LSTWindowUtilization] | None)
-def get_lst_windows_utilization(timetable_id: int, lst_window_duration: int = 3600):
+@app.get(router_url_prefix + "{timetable_id}/lst_windows_utilization", response_model=dict[str, Any] | None)
+def get_lst_windows_utilization(timetable_id: int, lst_window_duration: int = 3600, group_by: Literal["Week", "Month", "Total"] | None = None):
     """
     Gets a timetable's LST windows utilization for a given window size.
 
     Args:
         timetable_id (int): ID of the timetable whose LST utilization is to be calculated.
         lst_window_duration (int): Duration of each LST window in seconds. Defaults to 3600 (1 hour).
+        group_by (str): Time period to group utilization by. Defaults to None (i.e. don't group). Options are "Week", "Month", and "Total".
 
     Returns:
         List of LSTWindowUtilization objects, one per LST window, with scheduled and total duration. If timetable not found, returns None.
@@ -217,7 +221,47 @@ def get_lst_windows_utilization(timetable_id: int, lst_window_duration: int = 36
     timetable = db.get_timetable(timetable_id)
     if timetable is None:
         return None
-    return calculate_lst_windows_utilization(timetable_model=timetable, lst_window_duration=lst_window_duration)
+    
+    group_by = group_by.casefold()
+
+    bin_boundaries = []
+    bin_labels = []
+    if group_by == "month".casefold():
+        start_date = datetime.fromisoformat(timetable.start_date)
+        end_date = datetime.fromisoformat(timetable.end_date)
+
+        different_years = start_date.year != end_date.year
+
+        bin_labels.append(
+            calendar.month_name[start_date.month]
+            + (f", {start_date.year}" if different_years else "")
+        )
+
+        if different_years:
+            months = (
+                [(m, start_date.year) for m in range(start_date.month + 1, 13)]
+                + [
+                    (m, y)
+                    for m in range(1, 13)
+                    for y in range(start_date.year + 1, end_date.year)
+                ]
+                + [(m, end_date.year) for m in range(1, end_date.month + 1)]
+            )
+        else:
+            months = [
+                (m, start_date.year)
+                for m in range(start_date.month + 1, end_date.month + 1)
+            ]
+
+        for m, y in months:
+            bin_labels.append(calendar.month_name[m] + (f", {y}" if different_years else ""))
+            bin_boundaries.append((datetime(y, m, 1) - start_date).days)
+    else:
+        bin_labels.append("Total")
+
+    bins = calculate_lst_windows_utilization(timetable_model=timetable, lst_window_duration=lst_window_duration, bin_boundaries=bin_boundaries)
+
+    return {"bin_labels": bin_labels, "utilization_windows": bins}
 
 def main():
     watch_dirs: list[str] = []

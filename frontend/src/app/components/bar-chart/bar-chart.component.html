@@ -1,20 +1,40 @@
 <div class="chart-wrapper">
   <div class="chart-controls">
-    <div class="control-group">
-      <label for="windowSize">LST Window:</label>
-      <select id="windowSize" [(ngModel)]="selectedWindowMinutes" (ngModelChange)="onWindowSizeChange()">
-        @for (opt of windowSizeOptions; track opt) {
-          <option [value]="opt">{{ opt }} minutes</option>
-        }
-      </select>
+    <div class="row">
+      <div class="control-group">
+        <label for="windowSize">LST Window:</label>
+        <select id="windowSize" [(ngModel)]="selectedWindowMinutes" (ngModelChange)="onOptionsChange()">
+          @for (opt of windowSizeOptions; track opt) {
+            <option [value]="opt">{{ opt }} minutes</option>
+          }
+        </select>
+      </div>
+      <div class="control-group">
+        <label for="viewMode">View:</label>
+        <select id="viewMode" [(ngModel)]="selectedView" (ngModelChange)="onViewChange()">
+          @for (opt of viewOptions; track opt) {
+            <option [value]="opt">{{ opt }}</option>
+          }
+        </select>
+      </div>
     </div>
-    <div class="control-group">
-      <label for="viewMode">View:</label>
-      <select id="viewMode" [(ngModel)]="selectedView" (ngModelChange)="onViewChange()">
-        @for (opt of viewOptions; track opt) {
-          <option [value]="opt">{{ opt }}</option>
-        }
-      </select>
+    <div class="row">
+      <div class="control-group">
+        <label for="binSize">Group by:</label>
+        <select id="binSize" [(ngModel)]="selectedBinSize" (ngModelChange)="onOptionsChange()">
+          @for (opt of binSizeOptions; track opt) {
+            <option [value]="opt">{{ opt }}</option>
+          }
+        </select>
+      </div>
+      <div class="control-group" *ngIf="selectedBinSize !== 'Total'">
+        <label for="selectedBin">{{ selectedBinSize }}:</label>
+        <select id="selectedBin" [(ngModel)]="selectedBinIdx" (ngModelChange)="onOptionsChange()">
+          @for (opt of binValues; track opt) {
+            <option [value]="opt">{{ binLabels[opt] }}</option>
+          }
+        </select>
+      </div>
     </div>
   </div>
 

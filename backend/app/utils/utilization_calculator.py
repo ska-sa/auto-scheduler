@@ -65,8 +65,10 @@ def _get_day_window(d: date) -> tuple[datetime, datetime]:
 
 
 def calculate_lst_windows_utilization(
-    timetable_model: TimetableModel, lst_window_duration: int = 3600
-) -> list[LSTWindowUtilization]:
+    timetable_model: TimetableModel,
+    lst_window_duration: int = 3600,
+    bin_boundaries: list[int] = None,
+) -> list[list[LSTWindowUtilization]]:
     """
     Compute LST window utilization across a timetable, split into day and night components.
 
@@ -80,9 +82,11 @@ def calculate_lst_windows_utilization(
     Args:
         timetable_model (TimetableModel): Contains proposals and date range.
         lst_window_duration (int): Window size in seconds (default: 3600).
+        bin_boundaries (list[int]): List of boundaries for bins, in days since start of
+            scheduling period. If None, utilizations won't be binned. (default: `None`).
 
     Returns:
-        list[LSTWindowUtilization]: Per-window utilization with day/night breakdown.
+        list[list[LSTWindowUtilization]]: Per-window utilization with day/night breakdown, grouped by bin.
 
     Notes:
     - LST Windows that cross UTC midnight are split and processed independently.
@@ -116,26 +120,40 @@ def calculate_lst_windows_utilization(
             scheduled_blocks.append((obs_start, obs_end))
 
     # Build LST windows across 00:00 - 23:56
-    lst_windows: list[LSTWindowUtilization] = []
-    for start_sec in range(0, max_lst_seconds, lst_window_duration):
-        end_sec = min(start_sec + lst_window_duration, max_lst_seconds)
-        lst_windows.append(
-            LSTWindowUtilization(
-                start=_seconds_to_time(start_sec),
-                end=_seconds_to_time(end_sec),
-                day_duration=0,
-                day_scheduled=0,
-                night_duration=0,
-                night_scheduled=0,
+    lst_windows: list[list[LSTWindowUtilization]] = []
+    if not bin_boundaries:
+        bin_boundaries = []
+    for i in range(len(bin_boundaries) + 1):
+        bin = []
+        for start_sec in range(0, max_lst_seconds, lst_window_duration):
+            end_sec = min(start_sec + lst_window_duration, max_lst_seconds)
+            bin.append(
+                LSTWindowUtilization(
+                    start=_seconds_to_time(start_sec),
+                    end=_seconds_to_time(end_sec),
+                    day_duration=0,
+                    day_scheduled=0,
+                    night_duration=0,
+                    night_scheduled=0,
+                )
             )
-        )
+        lst_windows.append(bin)
+
+    current_bin = 0
 
     for day_offset in range(num_days):
+
+        if (
+            current_bin < len(bin_boundaries)
+            and day_offset >= bin_boundaries[current_bin]
+        ):
+            current_bin += 1
+
         current_date: date = start_date + timedelta(days=day_offset)
         next_date: date = current_date + timedelta(days=1)
         day_start, day_end = _get_day_window(current_date)
 
-        for lst_window in lst_windows:
+        for lst_window in lst_windows[current_bin]:
             utc_window_start: datetime = lst_to_utc(current_date, lst_window.start)
             utc_window_end: datetime = lst_to_utc(current_date, lst_window.end)
 

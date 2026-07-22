@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CanvasJSAngularChartsModule } from '@canvasjs/angular-charts';
-import { LSTWindowUtilization } from '../../interfaces/lst-window-utilization';
+import { LSTWindowUtilization, LSTWindowUtilizationResponse } from '../../interfaces/lst-window-utilization';
 import { LSTWindowUtilizationService } from '../../services/lst-window-utilization.service';
 
 @Component({
@@ -20,9 +20,14 @@ export class BarChartComponent implements OnInit, OnChanges {
   selectedWindowMinutes: number = 60;
   viewOptions: string[] = ['Combined', 'Day', 'Night'];
   selectedView: string = 'Combined';
+  binSizeOptions: string[] = ['Total', 'Month'];
+  selectedBinSize: string = 'Total';
   isLoading: boolean = false;
+  selectedBinIdx: number = 0;
 
-  LSTWindowsUtilization: LSTWindowUtilization[] = [];
+  binValues: number [] = [];
+  binLabels: string[] = [];
+  LSTWindowsUtilization: LSTWindowUtilization[][] = [];
   chartOptions: any = {};
 
   @Input() timetableModelId: number | null = null;
@@ -33,7 +38,7 @@ export class BarChartComponent implements OnInit, OnChanges {
     this.loadWindows();
   }
 
-  onWindowSizeChange(): void {
+  onOptionsChange(): void {
     this.loadWindows();
   }
 
@@ -56,10 +61,16 @@ export class BarChartComponent implements OnInit, OnChanges {
     if (this.timetableModelId) {
       this.LSTWindowsUtilizationService.getLstWindowsUtilization(
         this.timetableModelId,
-        this.selectedWindowMinutes * 60
+        this.selectedWindowMinutes * 60,
+        this.selectedBinSize,
       ).subscribe({
-        next: (data: LSTWindowUtilization[]) => {
-          this.LSTWindowsUtilization = data;
+        next: (data: LSTWindowUtilizationResponse) => {
+          this.LSTWindowsUtilization = data.utilization_windows;
+          this.binLabels = data.bin_labels;
+          this.binValues = [...Array(data.bin_labels.length).keys()];
+          if (this.selectedBinSize === "Total") {
+            this.selectedBinIdx = 0;
+          }
           this.buildChart();
           this.isLoading = false;
         },
@@ -91,7 +102,6 @@ export class BarChartComponent implements OnInit, OnChanges {
   }
 
   private buildChart(): void {
-    console.log("Building chart for view:", this.selectedView);
     const titleSuffix = this.selectedView === 'Combined' ? '' : ` - ${this.selectedView} Only`;
 
     this.chartOptions = {
@@ -99,7 +109,7 @@ export class BarChartComponent implements OnInit, OnChanges {
       exportEnabled: true,
       backgroundColor: '#ffffff',
       title: {
-        text: `LST Windows Utilization${titleSuffix}`,
+        text: `LST Windows Utilization${titleSuffix} (${this.binLabels[this.selectedBinIdx]})`,
         fontSize: 24,
         fontWeight: 'bold',
         fontFamily: 'Arial, Helvetica, sans-serif',
@@ -142,7 +152,7 @@ export class BarChartComponent implements OnInit, OnChanges {
           name: 'Used Time',
           showInLegend: true,
           color: '#7dd3fc',
-          dataPoints: this.LSTWindowsUtilization.map(w => {
+          dataPoints: this.LSTWindowsUtilization[this.selectedBinIdx].map(w => {
             const { scheduled, duration } = this.getDataForView(w);
             return {
               label: `${w.start.substring(0, 5)} - ${w.end.substring(0, 5)}`,
@@ -156,7 +166,7 @@ export class BarChartComponent implements OnInit, OnChanges {
           name: 'Unused Time',
           showInLegend: true,
           color: '#e0f2fe',
-          dataPoints: this.LSTWindowsUtilization.map(w => {
+          dataPoints: this.LSTWindowsUtilization[this.selectedBinIdx].map(w => {
             const { scheduled, duration } = this.getDataForView(w);
             return {
               label: `${w.start.substring(0, 5)} - ${w.end.substring(0, 5)}`,
