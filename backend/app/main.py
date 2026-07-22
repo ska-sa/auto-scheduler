@@ -230,11 +230,32 @@ def get_lst_windows_utilization(timetable_id: int, lst_window_duration: int = 36
         start_date = datetime.fromisoformat(timetable.start_date)
         end_date = datetime.fromisoformat(timetable.end_date)
 
-        bin_labels.append(calendar.month_name[start_date.month])
+        different_years = start_date.year != end_date.year
 
-        for m in range(start_date.month + 1, end_date.month + 1):
-            bin_labels.append(calendar.month_name[m])
-            bin_boundaries.append((datetime(start_date.year, m, 1) - start_date).days)
+        bin_labels.append(
+            calendar.month_name[start_date.month]
+            + (f", {start_date.year}" if different_years else "")
+        )
+
+        if different_years:
+            months = (
+                [(m, start_date.year) for m in range(start_date.month + 1, 13)]
+                + [
+                    (m, y)
+                    for m in range(1, 13)
+                    for y in range(start_date.year + 1, end_date.year)
+                ]
+                + [(m, end_date.year) for m in range(1, end_date.month + 1)]
+            )
+        else:
+            months = [
+                (m, start_date.year)
+                for m in range(start_date.month + 1, end_date.month + 1)
+            ]
+
+        for m, y in months:
+            bin_labels.append(calendar.month_name[m] + (f", {y}" if different_years else ""))
+            bin_boundaries.append((datetime(y, m, 1) - start_date).days)
     else:
         bin_labels.append("Total")
 
