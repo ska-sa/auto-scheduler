@@ -156,7 +156,8 @@ export class TimetablesComponent {
 
   GetTimeUsedStats(timetable: Timetable): { summary: string, tooltip: string } {
 
-    let hoursTotal = (timetable.end_date.getTime() - timetable.start_date.getTime()) / 3600000;
+    
+    let hoursTotal = (timetable.end_date.getTime() - timetable.start_date.getTime()) / 3600000 + 24;
     let daysTotal = hoursTotal / 24;
     const numMaintenancePeriods = Math.floor(daysTotal / 7) + (timetable.start_date.getDay() <= 3 && timetable.end_date.getDay() > 3 ? 1 : 0);
 
