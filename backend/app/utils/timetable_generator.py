@@ -87,9 +87,8 @@ def generate_timetable(timetable_id: int, timetable_name: str, start_date: date,
         # If so, seed the initial population with the existing scheduled proposals
         initial_individuals.append(Individual(schedules=proposals))
 
-    ga = Genetic_Algorithm(num_of_individuals=10, num_of_generations=10000, initial_individuals=initial_individuals)
+    ga = Genetic_Algorithm(num_of_individuals=10, num_of_generations=1000, initial_individuals=initial_individuals)
     best_fit_individual: Individual = ga.run()
-    best_fit_individual.clean_up_for_frontend(maintenance_on)
 
     best_timetable = Timetable(schedules=best_fit_individual.schedules)
 
