@@ -548,8 +548,7 @@ class Genetic_Algorithm:
         print(
             f"[INFO] Best: {best_fitness:.4f} | "
             f"Schedule Ratio: {best_ind.total_num_of_scheduled_proposals}/{best_ind.total_num_of_proposals} | "
-            f"Time Utilization: {best_ind.total_scheduled_time}/{best_ind.total_available_time} | "
-            f"Iteration Time: {gen_time:.4f}s"
+            f"Time Utilization: {best_ind.total_scheduled_time}/{best_ind.total_available_time}"
         )
 
         return self.get_best_fit_individual()
