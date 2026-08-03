@@ -7,7 +7,7 @@
       <div class="col-1">
         ID
       </div>
-      <div class="col-1">
+      <div class="col-2">
         Name
       </div>
       <div class="col-1">
@@ -28,7 +28,7 @@
       <div class="col-1">
         Sci Time
       </div>
-      <div class="col-1">
+      <div class="col-2">
         Scheduled Using
       </div>
       <div class="col text-end">
@@ -45,7 +45,7 @@
       <div class="col-1 col-md-1">
         {{ timetable.id }}
       </div>
-      <div class="col-1 fst-italic text-truncate" data-toggle="tooltip" data-placement="bottom" [attr.title]="timetable.name">
+      <div class="col-2">
         {{ timetable.name }}
       </div>
       <div class="col-1">
@@ -74,29 +74,24 @@
           {{ timetableStats[i]['sciTime'].summary }}
         </span>
       </div>
-      <div class="col-1 text-truncate" data-toggle="tooltip" data-placement="bottom" [attr.title]="timetable.scheduling_method === 'genetic_algorithm' ? 'Genetic Algorithm' : 'Reinforcement Learning'">
+      <div class="col-2">
         {{ timetable.scheduling_method === "genetic_algorithm" ? "Genetic Algorithm" : "Reinforcement Learning" }}
       </div>
       <div class="col text-end">
-        <button class="btn btn-sm btn-outline-info m-1 px-2 align-text-center" (click)="router.navigate(['/user', 'timetables', timetable.id, 'details'])">
+        <button class="btn btn-sm btn-outline-info m-1 px-2 align-text-center" data-toggle="tooltip" data-placement="bottom" title="View Details" (click)="router.navigate(['/user', 'timetables', timetable.id, 'details'])">
           <i class="fas fa-eye"></i>
-          <span class="d-none d-md-inline ps-1">View</span>
         </button>
-        <button class="btn btn-sm btn-outline-dark m-1 px-2" (click)="renameTimetable(timetable.id)">
+        <button class="btn btn-sm btn-outline-dark m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Rename Timetable" (click)="renameTimetable(timetable.id)">
           <i class="fas fa-pen"></i>
-          <span class="d-none d-md-inline ps-1">Rename</span>
         </button>
-        <button class="btn btn-sm btn-outline-secondary m-1 px-2" (click)="rerunTimetable(timetable.id)" *ngIf="timetable.scheduling_method === 'genetic_algorithm'">
+        <button class="btn btn-sm btn-outline-secondary m-1 px-2" *ngIf="timetable.scheduling_method === 'genetic_algorithm'" data-toggle="tooltip" data-placement="bottom" title="Run Again" (click)="rerunTimetable(timetable.id)">
           <i class="fas fa-rotate"></i>
-          <span class="d-none d-md-inline ps-1">Run Again</span>
         </button>
-        <button class="btn btn-sm btn-outline-success m-1 px-2" (click)="addObservationsToTimetable(timetable.id)">
+        <button class="btn btn-sm btn-outline-success m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Add Observations" (click)="addObservationsToTimetable(timetable.id)">
           <i class="fas fa-plus"></i>
-          <span class="d-none d-md-inline ps-1">Add Obs</span>
         </button>
-        <button class="btn btn-sm btn-outline-danger m-1 px-2" (click)="deleteTimetable(timetable.id)">
+        <button class="btn btn-sm btn-outline-danger m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Delete Timetable" (click)="deleteTimetable(timetable.id)">
           <i class="fas fa-trash"></i>
-        <span class="d-none d-md-inline ps-1">Delete</span>
         </button>
       </div>
     </div>

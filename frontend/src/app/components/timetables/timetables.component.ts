@@ -219,7 +219,7 @@ export class TimetablesComponent {
           `Building Time: ${buildTime.toFixed(2)} hours`,
           `Maintenance Time: ${(timetable.maintenance_on) ? numMaintenancePeriods * 9 : 0} hours`,
           `Unused Time: ${(availableTime - usedTime).toFixed(2)} hours`,
-          `Total Available Time: ${availableTime.toFixed(2)} hours`,
+          `Total Available Time (excl. maintenance): ${availableTime.toFixed(2)} hours`,
           "================================",
           `Result: ${totalTimePercent}%`
         ].join("\n")
@@ -242,7 +242,7 @@ export class TimetablesComponent {
           "================================",
           `Sci Observing Time: ${sciObservingTime.toFixed(2)} hours`,
           `Sci Building Time: ${sciBuildTime.toFixed(2)} hours`,
-          `Total Available Time: ${availableTime.toFixed(2)} hours`,
+          `Total Available Time (excl. maintenance): ${availableTime.toFixed(2)} hours`,
           "================================",
           `Result: ${sciTimePercent}%`
         ].join("\n")
