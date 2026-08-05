@@ -2,3 +2,12 @@
     border-bottom: 1px dotted black;
     cursor: pointer;
 }
+
+.btn-hover-text span {
+  display: none;
+}
+
+.btn-hover-text:hover span {
+  display: inline-block;
+  margin-left: 0.3rem;
+}

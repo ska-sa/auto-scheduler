@@ -5,8 +5,12 @@ import { TimetableService } from '../../services/timetable.service';
 import { CommonModule } from '@angular/common';
 import { Proposal } from '../../interfaces/proposal';
 import { TimetableModel } from '../../interfaces/timetable-model';
-import { ProposalModel } from '../../interfaces/proposal-model';
 import { proposalModelToProposal, proposalToProposalModel } from '../../utils';
+
+interface Stats{ 
+  summary: string;
+  tooltip: string 
+}
 
 @Component({
   selector: 'app-timetables',
@@ -20,11 +24,7 @@ import { proposalModelToProposal, proposalToProposalModel } from '../../utils';
 export class TimetablesComponent {
   timetables: Timetable[] = [];
 
-  timetableTimeUsedStats: {
-    summary: string,
-    tooltip: string,
-  }[] = []
-
+  timetableStats: Record<string, Stats>[] = [];
   isLoading: boolean = true;
 
   constructor(private timetableService: TimetableService, public router: Router) { }
@@ -37,13 +37,14 @@ export class TimetablesComponent {
     this.isLoading = true;
     this.timetableService.getTimetables().subscribe({
       next: (timetableData: TimetableModel[]) => {
-        this.timetables = []; // Clear timetables list
+        this.timetables = []; 
+        this.timetableStats = [];
+
         for (const td of timetableData) {
-          const proposals: Proposal[] = td.proposals
-            .map(proposalModelToProposal);
+          const proposals: Proposal[] = td.proposals.map(proposalModelToProposal);
 
           const newTimetable = {
-            id: Number(td.id), // Convert the ID to a number
+            id: Number(td.id),
             name: td.name,
             start_date: new Date(td.start_date),
             end_date: new Date(td.end_date),
@@ -53,7 +54,9 @@ export class TimetablesComponent {
           };
 
           this.timetables.push(newTimetable);
-          this.timetableTimeUsedStats.push(this.GetTimeUsedStats(newTimetable))
+          
+          // Populate the unified stats dictionary
+          this.timetableStats.push(this.getTimetableStats(newTimetable));
         }
         this.isLoading = false;
       },
@@ -150,48 +153,100 @@ export class TimetablesComponent {
     });
   }
 
-  getScheduledProposalsCount(timetable: Timetable): number {
-    return timetable.proposals.filter(p => p.scheduled_start_datetime != null).length;
-  }
-
-  GetTimeUsedStats(timetable: Timetable): { summary: string, tooltip: string } {
-
+  getTimetableStats(timetable: Timetable): Record<string, Stats> {
     let hoursTotal = (timetable.end_date.getTime() - timetable.start_date.getTime()) / 3600000 + 24;
     let daysTotal = hoursTotal / 24;
     const numMaintenancePeriods = Math.floor(daysTotal / 7) + (timetable.start_date.getDay() <= 3 && timetable.end_date.getDay() > 3 ? 1 : 0);
-
-
-    let observingTime = 0;
-    let buildTime = 0;
-    timetable.proposals.forEach(obs => {
-      if (obs.scheduled_start_datetime) {
-        observingTime += obs.simulated_duration;
-        buildTime += obs.build_time;
-      }
-
-    });
-
-    observingTime /= 3600;
-    buildTime /= 3600;
-
-    const usedTime = observingTime + buildTime;
 
     let availableTime = hoursTotal;
     if (timetable.maintenance_on) {
       availableTime -= 9 * numMaintenancePeriods;
     }
 
+    let observingTime = 0, buildTime = 0;
+    let sciObservingTime = 0, sciBuildTime = 0;
+    let scheduledTotal = 0, scheduledSci = 0, totalSci = 0;
+    const totalProps = timetable.proposals.length;
+
+    timetable.proposals.forEach((obs: Proposal) => {
+      const isSci = obs.proposal_id && obs.proposal_id.startsWith('SCI-');
+      if (isSci) {
+        totalSci++;
+      }
+
+      if (obs.scheduled_start_datetime) {
+        scheduledTotal++;
+        observingTime += obs.simulated_duration;
+        buildTime += obs.build_time;
+        
+        if (isSci) {
+          scheduledSci++;
+          sciObservingTime += obs.simulated_duration;
+          sciBuildTime += obs.build_time;
+        }
+      }
+    });
+
+    observingTime /= 3600; buildTime /= 3600;
+    sciObservingTime /= 3600; sciBuildTime /= 3600;
+
+    const usedTime = observingTime + buildTime;
+    const sciUsedTime = sciObservingTime + sciBuildTime;
+
+    const totalSchedPercent = totalProps > 0 ? (scheduledTotal / totalProps * 100).toFixed(2) : '0.00';
+    const totalTimePercent = availableTime > 0 ? (usedTime / availableTime * 100).toFixed(2) : '0.00';
+    const sciSchedPercent = totalSci > 0 ? (scheduledSci / totalSci * 100).toFixed(2) : '0.00';
+    const sciTimePercent = availableTime > 0 ? (sciUsedTime / availableTime * 100).toFixed(2) : '0.00';
+
     return {
-      summary: `${(usedTime / availableTime * 100).toFixed(2)}% `,
-      tooltip: [
-        "Usage Details:",
-        `Observing: ${observingTime.toFixed(2)} hours`,
-        `Building: ${buildTime.toFixed(2)} hours`,
-        `Maintenance: ${(timetable.maintenance_on) ? numMaintenancePeriods * 9 : 0} hours`,
-        `Unused: ${(availableTime - observingTime - buildTime).toFixed(2)} hours`,
-        "================================",
-        `Total: ${hoursTotal.toFixed(2)} hours`
-      ].join("\n"),
+      totalSched: {
+        summary: `${scheduledTotal} / ${totalProps}`,
+        tooltip: [
+          "Equation: (Scheduled Obs / Total Obs) * 100",
+          "================================",
+          `Scheduled Obs: ${scheduledTotal}`,
+          `Total Obs: ${totalProps}`,
+          "================================",
+          `Result: ${totalSchedPercent}%`
+        ].join("\n")
+      },
+      totalTime: {
+        summary: `${totalTimePercent}%`,
+        tooltip: [
+          "Equation: ((Obs Time + Build Time) / Total Available Time) * 100",
+          "================================",
+          `Observing Time: ${observingTime.toFixed(2)} hours`,
+          `Building Time: ${buildTime.toFixed(2)} hours`,
+          `Maintenance Time: ${(timetable.maintenance_on) ? numMaintenancePeriods * 9 : 0} hours`,
+          `Unused Time: ${(availableTime - usedTime).toFixed(2)} hours`,
+          `Total Available Time (excl. maintenance): ${availableTime.toFixed(2)} hours`,
+          "================================",
+          `Result: ${totalTimePercent}%`
+        ].join("\n")
+      },
+      sciSched: {
+        summary: `${scheduledSci} / ${totalSci}`,
+        tooltip: [
+          "Equation: (Scheduled Sci Obs / Total Sci Obs) * 100",
+          "================================",
+          `Scheduled Sci Obs: ${scheduledSci}`,
+          `Total Sci Obs: ${totalSci}`,
+          "================================",
+          `Result: ${sciSchedPercent}%`
+        ].join("\n")
+      },
+      sciTime: {
+        summary: `${sciTimePercent}%`,
+        tooltip: [
+          "Equation: ((Sci Obs Time + Sci Build Time) / Total Available Time) * 100",
+          "================================",
+          `Sci Observing Time: ${sciObservingTime.toFixed(2)} hours`,
+          `Sci Building Time: ${sciBuildTime.toFixed(2)} hours`,
+          `Total Available Time (excl. maintenance): ${availableTime.toFixed(2)} hours`,
+          "================================",
+          `Result: ${sciTimePercent}%`
+        ].join("\n")
+      }
     };
   }
 }

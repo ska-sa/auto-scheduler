@@ -2,30 +2,36 @@
   Timetables
 </h3>
 <ng-container *ngIf="!isLoading">
-  <div class="container-fluid px-4">
+  <div class="container-fluid">
     <div class="row fw-bold border px-1 py-2">
-      <div class="col-1 col-md-1">
+      <div class="col-1">
         ID
       </div>
-      <div class="col-2 col-md">
+      <div class="col-2">
         Name
       </div>
-      <div class="col col-md">
+      <div class="col-1">
         Start Date
       </div>
-      <div class="col col-md">
+      <div class="col-1">
         End Date
       </div>
-      <div class="col-2 col-md">
-        Observations Scheduled
+      <div class="col-1">
+        Obs Sched
       </div>
-       <div class="col-2 col-md">
+       <div class="col-1">
         Time Used
       </div>
-      <div class="col-2 col-md">
+      <div class="col-1">
+        Sci Sched
+      </div>
+      <div class="col-1">
+        Sci Time
+      </div>
+      <div class="col-2">
         Scheduled Using
       </div>
-      <div class="col-2 col-md text-end">
+      <div class="col text-end">
         Action
       </div>
     </div>
@@ -39,46 +45,53 @@
       <div class="col-1 col-md-1">
         {{ timetable.id }}
       </div>
-      <div class="col-2 col-md fst-italic">
+      <div class="col-2">
         {{ timetable.name }}
       </div>
-      <div class="col col-md">
+      <div class="col-1">
         {{ timetable.start_date | date:'yyyy-MM-dd' }}
       </div>
-      <div class="col col-md">
+      <div class="col-1">
         {{ timetable.end_date | date:'yyyy-MM-dd' }}
       </div>
-      <div class="col-2 col-md">
-        {{ getScheduledProposalsCount(timetable) }} / {{ timetable.proposals.length }}
-      </div>
-      <div class="col-2 col-md">
-        <span class="timetable-time-usage"  data-toggle="tooltip" data-delay="{'show': 0}" data-placement="bottom" [attr.title]="timetableTimeUsedStats[timetable.id - 1].tooltip">
-          {{ timetableTimeUsedStats[timetable.id - 1].summary }}
+      <div class="col-1">
+        <span class="timetable-time-usage" data-toggle="tooltip" data-delay="{'show': 0}" data-placement="bottom" [attr.title]="timetableStats[i]['totalSched'].tooltip">
+          {{ timetableStats[i]['totalSched'].summary }}
         </span>
       </div>
-      <div class="col-2 col-md">
+      <div class="col-1">
+        <span class="timetable-time-usage" data-toggle="tooltip" data-delay="{'show': 0}" data-placement="bottom" [attr.title]="timetableStats[i]['totalTime'].tooltip">
+          {{ timetableStats[i]['totalTime'].summary }}
+        </span>
+      </div>
+      <div class="col-1">
+        <span class="timetable-time-usage" data-toggle="tooltip" data-delay="{'show': 0}" data-placement="bottom" [attr.title]="timetableStats[i]['sciSched'].tooltip">
+          {{ timetableStats[i]['sciSched'].summary }}
+        </span>
+      </div>
+      <div class="col-1">
+        <span class="timetable-time-usage" data-toggle="tooltip" data-delay="{'show': 0}" data-placement="bottom" [attr.title]="timetableStats[i]['sciTime'].tooltip">
+          {{ timetableStats[i]['sciTime'].summary }}
+        </span>
+      </div>
+      <div class="col-2">
         {{ timetable.scheduling_method === "genetic_algorithm" ? "Genetic Algorithm" : "Reinforcement Learning" }}
       </div>
-      <div class="col-2 col-md text-end">
-        <button class="btn btn-sm btn-outline-info m-1 px-2 align-text-center" (click)="router.navigate(['/user', 'timetables', timetable.id, 'details'])">
+      <div class="col text-end">
+        <button class="btn btn-sm btn-outline-info m-1 px-2 align-text-center" data-toggle="tooltip" data-placement="bottom" title="View Details" (click)="router.navigate(['/user', 'timetables', timetable.id, 'details'])">
           <i class="fas fa-eye"></i>
-          <span class="d-none d-md-inline ps-1">View</span>
         </button>
-        <button class="btn btn-sm btn-outline-dark m-1 px-2" (click)="renameTimetable(timetable.id)">
+        <button class="btn btn-sm btn-outline-dark m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Rename Timetable" (click)="renameTimetable(timetable.id)">
           <i class="fas fa-pen"></i>
-          <span class="d-none d-md-inline ps-1">Rename</span>
         </button>
-        <button class="btn btn-sm btn-outline-secondary m-1 px-2" (click)="rerunTimetable(timetable.id)" *ngIf="timetable.scheduling_method === 'genetic_algorithm'">
+        <button class="btn btn-sm btn-outline-secondary m-1 px-2" *ngIf="timetable.scheduling_method === 'genetic_algorithm'" data-toggle="tooltip" data-placement="bottom" title="Run Again" (click)="rerunTimetable(timetable.id)">
           <i class="fas fa-rotate"></i>
-          <span class="d-none d-md-inline ps-1">Run Again</span>
         </button>
-        <button class="btn btn-sm btn-outline-success m-1 px-2" (click)="addObservationsToTimetable(timetable.id)">
+        <button class="btn btn-sm btn-outline-success m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Add Observations" (click)="addObservationsToTimetable(timetable.id)">
           <i class="fas fa-plus"></i>
-          <span class="d-none d-md-inline ps-1">Add Obs</span>
         </button>
-        <button class="btn btn-sm btn-outline-danger m-1 px-2" (click)="deleteTimetable(timetable.id)">
+        <button class="btn btn-sm btn-outline-danger m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Delete Timetable" (click)="deleteTimetable(timetable.id)">
           <i class="fas fa-trash"></i>
-        <span class="d-none d-md-inline ps-1">Delete</span>
         </button>
       </div>
     </div>
