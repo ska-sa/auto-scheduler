@@ -549,7 +549,9 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       end_date: this.generateTimetableForm.get('endDate')?.value,
       maintenance_on: this.generateTimetableForm.get('maintenanceOn')?.value,
       proposals: selectedProposals,
-      scheduling_method: this.generateTimetableForm.get('schedulingMethod')?.value ?? 'genetic_algorithm'
+      scheduling_method: this.generateTimetableForm.get('schedulingMethod')?.value ?? 'genetic_algorithm',
+      created_by: 'frontend-user',
+      csv_filename: ''
     };
     // call backend
     this.timetableService.postTimetable(timetableData).subscribe({

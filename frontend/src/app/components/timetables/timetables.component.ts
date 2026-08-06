@@ -51,6 +51,10 @@ export class TimetablesComponent {
             proposals: proposals,
             scheduling_method: td.scheduling_method || "genetic_algorithm",
             maintenance_on: td.maintenance_on,
+            created_by: td.created_by,
+            csv_filename: td.csv_filename,
+            date_created: td.date_created,
+            date_modified: td.date_modified,
           };
 
           this.timetables.push(newTimetable);
@@ -109,6 +113,10 @@ export class TimetablesComponent {
       maintenance_on: timetable.maintenance_on,
       proposals: timetable.proposals.map(p => proposalToProposalModel(p)),
       scheduling_method: timetable.scheduling_method,
+      created_by: timetable.created_by,
+      csv_filename: timetable.csv_filename,
+      date_created: timetable.date_created,
+      date_modified: timetable.date_modified,
     };
     this.isLoading = true;
     this.timetableService.addObservationsToTimetable(timetablesModel).subscribe({
@@ -138,6 +146,10 @@ export class TimetablesComponent {
       maintenance_on: timetable.maintenance_on,
       proposals: timetable.proposals.map(p => proposalToProposalModel(p)),
       scheduling_method: timetable.scheduling_method,
+      created_by: timetable.created_by,
+      csv_filename: timetable.csv_filename,
+      date_created: timetable.date_created,
+      date_modified: timetable.date_modified,
     };
     this.isLoading = true;
     this.timetableService.rerunTimetable(timetablesModel).subscribe({

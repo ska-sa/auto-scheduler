@@ -591,7 +591,9 @@ class AutoSchedulerEnv(gym.Env):
             start_date=self.start_date.strftime("%Y-%m-%d"), 
             end_date=(self.start_date + datetime.timedelta(days=self.num_days - 1)).strftime("%Y-%m-%d"), 
             proposals=proposals,
-            maintenance_on=self.unavailable_times is not None and len(self.unavailable_times) > 0
+            maintenance_on=self.unavailable_times is not None and len(self.unavailable_times) > 0,
+            created_by="",
+            csv_filename="",
         )
 
         return timetable

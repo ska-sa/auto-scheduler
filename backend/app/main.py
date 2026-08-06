@@ -102,6 +102,8 @@ async def create_timetable(create_timetable: CreateTimetableModel):
 
     maintenance_on: bool = create_timetable.maintenance_on
 
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
     if create_timetable.scheduling_method == "reinforcement_learning":
         temp_timetable = TimetableModel(
             id=timetable_id,
@@ -110,6 +112,10 @@ async def create_timetable(create_timetable: CreateTimetableModel):
             end_date=create_timetable.end_date,
             proposals=create_timetable.proposals,
             maintenance_on=create_timetable.maintenance_on,
+            created_by=create_timetable.created_by,
+            csv_filename=create_timetable.csv_filename,
+            date_created=now,
+            date_modified=now,
         )
         num_days = (end_date - start_date).days + 1
         generated_timetable = schedule_observations(
@@ -122,7 +128,7 @@ async def create_timetable(create_timetable: CreateTimetableModel):
         generated_timetable.scheduling_method = "reinforcement_learning"
 
     else:  # Default to genetic_algorithm
-        generated_timetable = generate_timetable(timetable_id, timetable_name, start_date, end_date, create_timetable.proposals, maintenance_on)
+        generated_timetable = generate_timetable(timetable_id, timetable_name, start_date, end_date, create_timetable.proposals, maintenance_on, create_timetable.created_by, create_timetable.csv_filename, now)
         generated_timetable.scheduling_method = "genetic_algorithm"
 
     db.add_timetable(generated_timetable)
@@ -164,6 +170,7 @@ async def rerun_timetable(timetable_id: int, timetable: TimetableModel):
     # Check if timetable_id is within the valid range
     if db.check_timetable_exists(timetable_id):
         updated_timetable: TimetableModel = regenerate_timetable(timetable)
+        updated_timetable.date_modified = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         return db.replace_timetable(timetable_id, updated_timetable)
 
 
