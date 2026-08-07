@@ -1,11 +1,12 @@
-import { Component } from '@angular/core';
+import { Component, TemplateRef } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { Timetable } from '../../interfaces/timetable';
 import { TimetableService } from '../../services/timetable.service';
 import { CommonModule } from '@angular/common';
 import { Proposal } from '../../interfaces/proposal';
 import { TimetableModel } from '../../interfaces/timetable-model';
-import { proposalModelToProposal, proposalToProposalModel } from '../../utils';
+import { proposalModelToProposal, proposalToProposalModel, parseUtcDateTime } from '../../utils';
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 
 interface Stats{ 
   summary: string;
@@ -26,8 +27,9 @@ export class TimetablesComponent {
 
   timetableStats: Record<string, Stats>[] = [];
   isLoading: boolean = true;
+  selectedTimetable: Timetable | null = null;
 
-  constructor(private timetableService: TimetableService, public router: Router) { }
+  constructor(private timetableService: TimetableService, public router: Router, private modalService: NgbModal) { }
 
   ngOnInit() {
     this.loadTimetables();
@@ -80,6 +82,17 @@ export class TimetablesComponent {
         console.error(error);
       }
     });
+  }
+
+  openInfoDialog(content: TemplateRef<any>, timetable: Timetable): void {
+    this.selectedTimetable = timetable;
+    this.modalService.open(content, { centered: true });
+  }
+
+  /** Formats a UTC "YYYY-MM-DD HH:MM:SS" timestamp for display in the viewer's local time. */
+  formatDateTime(value?: string): string {
+    const date = parseUtcDateTime(value);
+    return date ? date.toLocaleString('en-ZA', {timeZoneName: "short"}) : '-';
   }
 
   renameTimetable(timetableId: number): void {
