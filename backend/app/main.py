@@ -131,7 +131,7 @@ async def create_timetable(create_timetable: CreateTimetableModel):
         generated_timetable = generate_timetable(timetable_id, timetable_name, start_date, end_date, create_timetable.proposals, maintenance_on, create_timetable.created_by, create_timetable.csv_filename, now)
         generated_timetable.scheduling_method = "genetic_algorithm"
 
-    db.add_timetable(generated_timetable)
+    db.replace_timetable(timetable_id, generated_timetable)
 
     return generated_timetable
 
