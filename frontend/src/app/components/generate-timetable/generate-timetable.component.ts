@@ -96,6 +96,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       startDate: ['', [Validators.required, this.dateValidator()]],
       endDate: ['', [Validators.required, this.dateValidator()]],
       proposalCsv: [null, [Validators.required]],
+      createdBy: ['', [Validators.required]],
       maintenanceOn: [false],
       // keep a formarray for proposals for validity
       proposals: this.fb.array([])
@@ -550,8 +551,8 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       maintenance_on: this.generateTimetableForm.get('maintenanceOn')?.value,
       proposals: selectedProposals,
       scheduling_method: this.generateTimetableForm.get('schedulingMethod')?.value ?? 'genetic_algorithm',
-      created_by: 'frontend-user',
-      csv_filename: ''
+      created_by: this.generateTimetableForm.get('createdBy')?.value,
+      csv_filename: this.generateTimetableForm.get('proposalCsv')?.value?.name ?? ''
     };
     // call backend
     this.timetableService.postTimetable(timetableData).subscribe({
