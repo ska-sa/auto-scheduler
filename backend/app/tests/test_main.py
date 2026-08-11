@@ -1,11 +1,12 @@
 import json
 import pytest
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 from fastapi.encoders import jsonable_encoder
 from fastapi.testclient import TestClient
 from ..main import app, router_url_prefix
 from ..models.proposal_model import ProposalModel
 from ..models.timetable_model import CreateTimetableModel, TimetableModel
+from ..models.unavailable_time_model import UnavailableTimeModel
 
 PROPOSAL_MODELS: list[ProposalModel] = [
     ProposalModel(
@@ -76,6 +77,19 @@ PROPOSAL_MODELS: list[ProposalModel] = [
     ),
 ]
 
+UNAVAILABLE_TIMES: list[UnavailableTimeModel] = [
+    UnavailableTimeModel(
+        start_datetime="2023-10-02T06:00:00Z",
+        end_datetime="2023-10-02T07:00:00Z",
+        label="SKAO Flight",
+    ),
+    UnavailableTimeModel(
+        start_datetime="2023-10-02T14:00:00Z",
+        end_datetime="2023-10-02T15:00:00Z",
+        label="SKAO Flight",
+    ),
+]
+
 
 def make_timetable(
     timetable_id: int, create_model: CreateTimetableModel
@@ -96,7 +110,7 @@ def make_timetable(
         start_date=create_model.start_date,
         end_date=create_model.end_date,
         proposals=create_model.proposals,
-        maintenance_on=create_model.maintenance_on,
+        unavailable_times=create_model.unavailable_times,
         scheduling_method=create_model.scheduling_method,
     )
 
@@ -112,30 +126,46 @@ def mock_db():
     Returns:
         MagicMock: A mock of the db module with side effects to simulate in-memory storage of timetables.
     """
-    store: dict[int, TimetableModel] = {}
+    store: dict[int, TimetableModel | None] = {}
     next_id = [1]
 
+    def get_next_timetable_id() -> int:
+        timetable_id = next_id[0]
+        next_id[0] += 1
+        store[timetable_id] = None  # reserve the id
+        return timetable_id
+
+    def replace_timetable(timetable_id: int, timetable: TimetableModel):
+        if timetable_id not in store:
+            return None
+        store[timetable_id] = timetable
+        return timetable
+
+    def add_timetable(timetable: TimetableModel):
+        store[timetable.id] = timetable
+        return timetable
+
+    def rename_timetable(timetable_id: int, name: str):
+        timetable = store.get(timetable_id)
+        if timetable is None:
+            return None
+        renamed = TimetableModel(**{**timetable.model_dump(), "name": name})
+        store[timetable_id] = renamed
+        return renamed
+
     with patch("app.main.db") as db_mock:
-        db_mock.get_timetables.side_effect = lambda: list(store.values())
+        db_mock.get_timetables.side_effect = lambda: [
+            t for t in store.values() if t is not None
+        ]
         db_mock.get_timetable.side_effect = lambda tid: store.get(tid)
-        db_mock.get_next_timetable_id.side_effect = lambda: next_id[0]
-        db_mock.check_timetable_exists.side_effect = lambda tid: tid in store
-        db_mock.add_timetable.side_effect = lambda t: (
-            store.update({t.id: t}),
-            next_id.__setitem__(0, next_id[0] + 1),
+        db_mock.get_next_timetable_id.side_effect = get_next_timetable_id
+        db_mock.check_timetable_exists.side_effect = (
+            lambda tid: store.get(tid) is not None
         )
+        db_mock.add_timetable.side_effect = add_timetable
         db_mock.delete_timetable.side_effect = lambda tid: store.pop(tid, None)
-        db_mock.rename_timetable.side_effect = lambda tid, name: (
-            store.update(
-                {tid: TimetableModel(**{**store[tid].model_dump(), "name": name})}
-            )
-            or store.get(tid)
-            if tid in store
-            else None
-        )
-        db_mock.replace_timetable.side_effect = lambda tid, t: (
-            store.update({tid: t}) or store.get(tid) if tid in store else None
-        )
+        db_mock.rename_timetable.side_effect = rename_timetable
+        db_mock.replace_timetable.side_effect = replace_timetable
         yield db_mock
 
 
@@ -146,27 +176,37 @@ def mock_db():
             {
                 "start_date": "2023-10-01",
                 "end_date": "2023-10-31",
-                "maintenance_on": False,
                 "scheduling_method": "genetic_algorithm",
                 "proposals": jsonable_encoder(PROPOSAL_MODELS[:2]),
+                "unavailable_times": [],
             }
         ),
         json.dumps(
             {
                 "start_date": "2024-11-01",
                 "end_date": "2024-11-30",
-                "maintenance_on": False,
                 "scheduling_method": "genetic_algorithm",
                 "proposals": jsonable_encoder(PROPOSAL_MODELS),
+                "unavailable_times": [],
             }
         ),
         json.dumps(
             {
                 "start_date": "2023-12-01",
                 "end_date": "2023-12-15",
-                "maintenance_on": False,
                 "scheduling_method": "genetic_algorithm",
                 "proposals": jsonable_encoder([]),
+                "unavailable_times": [],
+            }
+        ),
+        # With unavailable times supplied
+        json.dumps(
+            {
+                "start_date": "2023-10-01",
+                "end_date": "2023-10-03",
+                "scheduling_method": "genetic_algorithm",
+                "proposals": jsonable_encoder(PROPOSAL_MODELS[:2]),
+                "unavailable_times": jsonable_encoder(UNAVAILABLE_TIMES),
             }
         ),
     ],
@@ -191,6 +231,7 @@ def test_create_timetable(create_timetable_json: str):
         assert data["start_date"] == parsed["start_date"]
         assert data["end_date"] == parsed["end_date"]
         assert len(data["proposals"]) == len(parsed["proposals"])
+        assert len(data["unavailable_times"]) == len(parsed["unavailable_times"])
 
 
 def test_get_timetables():
@@ -200,26 +241,24 @@ def test_get_timetables():
             start_date="2023-10-01",
             end_date="2023-10-31",
             proposals=PROPOSAL_MODELS[:2],
-            maintenance_on=False,
         ),
         CreateTimetableModel(
             start_date="2024-11-01",
             end_date="2024-11-30",
             proposals=PROPOSAL_MODELS,
-            maintenance_on=False,
+            unavailable_times=UNAVAILABLE_TIMES,
         ),
         CreateTimetableModel(
             start_date="2023-12-01",
             end_date="2023-12-15",
             proposals=[],
-            maintenance_on=False,
         ),
     ]
 
     with TestClient(app) as client:
         for create_timetable in timetables_to_create:
             response = client.post(
-                router_url_prefix, json=create_timetable.model_dump()
+                router_url_prefix, json=jsonable_encoder(create_timetable)
             )
             assert response.status_code == 200
 
@@ -252,26 +291,23 @@ def test_delete_timetable(timetable_id: int):
             start_date="2023-10-01",
             end_date="2023-10-31",
             proposals=PROPOSAL_MODELS[:2],
-            maintenance_on=False,
         ),
         CreateTimetableModel(
             start_date="2024-11-01",
             end_date="2024-11-30",
             proposals=PROPOSAL_MODELS,
-            maintenance_on=False,
         ),
         CreateTimetableModel(
             start_date="2023-12-01",
             end_date="2023-12-15",
             proposals=[],
-            maintenance_on=False,
         ),
     ]
 
     with TestClient(app) as client:
         for create_timetable in timetables_to_create:
             response = client.post(
-                router_url_prefix, json=create_timetable.model_dump()
+                router_url_prefix, json=jsonable_encoder(create_timetable)
             )
             assert response.status_code == 200
 
