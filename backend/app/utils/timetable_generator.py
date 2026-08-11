@@ -1,9 +1,13 @@
-from datetime import date, datetime, timezone
+from datetime import date
 from ..models.proposal import Proposal
 from ..models.proposal_model import ProposalModel
 from ..models.timetable_model import TimetableModel
 from ..models.unavailable_time_model import UnavailableTimeModel
-from ..utils.conversion import unavailable_time_model_to_unavailable_time
+from ..utils.conversion import (
+    unavailable_time_model_to_unavailable_time, 
+    parse_utc_datetime,
+    format_utc_datetime,
+)
 from ..ga.main import Individual, Timetable, Genetic_Algorithm
 from katmlutils.utils import parse_time, update_global_vars
 
@@ -28,7 +32,7 @@ def proposal_model_to_proposal(proposal_model: ProposalModel) -> Proposal:
         general_comments=proposal_model.general_comments,
         preferred_dates_start_date=[date.fromisoformat(d) for d in proposal_model.preferred_dates_start_date],
         preferred_dates_end_date=[date.fromisoformat(d) for d in proposal_model.preferred_dates_end_date],
-        scheduled_start_datetime=None if proposal_model.scheduled_start_datetime == "" else _parse_utc_datetime(proposal_model.scheduled_start_datetime),
+        scheduled_start_datetime=None if proposal_model.scheduled_start_datetime == "" else parse_utc_datetime(proposal_model.scheduled_start_datetime),
         build_time=int(proposal_model.build_time),
     )
 
@@ -53,22 +57,11 @@ def proposal_to_proposal_model(proposal: Proposal) -> ProposalModel:
         general_comments=proposal.general_comments,
         preferred_dates_start_date=[d.isoformat() for d in proposal.preferred_dates_start_date],
         preferred_dates_end_date=[d.isoformat() for d in proposal.preferred_dates_end_date],
-        scheduled_start_datetime=_format_utc_datetime(proposal.scheduled_start_datetime) if proposal.scheduled_start_datetime else "",
+        scheduled_start_datetime=format_utc_datetime(proposal.scheduled_start_datetime) if proposal.scheduled_start_datetime else "",
         build_time=str(proposal.build_time)
     )
 
 
-def _parse_utc_datetime(value: str) -> datetime:
-    """Parse persisted API datetimes into the scheduler's naive-UTC representation."""
-    parsed = datetime.fromisoformat(value)
-    if parsed.tzinfo is not None:
-        return parsed.astimezone(timezone.utc).replace(tzinfo=None)
-    return parsed
-
-
-def _format_utc_datetime(value: datetime) -> str:
-    """Serialize an internal naive-UTC scheduler datetime as an explicit UTC value."""
-    return value.replace(tzinfo=timezone.utc).isoformat().replace("+00:00", "Z")
 
 def generate_timetable(timetable_id: int, timetable_name: str, start_date: date, end_date: date, proposal_models: list[ProposalModel], unavailable_times: list[UnavailableTimeModel]) -> TimetableModel:
     """Generates a timetable using a genetic algorithm based on the provided timetable model.
