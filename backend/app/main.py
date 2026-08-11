@@ -100,8 +100,6 @@ async def create_timetable(create_timetable: CreateTimetableModel):
     start_date = date.fromisoformat(create_timetable.start_date)
     end_date = date.fromisoformat(create_timetable.end_date)
 
-    maintenance_on: bool = create_timetable.maintenance_on
-
     if create_timetable.scheduling_method == "reinforcement_learning":
         temp_timetable = TimetableModel(
             id=timetable_id,
@@ -109,7 +107,7 @@ async def create_timetable(create_timetable: CreateTimetableModel):
             start_date=create_timetable.start_date,
             end_date=create_timetable.end_date,
             proposals=create_timetable.proposals,
-            maintenance_on=create_timetable.maintenance_on,
+            unavailable_times=create_timetable.unavailable_times,
         )
         num_days = (end_date - start_date).days + 1
         generated_timetable = schedule_observations(
@@ -117,12 +115,13 @@ async def create_timetable(create_timetable: CreateTimetableModel):
                 timetable=temp_timetable, 
                 num_days=num_days,
                 sort_fields=['-cadence', 'priority', '-night_observation', '-avoid_sunrise_sunset', '-has_preferred_dates', '-duration'],
+                unavailable_times=create_timetable.unavailable_times
             )
         )
         generated_timetable.scheduling_method = "reinforcement_learning"
 
     else:  # Default to genetic_algorithm
-        generated_timetable = generate_timetable(timetable_id, timetable_name, start_date, end_date, create_timetable.proposals, maintenance_on)
+        generated_timetable = generate_timetable(timetable_id, timetable_name, start_date, end_date, create_timetable.proposals, create_timetable.unavailable_times)
         generated_timetable.scheduling_method = "genetic_algorithm"
 
     db.replace_timetable(timetable_id, generated_timetable)
