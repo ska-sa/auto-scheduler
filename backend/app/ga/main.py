@@ -5,19 +5,38 @@ from matplotlib import pyplot as plt
 from timeit import default_timer as timer
 from datetime import date, datetime, timedelta, time
 
+from ..models.unavailable_time import UnavailableTime
 from ..models.proposal import Proposal
 from katmlutils.utils import (
     get_global_vars,
     update_global_vars,
-    get_plane_arrival_and_departure_blocks,
     BUILD_DURATION,
 )
 
+
 START_DATE: date = date.today()
 END_DATE: date = date.today()
-MAINTENANCE_ON: bool = False
 PROPOSALS: list[Proposal] = []
+UNAVAILABLE_TIMES: list[UnavailableTime] = []
 
+
+def _is_time_available(candidate_start: datetime, candidate_end: datetime) -> bool:
+    """
+    Checks whether a candidate observation window overlaps with any globally (e.g. maintenance, flights, blackout windows).
+
+    Args:
+        candidate_start (datetime): Proposed observation start datetime.
+        candidate_end (datetime): Proposed observation end datetime.
+
+    Returns:
+        bool: True if the candidate window does not overlap with any unavailable
+        time block, False otherwise.
+    """
+    for unavailable_time in UNAVAILABLE_TIMES:
+        if candidate_start < unavailable_time.end_datetime and candidate_end > unavailable_time.start_datetime:
+            return False
+            
+    return True
 
 class Individual:
     """
@@ -34,8 +53,8 @@ class Individual:
         Returns:
             None
         """
-        global START_DATE, END_DATE, PROPOSALS, MAINTENANCE_ON
-        START_DATE, END_DATE, proposals_dict, MAINTENANCE_ON = get_global_vars()
+        global START_DATE, END_DATE, PROPOSALS, UNAVAILABLE_TIMES
+        START_DATE, END_DATE, proposals_dict, _ = get_global_vars()
         PROPOSALS = [Proposal.from_dict(p) for p in proposals_dict]
         self.schedules: list[Proposal] = []
 
@@ -90,37 +109,44 @@ class Individual:
                 start_datetime += timedelta(minutes=gap_minutes)
                 continue
 
-            # 2. Try to find a proposal that fits right now
-            p: Proposal = random.choice(unscheduled)
-            p_resources, p_pools = p.get_build_info()
-            
-            # Determine build time requirement
-            needs_build = not (
-                latest_resources_list and latest_pool_list and
-                set(p_resources).issubset(latest_resources_list) and
-                set(p_pools).issubset(latest_pool_list)
-            )
-            build_time: int = BUILD_DURATION if needs_build else 0
-            
-            # The actual observation starts after the build block
-            candidate_start_datetime: datetime = start_datetime + timedelta(seconds=build_time)
-            candidate_end_datetime: datetime = candidate_start_datetime + timedelta(seconds=p.simulated_duration)
+            # 2. Try a few random proposals before giving up on this timestep
+            scheduled_this_step: bool = False
+            num_tries: int = min(5, len(unscheduled))
 
-            if candidate_end_datetime > end_datetime:
-                continue
+            for p in random.sample(unscheduled, num_tries):
+                p_resources, p_pools = p.get_build_info()
 
-            if p.all_constraints_met(candidate_start_datetime, MAINTENANCE_ON):
-                p.scheduled_start_datetime = candidate_start_datetime
-                p.build_time = build_time
-                
-                # Advance clock to the end of this proposal
-                start_datetime = candidate_end_datetime
-                latest_resources_list = p_resources
-                latest_pool_list = p_pools
-                
-                unscheduled.remove(p)
-            # 3. If nothing fits, advance by 1 minute
-            else:
+                # Determine build time requirement
+                needs_build = not (
+                    latest_resources_list and latest_pool_list and
+                    set(p_resources).issubset(latest_resources_list) and
+                    set(p_pools).issubset(latest_pool_list)
+                )
+                build_time: int = BUILD_DURATION if needs_build else 0
+
+                # The actual observation starts after the build block
+                candidate_start_datetime: datetime = start_datetime + timedelta(seconds=build_time)
+                candidate_end_datetime: datetime = candidate_start_datetime + timedelta(seconds=p.simulated_duration)
+
+                if candidate_end_datetime > end_datetime:
+                    continue
+
+                # Check _is_time_available using 'start_datetime' to protect the build block from overlapping blackouts
+                if p.all_constraints_met(candidate_start_datetime) and _is_time_available(start_datetime, candidate_end_datetime):
+                    p.scheduled_start_datetime = candidate_start_datetime
+                    p.build_time = build_time
+
+                    # Advance clock to the end of this proposal
+                    start_datetime = candidate_end_datetime
+                    latest_resources_list = p_resources
+                    latest_pool_list = p_pools
+
+                    unscheduled.remove(p)
+                    scheduled_this_step = True
+                    break
+
+            # 3. If nothing fits after all tries, advance by 1 minute
+            if not scheduled_this_step:
                 start_datetime += timedelta(minutes=1)
 
     def compute_fitness(self) -> float:
@@ -218,18 +244,6 @@ class Individual:
         end_datetime: datetime = datetime.combine(END_DATE, datetime.max.time())
         self._fill_timeline(pivot_datetime, end_datetime)
 
-    def remove_clashes(self) -> None:
-        """Maintained for API compatibility, but chronological packing means zero clashes."""
-        pass
-
-    def add_build_time_after_maintenance(self) -> None:
-        # Unchanged from your script...
-        pass
-
-    def clean_up_for_frontend(self, maintenance_on: bool) -> None:
-        if maintenance_on:
-            self.add_build_time_after_maintenance()
-
 
 class Timetable(Individual):
     """
@@ -246,8 +260,8 @@ class Timetable(Individual):
         Returns:
             None
         """
-        global START_DATE, END_DATE, PROPOSALS, MAINTENANCE_ON
-        START_DATE, END_DATE, proposals_dict, MAINTENANCE_ON = get_global_vars()
+        global START_DATE, END_DATE, PROPOSALS
+        START_DATE, END_DATE, proposals_dict, _ = get_global_vars()
         PROPOSALS = [Proposal.from_dict(p) for p in proposals_dict]
 
         super(Timetable, self).__init__(schedules)
@@ -262,7 +276,7 @@ class Timetable(Individual):
         Returns:
             None
         """
-        global START_DATE, END_DATE, PROPOSALS, MAINTENANCE_ON
+        global START_DATE, END_DATE, PROPOSALS
         # Define days of the week and colors
         days_of_week = [
             "Sunday",
@@ -468,6 +482,7 @@ class Genetic_Algorithm:
         initial_individuals: list[Individual] = None,
         num_of_individuals: int = 20,
         num_of_generations: int = 1000,
+        unavailable_times: list[UnavailableTime] = [],
     ) -> None:
         """
         Initializes the Genetic_Algorithm with the given parameters.
@@ -476,14 +491,17 @@ class Genetic_Algorithm:
             initial_individuals (list[Individual], optional): A list of initial Individuals to start the genetic algorithm.
             num_of_individuals (int, optional): The number of Individuals in the population. Defaults to 10.
             num_of_generations (int, optional): The number of generations to evolve the population. Defaults to 1000.
+            unavailable_times (list[UnavailableTime], optional): A list of UnavailableTime objects representing the unavailable time slots.
 
         Returns:
             None
         """
-
+        global UNAVAILABLE_TIMES
         self.num_of_individuals = num_of_individuals
         self.num_of_generations = num_of_generations
         self.population: list[Individual] = []
+
+        UNAVAILABLE_TIMES = unavailable_times
 
         # initialize population
         if initial_individuals is not None:
@@ -493,7 +511,6 @@ class Genetic_Algorithm:
         while len(self.population) < num_of_individuals:
             self.population.append(Individual())
 
-    # TODO: Experiment why 2 individuals GA beats multi individuals in 1 gen mutation
     def run(self, verbose: bool = True):
         mutation_rate: float = 0.1
         crossover_rate: float = 0.25
@@ -553,52 +570,6 @@ class Genetic_Algorithm:
 
         return self.get_best_fit_individual()
     
-    def run_1(self, verbose: bool = True):
-        total_time = 0
-        best_ind = Individual()
-
-        for gen in range(self.num_of_generations):
-            start_time = timer()
-
-            old_ind = deepcopy(best_ind)
-            old_fitness = best_ind.compute_fitness()
-
-            # ---- Early stopping ----
-            if round(old_fitness, 4) >= 1.0:
-                if verbose:
-                    print("🎯 Perfect fitness achieved — stopping.")
-                break
-
-            # ---- Mutation ----
-            best_ind.mutation()
-            new_fitness = best_ind.compute_fitness()
-
-            if new_fitness < old_fitness:
-                best_ind = old_ind  # revert
-
-            best_fitness = best_ind.compute_fitness()
-
-            # ---- Logging ----
-            gen_time = timer() - start_time
-            total_time += gen_time
-
-            if verbose:
-                print(
-                    f"[Gen {gen:4d}] "
-                    f"Best: {best_fitness:.4f} | "
-                    f"Schedule Ratio: {best_ind.total_num_of_scheduled_proposals}/{best_ind.total_num_of_proposals} | "
-                    f"Time Utilization: {best_ind.total_scheduled_time}/{best_ind.total_available_time} | "
-                    f"Iteration Time: {gen_time:.4f}s"
-                )
-
-        print(
-            f"[INFO] Best: {best_fitness:.4f} | "
-            f"Schedule Ratio: {best_ind.total_num_of_scheduled_proposals}/{best_ind.total_num_of_proposals} | "
-            f"Time Utilization: {best_ind.total_scheduled_time}/{best_ind.total_available_time} | "
-            f"Iteration Time: {gen_time:.4f}s"
-        )
-
-        return best_ind
 
     def get_best_fit_individual(self) -> Individual:
         """
@@ -636,7 +607,7 @@ def daily_timetables_combined(
     num_of_individuals: int = 10, num_of_generations: int = 1000
 ) -> list[Proposal]:
 
-    START_DATE, END_DATE, proposals_dict, MAINTENANCE_ON = get_global_vars()
+    START_DATE, END_DATE, proposals_dict, _ = get_global_vars()
     PROPOSALS = [Proposal.from_dict(p) for p in proposals_dict]
 
     # -------------------------------------------------
@@ -729,7 +700,6 @@ def daily_timetables_combined(
         update_global_vars(
             start_date=day_start,
             end_date=day_end,
-            maintenance_on=MAINTENANCE_ON,
             proposals=[p.to_dict() for p in daily_proposals],
         )
 
@@ -738,7 +708,6 @@ def daily_timetables_combined(
         )
 
         best_daily_ind = ga.run()
-        best_daily_ind.clean_up_for_frontend(maintenance_on=MAINTENANCE_ON)
         best_daily = best_daily_ind.schedules
 
         best_by_id = {p.id: p for p in best_daily}
@@ -765,7 +734,6 @@ def daily_timetables_combined(
     update_global_vars(
         start_date=START_DATE,
         end_date=END_DATE,
-        maintenance_on=MAINTENANCE_ON,
         proposals=[p.to_dict() for p in PROPOSALS],
     )
 
@@ -776,14 +744,12 @@ def daily_timetables_combined(
     )
 
     final_individual = ga_final.run()
-    final_individual.clean_up_for_frontend(maintenance_on=MAINTENANCE_ON)
     final_schedule = final_individual.schedules
 
     # restore globals (important for caller)
     update_global_vars(
         start_date=START_DATE,
         end_date=END_DATE,
-        maintenance_on=MAINTENANCE_ON,
         proposals=[p.to_dict() for p in PROPOSALS],
     )
 
@@ -791,7 +757,7 @@ def daily_timetables_combined(
 
 
 def main():
-    START_DATE, END_DATE, proposals_dict, MAINTENANCE_ON = get_global_vars()
+    START_DATE, END_DATE, proposals_dict, _ = get_global_vars()
 
     PROPOSALS = [Proposal.from_dict(p) for p in proposals_dict]
     initial_individuals: list[Individual] = []
