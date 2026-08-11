@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from ...models.proposal_model import ProposalModel
 from ...models.timetable_model import TimetableModel
+from ...models.unavailable_time_model import UnavailableTimeModel
 from ...models.lst_window_utilization import LSTWindowUtilization
 
 from ..utilization_calculator import (
@@ -52,6 +53,27 @@ def make_proposal(
     )
 
 
+def make_unavailable_time(
+    start_datetime: str, end_datetime: str, label: str = "Test Block"
+) -> UnavailableTimeModel:
+    """
+    Helper to build an UnavailableTimeModel for use in tests.
+
+    Args:
+        start_datetime (str): ISO datetime string for the start of the block.
+        end_datetime (str): ISO datetime string for the end of the block.
+        label (str): Human readable name for the block.
+
+    Returns:
+        UnavailableTimeModel: A fully constructed unavailable time model.
+    """
+    return UnavailableTimeModel(
+        start_datetime=start_datetime,
+        end_datetime=end_datetime,
+        label=label,
+    )
+
+
 # Unscheduled - scheduled_start_datetime is empty
 UNSCHEDULED_PROPOSALS: list[ProposalModel] = [
     make_proposal("RSA-202110141-DC-50", "", "10800"),
@@ -68,7 +90,10 @@ SCHEDULED_PROPOSALS: list[ProposalModel] = [
 
 
 def make_timetable(
-    start_date: str, end_date: str, proposals: list[ProposalModel]
+    start_date: str,
+    end_date: str,
+    proposals: list[ProposalModel],
+    unavailable_times: list[UnavailableTimeModel] = None,
 ) -> TimetableModel:
     """
     Helper to build a TimetableModel for use in tests.
@@ -77,6 +102,7 @@ def make_timetable(
         start_date (str): ISO format start date.
         end_date (str): ISO format end date.
         proposals (list[ProposalModel]): Proposals to include.
+        unavailable_times (list[UnavailableTimeModel]): Unavailable blocks to include.
 
     Returns:
         TimetableModel: A fully constructed timetable model.
@@ -87,7 +113,7 @@ def make_timetable(
         start_date=start_date,
         end_date=end_date,
         proposals=proposals,
-        maintenance_on=False,
+        unavailable_times=unavailable_times or [],
         scheduling_method="genetic_algorithm",
     )
 
@@ -196,6 +222,7 @@ def test_overlap_seconds(block_1, block_2, expected):
 @pytest.mark.parametrize(
     "timetable, expected",
     [
+        # No unavailable times
         (
             make_timetable(
                 "2025-01-01",
@@ -205,7 +232,7 @@ def test_overlap_seconds(block_1, block_2, expected):
                     make_proposal("N1", "2025-01-01T00:00:00", "7200"),
                     # Day: 08:00-10:00 (2h)
                     make_proposal("D1", "2025-01-01T08:00:00", "7200"),
-                    # Cross: 15:00-19:00
+                    # Cross: 15:30-17:30
                     # -> 30 min day, 90 min night
                     make_proposal("C1", "2025-01-01T15:30:00", "7200"),
                 ],
@@ -224,19 +251,70 @@ def test_overlap_seconds(block_1, block_2, expected):
                     # D1 -> 2h day
                     day_scheduled=2 * 60 * 60,
                     night_scheduled=2 * 60 * 60,
+                    day_unavailable=0,
+                    night_unavailable=0,
                 ),
-                # LST U2: 12:00-24:00
+                # LST U2: 12:00-23:56
                 LSTWindowUtilization(
                     start=time(12, 0),
                     end=time(23, 56),
                     # Day = 12:00-16:00 -> 4h
                     day_duration=4 * 60 * 60,
-                    # Night = 16:00-24:00 -> 8h
+                    # Night = 16:00-23:56
                     night_duration=8 * 60 * 60 - 4 * 60,
                     # Scheduled:
                     # C1 = 30 min day + 90 min night
                     day_scheduled=int(0.5 * 60 * 60),
                     night_scheduled=int(1.5 * 60 * 60),
+                    day_unavailable=0,
+                    night_unavailable=0,
+                ),
+            ],
+        ),
+        # With unavailable times, one fully in day, one fully in night
+        (
+            make_timetable(
+                "2025-01-01",
+                "2025-01-01",
+                [
+                    # Day: 08:00-10:00 (2h)
+                    make_proposal("D1", "2025-01-01T08:00:00", "7200"),
+                ],
+                [
+                    # Day block: 05:00-07:00 (2h), falls in LST U1
+                    make_unavailable_time(
+                        "2025-01-01T05:00:00Z", "2025-01-01T07:00:00Z", "SKAO Flight"
+                    ),
+                    # Night block: 20:00-22:00 (2h), falls in LST U2
+                    make_unavailable_time(
+                        "2025-01-01T20:00:00Z", "2025-01-01T22:00:00Z", "SARAO Flight"
+                    ),
+                ],
+            ),
+            [
+                # LST U1: 00:00-12:00
+                LSTWindowUtilization(
+                    start=time(0, 0),
+                    end=time(12, 0),
+                    day_duration=8 * 60 * 60,
+                    night_duration=4 * 60 * 60,
+                    day_scheduled=2 * 60 * 60,
+                    night_scheduled=0,
+                    # 05:00-07:00 is inside the day window (04:00-16:00)
+                    day_unavailable=2 * 60 * 60,
+                    night_unavailable=0,
+                ),
+                # LST U2: 12:00-23:56
+                LSTWindowUtilization(
+                    start=time(12, 0),
+                    end=time(23, 56),
+                    day_duration=4 * 60 * 60,
+                    night_duration=8 * 60 * 60 - 4 * 60,
+                    day_scheduled=0,
+                    night_scheduled=0,
+                    # 20:00-22:00 is after sunset (16:00), so fully night
+                    day_unavailable=0,
+                    night_unavailable=2 * 60 * 60,
                 ),
             ],
         ),
@@ -277,3 +355,47 @@ def test_calculate_lst_windows_utilization_12h_windows(timetable, expected):
         assert (
             res.night_scheduled == exp.night_scheduled
         ), f"[{i}] night_scheduled: expected {exp.night_scheduled}, got {res.night_scheduled}"
+
+        assert (
+            res.day_unavailable == exp.day_unavailable
+        ), f"[{i}] day_unavailable: expected {exp.day_unavailable}, got {res.day_unavailable}"
+        assert (
+            res.night_unavailable == exp.night_unavailable
+        ), f"[{i}] night_unavailable: expected {exp.night_unavailable}, got {res.night_unavailable}"
+
+
+def test_unavailable_time_does_not_exceed_duration():
+    """
+    Tests that unavailable time is clipped to the window, so usable time
+    (duration - unavailable) can never go negative.
+    """
+    timetable = make_timetable(
+        "2025-01-01",
+        "2025-01-01",
+        [],
+        [
+            # Spans well beyond the timetable on both sides
+            make_unavailable_time(
+                "2024-12-30T00:00:00Z", "2025-01-05T00:00:00Z", "Extended Outage"
+            ),
+        ],
+    )
+
+    with patch(
+        "app.utils.utilization_calculator.lst_to_utc",
+        side_effect=identity_lst_to_utc,
+    ), patch(
+        "app.utils.utilization_calculator._get_day_window",
+        side_effect=mock_day_window,
+    ):
+        result = calculate_lst_windows_utilization(
+            timetable, lst_window_duration=12 * 60 * 60
+        )[0]
+
+    for i, window in enumerate(result):
+        assert (
+            window.day_unavailable <= window.day_duration
+        ), f"[{i}] day_unavailable {window.day_unavailable} exceeds day_duration {window.day_duration}"
+        assert (
+            window.night_unavailable <= window.night_duration
+        ), f"[{i}] night_unavailable {window.night_unavailable} exceeds night_duration {window.night_duration}"

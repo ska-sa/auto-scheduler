@@ -1,8 +1,9 @@
-from datetime import date, time, timedelta, datetime, timezone
+from datetime import date, time, timedelta, datetime
 
 from ..models.timetable_model import TimetableModel
 from ..models.lst_window_utilization import LSTWindowUtilization
 from katmlutils.utils import lst_to_utc, get_night_window
+from ..utils.conversion import parse_utc_datetime
 
 
 def _seconds_to_time(seconds: int) -> time:
@@ -75,12 +76,13 @@ def calculate_lst_windows_utilization(
     Each LST window accumulates:
     - total available time (day_duration, night_duration)
     - scheduled observation time (day_scheduled, night_scheduled)
+    - unavailable time (day_unavailable, night_unavailable)
 
     Day/night segmentation uses _get_day_window which derives sunrise and sunset
     from get_night_window so the buffer (5 min) is applied consistently.
 
     Args:
-        timetable_model (TimetableModel): Contains proposals and date range.
+        timetable_model (TimetableModel): Contains proposals, unavailable times, and date range.
         lst_window_duration (int): Window size in seconds (default: 3600).
         bin_boundaries (list[int]): List of boundaries for bins, in days since start of
             scheduling period. If None, utilizations won't be binned. (default: `None`).
@@ -90,10 +92,12 @@ def calculate_lst_windows_utilization(
 
     Notes:
     - LST Windows that cross UTC midnight are split and processed independently.
-    - Scheduled proposals are clipped to window boundaries before overlap is computed.
+    - Scheduled proposals and unavailable times are clipped to window boundaries before overlap is computed.
     - Total utilization can be derived as:
         scheduled = day_scheduled + night_scheduled
-        duration  = day_duration  + night_duration
+        duration = day_duration  + night_duration
+        unavailable = day_unavailable + night_unavailable
+        usable = duration - unavailable
     """
     start_date: date = date.fromisoformat(timetable_model.start_date)
     end_date: date = date.fromisoformat(timetable_model.end_date)
@@ -104,20 +108,23 @@ def calculate_lst_windows_utilization(
     scheduled_blocks: list[tuple[datetime, datetime]] = []
     for proposal_model in timetable_model.proposals:
         if len(proposal_model.scheduled_start_datetime.strip()) > 0:
-            obs_start_aware = datetime.fromisoformat(
+            obs_start: datetime = parse_utc_datetime(
                 proposal_model.scheduled_start_datetime
             )
-            if obs_start_aware.tzinfo is not None:
-                # Convert to UTC, then strip tzinfo
-                obs_start = obs_start_aware.astimezone(timezone.utc).replace(
-                    tzinfo=None
-                )
-            else:
-                obs_start = obs_start_aware
-            obs_end: datetime = obs_start + timedelta(
+            block_start: datetime = obs_start - timedelta(
+                seconds=int(proposal_model.build_time)
+            )
+            block_end: datetime = obs_start + timedelta(
                 seconds=int(proposal_model.simulated_duration)
             )
-            scheduled_blocks.append((obs_start, obs_end))
+            scheduled_blocks.append((block_start, block_end))
+
+    # Pre-compute unavailable blocks
+    unavailable_blocks: list[tuple[datetime, datetime]] = []
+    for unavailable_time in timetable_model.unavailable_times:
+        unavailable_start: datetime = parse_utc_datetime(unavailable_time.start_datetime)
+        unavailable_end: datetime = parse_utc_datetime(unavailable_time.end_datetime)
+        unavailable_blocks.append((unavailable_start, unavailable_end))
 
     # Build LST windows across 00:00 - 23:56
     lst_windows: list[list[LSTWindowUtilization]] = []
@@ -133,8 +140,10 @@ def calculate_lst_windows_utilization(
                     end=_seconds_to_time(end_sec),
                     day_duration=0,
                     day_scheduled=0,
+                    day_unavailable=0,
                     night_duration=0,
                     night_scheduled=0,
+                    night_unavailable=0,
                 )
             )
         lst_windows.append(bin)
@@ -195,5 +204,23 @@ def calculate_lst_windows_utilization(
 
                     lst_window.day_scheduled += day_overlap
                     lst_window.night_scheduled += night_overlap
+
+                for unavailable_start, unavailable_end in unavailable_blocks:
+                    clipped_start = max(unavailable_start, window_start)
+                    clipped_end = min(unavailable_end, window_end)
+                    if clipped_start >= clipped_end:
+                        continue
+                    clipped_block = (clipped_start, clipped_end)
+
+                    day_overlap = _overlap_seconds(clipped_block, (day_start, day_end))
+                    night_overlap = (
+                        _overlap_seconds(clipped_block, (window_start, window_end))
+                        - day_overlap
+                    )
+
+                    night_overlap = max(0, night_overlap)
+
+                    lst_window.day_unavailable += day_overlap
+                    lst_window.night_unavailable += night_overlap
 
     return lst_windows
