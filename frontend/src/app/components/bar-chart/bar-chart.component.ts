@@ -16,7 +16,7 @@ import { LSTWindowUtilizationService } from '../../services/lst-window-utilizati
   styleUrl: './bar-chart.component.css'
 })
 export class BarChartComponent implements OnInit, OnChanges {
-  windowSizeOptions: number[] = [30, 45, 60, 75, 90, 120];
+  windowSizeOptions: number[] = [30, 45, 60, 75, 90, 120, 180, 240, 360, 480, 720, 1436]; 
   selectedWindowMinutes: number = 60;
   viewOptions: string[] = ['Combined', 'Day', 'Night'];
   selectedView: string = 'Combined';
