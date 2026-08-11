@@ -1,11 +1,12 @@
 import { ProposalModel } from './proposal-model';
+import { UnavailableTimeModel } from './unavailable-time-model';
 
 export interface TimetableModel {
     id?: number;
     name: string;
     start_date: string;
     end_date: string;
-    maintenance_on: boolean;
+    unavailable_times: UnavailableTimeModel[];
     proposals: ProposalModel[];
     scheduling_method: string; // default: 'genetic_algorithm'
 }

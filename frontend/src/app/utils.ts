@@ -1,5 +1,7 @@
 import { Proposal } from './interfaces/proposal';
 import { ProposalModel } from './interfaces/proposal-model';
+import { UnavailableTime } from './interfaces/unavailable-time';
+import { UnavailableTimeModel } from './interfaces/unavailable-time-model';
 
 export function proposalToProposalModel(proposal: Proposal): ProposalModel {
     return {
@@ -55,3 +57,20 @@ export function proposalModelToProposal(proposalModel: ProposalModel): Proposal 
         build_time: Number(proposalModel.build_time ?? 0)
     };
 }
+
+export function unavailableTimeModelToUnavailableTime(model: UnavailableTimeModel): UnavailableTime {
+  return {
+    start_datetime: new Date(model.start_datetime),
+    end_datetime: new Date(model.end_datetime),
+    label: model.label || '',
+  };
+}
+
+export function unavailableTimeToUnavailableTimeModel(ut: UnavailableTime): UnavailableTimeModel {
+  return {
+    start_datetime: ut.start_datetime.toISOString(),
+    end_datetime: ut.end_datetime.toISOString(),
+    label: ut.label,
+  };
+}
+    
