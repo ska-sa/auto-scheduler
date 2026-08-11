@@ -583,7 +583,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       name: '',
       start_date: this.generateTimetableForm.get('startDate')?.value,
       end_date: this.generateTimetableForm.get('endDate')?.value,
-      unavailable_times: unavailableTimes.map(unavailableTimeToUnavailableTimeModel),
+      unavailable_times: unavailableTimes.map(ut => unavailableTimeToUnavailableTimeModel(ut)),
       proposals: selectedProposals,
       scheduling_method: this.generateTimetableForm.get('schedulingMethod')?.value ?? 'genetic_algorithm'
     };
