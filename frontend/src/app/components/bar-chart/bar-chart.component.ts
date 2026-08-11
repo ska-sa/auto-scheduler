@@ -92,11 +92,17 @@ export class BarChartComponent implements OnInit, OnChanges {
 
   private getDataForView(w: LSTWindowUtilization): { scheduled: number; duration: number } {
     switch (this.selectedView) {
-      case 'Day': return { scheduled: w.day_scheduled, duration: w.day_duration };
-      case 'Night': return { scheduled: w.night_scheduled, duration: w.night_duration };
+      case 'Day': return {
+        scheduled: w.day_scheduled,
+        duration: w.day_duration - w.day_unavailable,
+      };
+      case 'Night': return {
+        scheduled: w.night_scheduled,
+        duration: w.night_duration - w.night_unavailable,
+      };
       default: return {
         scheduled: w.day_scheduled + w.night_scheduled,
-        duration: w.day_duration + w.night_duration,
+        duration: (w.day_duration + w.night_duration) - (w.day_unavailable + w.night_unavailable),
       };
     }
   }

@@ -5,6 +5,8 @@ export interface LSTWindowUtilization {
     day_duration: number;
     night_scheduled: number;
     night_duration: number;
+    day_unavailable: number;
+    night_unavailable: number;
 }
 
 export interface LSTWindowUtilizationResponse {
