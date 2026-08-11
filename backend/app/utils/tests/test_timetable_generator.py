@@ -1,9 +1,11 @@
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 import pytest
 
 from ...models.proposal_model import ProposalModel
 from ...models.timetable_model import CreateTimetableModel, TimetableModel
+from ...models.unavailable_time_model import UnavailableTimeModel
 from ..timetable_generator import generate_timetable, regenerate_timetable
+from ..conversion import parse_utc_datetime
 
 # Sample proposal models for testing
 PROPOSAL_MODELS: list[ProposalModel] = [
@@ -84,7 +86,6 @@ PROPOSAL_MODELS: list[ProposalModel] = [
                 start_date="2023-10-01",
                 end_date="2023-10-03",
                 proposals=PROPOSAL_MODELS[:2],
-                maintenance_on=False,
             ),
             TimetableModel(
                 id=1,
@@ -92,7 +93,6 @@ PROPOSAL_MODELS: list[ProposalModel] = [
                 start_date="2023-10-01",
                 end_date="2023-10-03",
                 proposals=PROPOSAL_MODELS[:2],
-                maintenance_on=False,
             ),
         ),
         (
@@ -100,7 +100,6 @@ PROPOSAL_MODELS: list[ProposalModel] = [
                 start_date="2023-09-05",
                 end_date="2023-09-05",
                 proposals=[],
-                maintenance_on=False,
             ),
             TimetableModel(
                 id=1,
@@ -108,7 +107,6 @@ PROPOSAL_MODELS: list[ProposalModel] = [
                 start_date="2023-09-05",
                 end_date="2023-09-05",
                 proposals=[],
-                maintenance_on=False,
             ),
         ),
     ],
@@ -120,6 +118,7 @@ def test_generate_timetable(
 
     Args:
         create_timetable (CreateTimetableModel): The model containing the start and end dates along with proposals.
+        expected_timetable (TimetableModel): The timetable structure expected from generation.
     """
     timetable_id = 1
     timetable_name = "Test Timetable 1"
@@ -131,6 +130,7 @@ def test_generate_timetable(
         date.fromisoformat(create_timetable.start_date),
         date.fromisoformat(create_timetable.end_date),
         create_timetable.proposals,
+        create_timetable.unavailable_times,
     )
 
     # Assertions to verify the generated timetable matches expectations
@@ -171,6 +171,79 @@ def test_generate_timetable(
                 assert gen_val == exp_val
 
 
+def test_generate_timetable_returns_unavailable_times():
+    """Tests that the unavailable times passed in are carried through to the generated timetable."""
+    unavailable_times = [
+        UnavailableTimeModel(
+            start_datetime="2023-10-02T06:00:00Z",
+            end_datetime="2023-10-02T07:00:00Z",
+            label="SKAO Flight",
+        ),
+        UnavailableTimeModel(
+            start_datetime="2023-10-02T14:00:00Z",
+            end_datetime="2023-10-02T15:00:00Z",
+            label="SKAO Flight",
+        ),
+    ]
+
+    generated_timetable = generate_timetable(
+        1,
+        "Test Timetable",
+        date.fromisoformat("2023-10-01"),
+        date.fromisoformat("2023-10-03"),
+        PROPOSAL_MODELS,
+        unavailable_times,
+    )
+
+    assert len(generated_timetable.unavailable_times) == len(unavailable_times)
+    for generated, expected in zip(
+        generated_timetable.unavailable_times, unavailable_times
+    ):
+        assert generated.start_datetime == expected.start_datetime
+        assert generated.end_datetime == expected.end_datetime
+        assert generated.label == expected.label
+
+
+def test_generate_timetable_respects_unavailable_times():
+    """
+    Tests that no scheduled proposal overlaps an unavailable time block.
+
+    Uses a wide unavailable window so that any observation placed inside it is a
+    clear constraint violation, regardless of which proposals the GA happens to pick.
+    """
+    unavailable_times = [
+        UnavailableTimeModel(
+            start_datetime="2023-10-02T00:00:00Z",
+            end_datetime="2023-10-02T23:59:00Z",
+            label="Full Day Outage",
+        ),
+    ]
+
+    generated_timetable = generate_timetable(
+        1,
+        "Test Timetable",
+        date.fromisoformat("2023-10-01"),
+        date.fromisoformat("2023-10-03"),
+        PROPOSAL_MODELS,
+        unavailable_times,
+    )
+
+    blocked_start = parse_utc_datetime(unavailable_times[0].start_datetime)
+    blocked_end = parse_utc_datetime(unavailable_times[0].end_datetime)
+
+    for proposal in generated_timetable.proposals:
+        if not proposal.scheduled_start_datetime.strip():
+            continue
+
+        obs_start = parse_utc_datetime(proposal.scheduled_start_datetime)
+        obs_end = obs_start + timedelta(seconds=int(proposal.simulated_duration))
+
+        assert not (obs_start < blocked_end and obs_end > blocked_start), (
+            f"Proposal {proposal.proposal_id} scheduled at {obs_start} - {obs_end} "
+            f"overlaps unavailable block {blocked_start} - {blocked_end}"
+        )
+
+
 @pytest.mark.parametrize(
     "timetable",
     [
@@ -180,7 +253,6 @@ def test_generate_timetable(
             start_date="2023-10-01",
             end_date="2023-10-31",
             proposals=PROPOSAL_MODELS[1:],
-            maintenance_on=False,
         ),
         TimetableModel(
             id=2,
@@ -188,7 +260,13 @@ def test_generate_timetable(
             start_date="2024-11-01",
             end_date="2024-11-30",
             proposals=PROPOSAL_MODELS,
-            maintenance_on=False,
+            unavailable_times=[
+                UnavailableTimeModel(
+                    start_datetime="2024-11-06T06:00:00Z",
+                    end_datetime="2024-11-06T07:00:00Z",
+                    label="SARAO Flight",
+                ),
+            ],
         ),
         TimetableModel(
             id=3,
@@ -196,7 +274,6 @@ def test_generate_timetable(
             start_date="2023-12-01",
             end_date="2023-12-15",
             proposals=[],
-            maintenance_on=False,
         ),
     ],
 )
@@ -214,6 +291,11 @@ def test_regenerate_timetable(timetable: TimetableModel):
     assert regenerated_timetable.start_date == timetable.start_date
     assert regenerated_timetable.end_date == timetable.end_date
     assert isinstance(regenerated_timetable.proposals, list)
+
+    # Unavailable times must survive a regeneration unchanged
+    assert len(regenerated_timetable.unavailable_times) == len(
+        timetable.unavailable_times
+    )
 
     # Count empty scheduled_start_datetime in both original and regenerated timetables
     original_empty_count = sum(
