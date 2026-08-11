@@ -9,7 +9,7 @@ import pandas as pd
 
 from katmlutils.utils import get_UTC_sunrise_sunset_times, lst_to_utc
 
-from .data_models import ObservationBlock, UnavailableTime, ProposalModel, TimetableModel
+from .data_models import ObservationBlock, UnavailableTime, ProposalModel
 
 logger = logging.getLogger(__name__)
 
@@ -343,11 +343,14 @@ class AutoSchedulerEnv(gym.Env):
                 return True
             else:
                 return False
-        elif self.unavailable_time_schedule[self.current_timestep - self.build_time_num_slots] == 1:
-            return False # Cannot build during unavailable time
+        build_start_slot = self.current_timestep - self.build_time_num_slots
+        if build_start_slot < 0:
+            return False
+        if self.unavailable_time_schedule[build_start_slot:self.current_timestep].any():
+            return False  # No part of a build may overlap an unavailable slot
         
         # Check if there is enough time to build the subarray
-        elif self.current_timestep - self.earliest_free_time_slot >= self.build_time_num_slots:
+        if self.current_timestep - self.earliest_free_time_slot >= self.build_time_num_slots:
             return True # There is enough time to build the subarray
         else:
             return False # Not enough time to build the subarray
@@ -549,14 +552,15 @@ class AutoSchedulerEnv(gym.Env):
             #     print(f"  Proposal ID: {proposal.proposal_id}, Scheduled Start: {proposal.scheduled_start_datetime}, Duration: {int(float(proposal.simulated_duration) // 60):02}:{int((float(proposal.simulated_duration) % 60) // 1):02}:{int((float(proposal.simulated_duration) % 1) * 60):02}")
             #     # print(proposal)
 
-    def export_schedule(self, id=0) -> TimetableModel:
-        """Exports the current schedule as a TimetableModel.
+    def export_schedule(self, id=0) -> list[ProposalModel]:
+        """
+        Exports the current schedule as a list of ProposalModel.
 
         Args:
             id (int): The id of the timetable being exported. Defaults to 0.
 
         Returns:
-            TimetableModel: The exported timetable model.
+            list[ProposalModel]: The exported timetable as a list of Proposal Model.
         """
 
         proposals = [
@@ -580,21 +584,11 @@ class AutoSchedulerEnv(gym.Env):
                 preferred_dates_start_date=block.proposal_model.preferred_dates_start_date,
                 preferred_dates_end_date=block.proposal_model.preferred_dates_end_date,
                 build_time=self.subarray_build_time * 60 if self.has_build_time[idx] else 0,
-                scheduled_start_datetime=(self.start_date + datetime.timedelta(minutes=int(np.where(self.schedule_grid[idx] == self.ScheduleType.OBSERVATION.value)[0][0]*self.minutes_per_slot))).strftime("%Y-%m-%d %H:%M:%S") if self.block_schedule_statuses[idx] == 1 else "",
+                scheduled_start_datetime=(self.start_date + datetime.timedelta(minutes=int(np.where(self.schedule_grid[idx] == self.ScheduleType.OBSERVATION.value)[0][0]*self.minutes_per_slot))).replace(tzinfo=datetime.timezone.utc).isoformat().replace("+00:00", "Z") if self.block_schedule_statuses[idx] == 1 else "",
             )
             for idx, block in enumerate(self.blocks)
         ]
-
-        timetable = TimetableModel(
-            id=id, 
-            name="Auto-scheduled Timetable", 
-            start_date=self.start_date.strftime("%Y-%m-%d"), 
-            end_date=(self.start_date + datetime.timedelta(days=self.num_days - 1)).strftime("%Y-%m-%d"), 
-            proposals=proposals,
-            maintenance_on=self.unavailable_times is not None and len(self.unavailable_times) > 0
-        )
-
-        return timetable
+        return proposals
 
     gym.register(
         id='SKAScheduling-v1',
