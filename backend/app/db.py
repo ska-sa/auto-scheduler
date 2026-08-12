@@ -17,6 +17,12 @@ timetable_collection = database.get_collection("timetables")
 
 
 def document_to_timetable_model(document: dict):
+
+    # backwards compatibility
+    for property in ["created_by", "csv_filename", "created_at", "modified_at"]:
+        if property not in document:
+            document[property] = ""
+
     return TimetableModel.model_validate(document)
 
 

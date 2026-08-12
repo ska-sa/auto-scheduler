@@ -3,6 +3,12 @@ import { ProposalModel } from './interfaces/proposal-model';
 import { UnavailableTime } from './interfaces/unavailable-time';
 import { UnavailableTimeModel } from './interfaces/unavailable-time-model';
 
+/** Parses a "YYYY-MM-DD HH:MM:SS" timestamp (stored in UTC by the backend) into a Date. */
+export function parseUtcDateTime(value?: string): Date | null {
+    if (!value) return null;
+    return new Date(value.replace(' ', 'T') + 'Z');
+}
+
 export function proposalToProposalModel(proposal: Proposal): ProposalModel {
     return {
         id: proposal.id?.toString(),

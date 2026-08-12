@@ -1,11 +1,12 @@
-import { Component } from '@angular/core';
+import { Component, TemplateRef } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { Timetable } from '../../interfaces/timetable';
 import { TimetableService } from '../../services/timetable.service';
 import { CommonModule } from '@angular/common';
 import { Proposal } from '../../interfaces/proposal';
 import { TimetableModel } from '../../interfaces/timetable-model';
-import { proposalModelToProposal, proposalToProposalModel, unavailableTimeModelToUnavailableTime, unavailableTimeToUnavailableTimeModel } from '../../utils';
+import { proposalModelToProposal, proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseUtcDateTime } from '../../utils';
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 
 interface Stats{ 
   summary: string;
@@ -26,8 +27,9 @@ export class TimetablesComponent {
 
   timetableStats: Record<string, Stats>[] = [];
   isLoading: boolean = true;
+  selectedTimetable: Timetable | null = null;
 
-  constructor(private timetableService: TimetableService, public router: Router) { }
+  constructor(private timetableService: TimetableService, public router: Router, private modalService: NgbModal) { }
 
   ngOnInit() {
     this.loadTimetables();
@@ -54,7 +56,11 @@ export class TimetablesComponent {
               start_datetime: new Date(ut.start_datetime),
               end_datetime: new Date(ut.end_datetime),
               label: ut.label || ''
-            }))
+            })),
+            created_by: td.created_by,
+            csv_filename: td.csv_filename,
+            date_created: td.date_created,
+            date_modified: td.date_modified,
           };
 
           this.timetables.push(newTimetable);
@@ -80,6 +86,17 @@ export class TimetablesComponent {
         console.error(error);
       }
     });
+  }
+
+  openInfoDialog(content: TemplateRef<any>, timetable: Timetable): void {
+    this.selectedTimetable = timetable;
+    this.modalService.open(content, { centered: true });
+  }
+
+  /** Formats a UTC "YYYY-MM-DD HH:MM:SS" timestamp for display in the viewer's local time. */
+  formatDateTime(value?: string): string {
+    const date = parseUtcDateTime(value);
+    return date ? date.toLocaleString('en-ZA', {timeZoneName: "short"}) : '-';
   }
 
   renameTimetable(timetableId: number): void {
@@ -113,6 +130,10 @@ export class TimetablesComponent {
       unavailable_times: timetable.unavailable_times.map(unavailableTimeToUnavailableTimeModel),
       proposals: timetable.proposals.map(p => proposalToProposalModel(p)),
       scheduling_method: timetable.scheduling_method,
+      created_by: timetable.created_by,
+      csv_filename: timetable.csv_filename,
+      date_created: timetable.date_created,
+      date_modified: timetable.date_modified,
     };
     this.isLoading = true;
     this.timetableService.addObservationsToTimetable(timetablesModel).subscribe({
@@ -142,6 +163,10 @@ export class TimetablesComponent {
       unavailable_times: timetable.unavailable_times.map(unavailableTimeToUnavailableTimeModel),
       proposals: timetable.proposals.map(p => proposalToProposalModel(p)),
       scheduling_method: timetable.scheduling_method,
+      created_by: timetable.created_by,
+      csv_filename: timetable.csv_filename,
+      date_created: timetable.date_created,
+      date_modified: timetable.date_modified,
     };
     this.isLoading = true;
     this.timetableService.rerunTimetable(timetablesModel).subscribe({

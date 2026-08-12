@@ -9,4 +9,8 @@ export interface TimetableModel {
     unavailable_times: UnavailableTimeModel[];
     proposals: ProposalModel[];
     scheduling_method: string; // default: 'genetic_algorithm'
+    created_by?: string;
+    csv_filename?: string;
+    date_created?: string;
+    date_modified?: string;
 }
