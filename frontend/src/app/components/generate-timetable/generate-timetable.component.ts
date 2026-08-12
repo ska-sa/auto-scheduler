@@ -41,6 +41,8 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
 
   formChangesSub?: Subscription;
 
+  private readonly CREATED_BY_STORAGE_KEY = 'createdBy';
+
   // Step
   step: number = 1;
 
@@ -96,6 +98,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       startDate: ['', [Validators.required, this.dateValidator()]],
       endDate: ['', [Validators.required, this.dateValidator()]],
       proposalCsv: [null, [Validators.required]],
+      createdBy: ['', [Validators.required]],
       maintenanceOn: [false],
       // keep a formarray for proposals for validity
       proposals: this.fb.array([])
@@ -113,6 +116,11 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     this.formChangesSub = this.generateTimetableForm.valueChanges.subscribe(() => {
       this.recomputeRemainingHours();
     });
+
+    const savedCreatedBy = localStorage.getItem(this.CREATED_BY_STORAGE_KEY);
+    if (savedCreatedBy) {
+      this.generateTimetableForm.patchValue({ createdBy: savedCreatedBy });
+    }
   }
 
   ngOnDestroy(): void {
@@ -549,7 +557,9 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       end_date: this.generateTimetableForm.get('endDate')?.value,
       maintenance_on: this.generateTimetableForm.get('maintenanceOn')?.value,
       proposals: selectedProposals,
-      scheduling_method: this.generateTimetableForm.get('schedulingMethod')?.value ?? 'genetic_algorithm'
+      scheduling_method: this.generateTimetableForm.get('schedulingMethod')?.value ?? 'genetic_algorithm',
+      created_by: this.generateTimetableForm.get('createdBy')?.value,
+      csv_filename: this.generateTimetableForm.get('proposalCsv')?.value?.name ?? ''
     };
     // call backend
     this.timetableService.postTimetable(timetableData).subscribe({
@@ -558,8 +568,9 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
         this.isLoading = false;
         // clear selections
         this.proposalsSelection = new Array(this.proposals.length).fill(false);
+        localStorage.setItem(this.CREATED_BY_STORAGE_KEY, timetableData.created_by ?? '');
         this.generateTimetableForm.reset();
-        this.generateTimetableForm.patchValue({ schedulingMethod: 'genetic_algorithm' });
+        this.generateTimetableForm.patchValue({ schedulingMethod: 'genetic_algorithm', createdBy: timetableData.created_by ?? '' });
         this.clearFileInput();
 
         // confirm and navigate immediately

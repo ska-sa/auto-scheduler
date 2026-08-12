@@ -12,6 +12,10 @@ class CreateTimetableModel(BaseModel):
     scheduling_method: str = (
         "genetic_algorithm"  # "genetic_algorithm" or "reinforcement_learning"
     )
+    created_by: str
+    csv_filename: str
+    date_created: str = ""
+    date_modified: str = ""
 
 
 class TimetableModel(CreateTimetableModel):

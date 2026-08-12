@@ -1,11 +1,12 @@
-import { Component } from '@angular/core';
+import { Component, TemplateRef } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { Timetable } from '../../interfaces/timetable';
 import { TimetableService } from '../../services/timetable.service';
 import { CommonModule } from '@angular/common';
 import { Proposal } from '../../interfaces/proposal';
 import { TimetableModel } from '../../interfaces/timetable-model';
-import { proposalModelToProposal, proposalToProposalModel } from '../../utils';
+import { proposalModelToProposal, proposalToProposalModel, parseUtcDateTime } from '../../utils';
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 
 interface Stats{ 
   summary: string;
@@ -26,8 +27,9 @@ export class TimetablesComponent {
 
   timetableStats: Record<string, Stats>[] = [];
   isLoading: boolean = true;
+  selectedTimetable: Timetable | null = null;
 
-  constructor(private timetableService: TimetableService, public router: Router) { }
+  constructor(private timetableService: TimetableService, public router: Router, private modalService: NgbModal) { }
 
   ngOnInit() {
     this.loadTimetables();
@@ -51,6 +53,10 @@ export class TimetablesComponent {
             proposals: proposals,
             scheduling_method: td.scheduling_method || "genetic_algorithm",
             maintenance_on: td.maintenance_on,
+            created_by: td.created_by,
+            csv_filename: td.csv_filename,
+            date_created: td.date_created,
+            date_modified: td.date_modified,
           };
 
           this.timetables.push(newTimetable);
@@ -76,6 +82,17 @@ export class TimetablesComponent {
         console.error(error);
       }
     });
+  }
+
+  openInfoDialog(content: TemplateRef<any>, timetable: Timetable): void {
+    this.selectedTimetable = timetable;
+    this.modalService.open(content, { centered: true });
+  }
+
+  /** Formats a UTC "YYYY-MM-DD HH:MM:SS" timestamp for display in the viewer's local time. */
+  formatDateTime(value?: string): string {
+    const date = parseUtcDateTime(value);
+    return date ? date.toLocaleString('en-ZA', {timeZoneName: "short"}) : '-';
   }
 
   renameTimetable(timetableId: number): void {
@@ -109,6 +126,10 @@ export class TimetablesComponent {
       maintenance_on: timetable.maintenance_on,
       proposals: timetable.proposals.map(p => proposalToProposalModel(p)),
       scheduling_method: timetable.scheduling_method,
+      created_by: timetable.created_by,
+      csv_filename: timetable.csv_filename,
+      date_created: timetable.date_created,
+      date_modified: timetable.date_modified,
     };
     this.isLoading = true;
     this.timetableService.addObservationsToTimetable(timetablesModel).subscribe({
@@ -138,6 +159,10 @@ export class TimetablesComponent {
       maintenance_on: timetable.maintenance_on,
       proposals: timetable.proposals.map(p => proposalToProposalModel(p)),
       scheduling_method: timetable.scheduling_method,
+      created_by: timetable.created_by,
+      csv_filename: timetable.csv_filename,
+      date_created: timetable.date_created,
+      date_modified: timetable.date_modified,
     };
     this.isLoading = true;
     this.timetableService.rerunTimetable(timetablesModel).subscribe({

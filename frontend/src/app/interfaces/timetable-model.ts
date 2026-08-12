@@ -8,4 +8,8 @@ export interface TimetableModel {
     maintenance_on: boolean;
     proposals: ProposalModel[];
     scheduling_method: string; // default: 'genetic_algorithm'
+    created_by?: string;
+    csv_filename?: string;
+    date_created?: string;
+    date_modified?: string;
 }

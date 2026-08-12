@@ -98,6 +98,10 @@ def make_timetable(
         proposals=create_model.proposals,
         maintenance_on=create_model.maintenance_on,
         scheduling_method=create_model.scheduling_method,
+        created_by=create_model.created_by,
+        csv_filename=create_model.csv_filename,
+        date_created="2023-01-01T00:00:00",
+        date_modified="2023-01-01T00:00:00",
     )
 
 
@@ -148,6 +152,8 @@ def mock_db():
                 "end_date": "2023-10-31",
                 "maintenance_on": False,
                 "scheduling_method": "genetic_algorithm",
+                "created_by": "tester",
+                "csv_filename": "sample.csv",
                 "proposals": jsonable_encoder(PROPOSAL_MODELS[:2]),
             }
         ),
@@ -157,6 +163,8 @@ def mock_db():
                 "end_date": "2024-11-30",
                 "maintenance_on": False,
                 "scheduling_method": "genetic_algorithm",
+                "created_by": "tester",
+                "csv_filename": "sample2.csv",
                 "proposals": jsonable_encoder(PROPOSAL_MODELS),
             }
         ),
@@ -166,6 +174,8 @@ def mock_db():
                 "end_date": "2023-12-15",
                 "maintenance_on": False,
                 "scheduling_method": "genetic_algorithm",
+                "created_by": "tester",
+                "csv_filename": "sample3.csv",
                 "proposals": jsonable_encoder([]),
             }
         ),
@@ -190,6 +200,8 @@ def test_create_timetable(create_timetable_json: str):
         parsed = json.loads(create_timetable_json)
         assert data["start_date"] == parsed["start_date"]
         assert data["end_date"] == parsed["end_date"]
+        assert data["created_by"] == parsed["created_by"]
+        assert data["csv_filename"] == parsed["csv_filename"]
         assert len(data["proposals"]) == len(parsed["proposals"])
 
 
@@ -201,18 +213,24 @@ def test_get_timetables():
             end_date="2023-10-31",
             proposals=PROPOSAL_MODELS[:2],
             maintenance_on=False,
+            created_by="tester",
+            csv_filename="sample.csv",
         ),
         CreateTimetableModel(
             start_date="2024-11-01",
             end_date="2024-11-30",
             proposals=PROPOSAL_MODELS,
             maintenance_on=False,
+            created_by="tester",
+            csv_filename="sample2.csv",
         ),
         CreateTimetableModel(
             start_date="2023-12-01",
             end_date="2023-12-15",
             proposals=[],
             maintenance_on=False,
+            created_by="tester",
+            csv_filename="sample3.csv",
         ),
     ]
 
@@ -253,18 +271,24 @@ def test_delete_timetable(timetable_id: int):
             end_date="2023-10-31",
             proposals=PROPOSAL_MODELS[:2],
             maintenance_on=False,
+            created_by="tester",
+            csv_filename="sample.csv",
         ),
         CreateTimetableModel(
             start_date="2024-11-01",
             end_date="2024-11-30",
             proposals=PROPOSAL_MODELS,
             maintenance_on=False,
+            created_by="tester",
+            csv_filename="sample2.csv",
         ),
         CreateTimetableModel(
             start_date="2023-12-01",
             end_date="2023-12-15",
             proposals=[],
             maintenance_on=False,
+            created_by="tester",
+            csv_filename="sample3.csv",
         ),
     ]
 

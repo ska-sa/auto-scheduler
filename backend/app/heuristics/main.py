@@ -175,6 +175,10 @@ def schedule_observations(request: ScheduleRequest) -> TimetableModel:
     # Export the schedule as a timetable
     timetable_model = env.export_schedule(request.timetable.id)
     timetable_model.maintenance_on = request.timetable.maintenance_on
+    timetable_model.created_by = request.timetable.created_by
+    timetable_model.csv_filename = request.timetable.csv_filename
+    timetable_model.date_created = request.timetable.date_created
+    timetable_model.date_modified = request.timetable.date_modified
     
     env.close()
     
