@@ -545,7 +545,8 @@ class Genetic_Algorithm:
                 parent2 = random.choice(top_pool)
 
                 parent1.crossover(parent2.schedules)
-                child = Individual(schedules=parent1.schedules)
+                child_schedules = parent1.crossover(parent2.schedules)
+                child = Individual(schedules=child_schedules)
                 child.mutation(mutation_rate)
 
                 self.population[i] = child

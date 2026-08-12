@@ -562,12 +562,22 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       // Iterate day by day through the date range
       let currentDate = new Date(start);
       currentDate.setUTCHours(0, 0, 0, 0);
+
+      // SKAO flights run every 2nd week, anchored to the week of Mon 22 June 2026
+      const skaoAnchor = new Date('2026-06-22T00:00:00Z');
+
+      // TOBO: Deleted in the future becase Unavailable times will come from the UI
+      const isSkaoFlightWeek = (d: Date): boolean => {
+        if (d < skaoAnchor) return false;
+        const daysSinceAnchor = Math.floor((d.getTime() - skaoAnchor.getTime()) / 86400000);
+        return Math.floor(daysSinceAnchor / 7) % 2 === 0;
+      };
       
       while (currentDate <= end) {
         const dayOfWeek = currentDate.getUTCDay(); // 0 = Sun, 1 = Mon, 2 = Tue, 3 = Wed, 4 = Thu, 5 = Fri, 6 = Sat
         const dateStr = currentDate.toISOString().split('T')[0];
 
-        if (dayOfWeek === 1) { // Monday
+        if (dayOfWeek === 1 && isSkaoFlightWeek(currentDate)) { // Monday
           unavailableTimes.push({ start_datetime: new Date(`${dateStr}T06:00:00Z`), end_datetime: new Date(`${dateStr}T07:00:00Z`), label: 'SKAO Flight' });
           unavailableTimes.push({ start_datetime: new Date(`${dateStr}T14:00:00Z`), end_datetime: new Date(`${dateStr}T15:00:00Z`), label: 'SKAO Flight' });
         } 
@@ -577,7 +587,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
           // Add maintenance block from 07:00 to 13:00 next day
           unavailableTimes.push({ start_datetime: new Date(`${dateStr}T07:00:00Z`), end_datetime: new Date(`${dateStr}T13:00:00Z`), label: 'SARAO Maintenance' });
         } 
-        else if (dayOfWeek === 5) { // Friday
+        else if (dayOfWeek === 5 && isSkaoFlightWeek(currentDate)) { // Friday
           unavailableTimes.push({ start_datetime: new Date(`${dateStr}T06:00:00Z`), end_datetime: new Date(`${dateStr}T07:00:00Z`), label: 'SKA Flight' });
           unavailableTimes.push({ start_datetime: new Date(`${dateStr}T13:00:00Z`), end_datetime: new Date(`${dateStr}T14:00:00Z`), label: 'SKA Flight' });
         }
