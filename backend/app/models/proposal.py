@@ -3,8 +3,6 @@ from katmlutils.utils import (
     lst_to_utc,
     get_night_window,
     get_sunrise_sunset,
-    get_plane_arrival_and_departure_blocks,
-    BUILD_DURATION,
 )
 
 
@@ -219,49 +217,6 @@ class Proposal:
 
         return True
 
-    def maintenance_time_block_constraint_met(
-        self, proposed_start_datetime: datetime
-    ) -> bool:
-        """
-        Checks if the proposed start datetime does not cause a clash between the observation and the maintenance time block.
-
-        Args:
-            proposed_start_datetime (datetime): The proposed start datetime for the proposal.
-
-        Returns:
-            bool: True if there's no clash between the observation and maintenance time block,
-                False otherwise.
-        """
-        # Get both arrival and departure time blocks based on the proposed start date
-        plane_blocks: list[tuple[datetime, datetime]] = (
-            get_plane_arrival_and_departure_blocks(proposed_start_datetime.date())
-        )
-        if plane_blocks:
-            # Compute maintenance block start and end time
-            maintenance_start: datetime = plane_blocks[0][0]  # Arrival start time
-            maintenance_end: datetime = plane_blocks[-1][1]  # Departure end time
-
-            maintenance_end += timedelta(
-                seconds=BUILD_DURATION
-            )  # Always allow for a build block after maintenance
-
-            observation_start = proposed_start_datetime
-            observation_end = proposed_start_datetime + timedelta(
-                seconds=self.simulated_duration
-            )
-
-            # Check for any overlap between observation interval and maintenance interval
-            latest_start = max(observation_start, maintenance_start)
-            earliest_end = min(observation_end, maintenance_end)
-
-            overlap = (earliest_end - latest_start).total_seconds()
-            if (
-                overlap >= 0
-            ):  # If there's an overlap or edge clash, the constraint is not met
-                return False  # Clash detected
-
-        return True  # No clash
-
     def preferred_dates_constraint_met(self, proposed_start_datetime: datetime) -> bool:
         """
         Check if the proposed start datetime falls within the preferred dates.
@@ -281,8 +236,23 @@ class Proposal:
             return False  # Not within any preferred date range
         return True  # No preferred dates specified, constraint is considered met
 
+    def lst_window_constraint_met(self, proposed_start_datetime: datetime) -> bool:
+        """
+        Check if the proposed start datetime falls within one of the proposal's LST windows.
+
+        Args:
+            proposed_start_datetime (datetime): The proposed start datetime for this proposal.
+
+        Returns:
+            bool: True if the proposed start datetime falls within an LST window, False otherwise.
+        """
+        for window_start, window_end in self.get_utc_windows(proposed_start_datetime.date()):
+            if window_start <= proposed_start_datetime <= window_end:
+                return True
+        return False
+
     def all_constraints_met(
-        self, proposed_start_datetime: datetime, maintenance_on: bool = False
+        self, proposed_start_datetime: datetime
     ) -> bool:
         """
         Check if the given proposed_start_datetime satisfies all constraints for this proposal.
@@ -294,16 +264,14 @@ class Proposal:
             bool: True if all constraints are met, False otherwise.
         """
         # Check each constraint and store the results
+        is_lst_window_constraint_met = self.lst_window_constraint_met(
+            proposed_start_datetime
+        )
         is_night_obs_constraint_met = self.night_obs_constraint_met(
             proposed_start_datetime
         )
         is_avoid_sunrise_sunset_constraint_met = (
             self.avoid_sunrise_sunset_constraint_met(proposed_start_datetime)
-        )
-        is_maintenance_time_block_constraint_met = (
-            self.maintenance_time_block_constraint_met(proposed_start_datetime)
-            if maintenance_on == True
-            else True
         )
         is_preferred_dates_constraint_met = self.preferred_dates_constraint_met(
             proposed_start_datetime
@@ -312,9 +280,9 @@ class Proposal:
         # Return True only if all constraints are satisfied
         return all(
             [
+                is_lst_window_constraint_met,
                 is_night_obs_constraint_met,
                 is_avoid_sunrise_sunset_constraint_met,
-                is_maintenance_time_block_constraint_met,
                 is_preferred_dates_constraint_met,
             ]
         )

@@ -39,6 +39,7 @@ export class CalendarComponent {
       this.currentViewType = arg.view.type;
     },
     initialView: 'timeGridWeek',
+    timeZone: 'UTC',
     initialEvents: [],
     events: this.calendarEvents,
     weekends: true,

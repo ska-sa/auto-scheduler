@@ -16,7 +16,7 @@ import { LSTWindowUtilizationService } from '../../services/lst-window-utilizati
   styleUrl: './bar-chart.component.css'
 })
 export class BarChartComponent implements OnInit, OnChanges {
-  windowSizeOptions: number[] = [30, 45, 60, 75, 90, 120];
+  windowSizeOptions: number[] = [30, 45, 60, 75, 90, 120, 180, 240, 360, 480, 720, 1436]; 
   selectedWindowMinutes: number = 60;
   viewOptions: string[] = ['Combined', 'Day', 'Night'];
   selectedView: string = 'Combined';
@@ -92,11 +92,17 @@ export class BarChartComponent implements OnInit, OnChanges {
 
   private getDataForView(w: LSTWindowUtilization): { scheduled: number; duration: number } {
     switch (this.selectedView) {
-      case 'Day': return { scheduled: w.day_scheduled, duration: w.day_duration };
-      case 'Night': return { scheduled: w.night_scheduled, duration: w.night_duration };
+      case 'Day': return {
+        scheduled: w.day_scheduled,
+        duration: w.day_duration - w.day_unavailable,
+      };
+      case 'Night': return {
+        scheduled: w.night_scheduled,
+        duration: w.night_duration - w.night_unavailable,
+      };
       default: return {
         scheduled: w.day_scheduled + w.night_scheduled,
-        duration: w.day_duration + w.night_duration,
+        duration: (w.day_duration + w.night_duration) - (w.day_unavailable + w.night_unavailable),
       };
     }
   }

@@ -1,5 +1,7 @@
 from pydantic import BaseModel, Field
 from typing import List, Optional
+
+from .unavailable_time_model import UnavailableTimeModel
 from .timetable_model import TimetableModel
 
 class ScheduleRequest(BaseModel):
@@ -17,3 +19,5 @@ class ScheduleRequest(BaseModel):
     num_days: int = Field(default=1, description="Number of days to schedule for")
     subarray_build_time: int = Field(default=30, description="Subarray build time in minutes")
     skip_impossible_times: bool = Field(default=True, description="Skip impossible time slots automatically")
+    unavailable_times: List[UnavailableTimeModel] = Field(default=[], description="List of unavailable time periods")
+    

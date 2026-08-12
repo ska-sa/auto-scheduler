@@ -1,5 +1,6 @@
 from pydantic import BaseModel, ConfigDict
 from .proposal_model import ProposalModel
+from .unavailable_time_model import UnavailableTimeModel
 
 
 class CreateTimetableModel(BaseModel):
@@ -8,7 +9,7 @@ class CreateTimetableModel(BaseModel):
     start_date: str
     end_date: str
     proposals: list[ProposalModel]
-    maintenance_on: bool
+    unavailable_times: list[UnavailableTimeModel] = []
     scheduling_method: str = (
         "genetic_algorithm"  # "genetic_algorithm" or "reinforcement_learning"
     )

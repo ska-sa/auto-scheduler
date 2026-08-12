@@ -8,6 +8,7 @@ from .environment import AutoSchedulerEnv, UnavailableTime
 from ..models.schedule_request import ScheduleRequest
 from .data_models import ObservationBlock, ProposalModel, TimetableModel, order_by, timetable_to_observation_blocks
 from .simple_heuristic import HeuristicAgent
+from ..models.unavailable_time_model import UnavailableTimeModel
 
 # Initialize logging
 setup_logging()
@@ -34,6 +35,7 @@ class ScheduleResponse(BaseModel):
     total_reward: float
     schedule_details: List[ScheduledBlock]
     timetable: Optional[Dict[str, Any]] = Field(default=None, description="Exported timetable model")
+    unavailable_times: list[UnavailableTimeModel] = Field(default=[], description="List of unavailable time periods")
 
 
 def parse_time_string(time_str: str) -> datetime.time:
@@ -106,20 +108,29 @@ def schedule_observations(request: ScheduleRequest) -> TimetableModel:
 
     logger.debug(request.model_dump_json())
     
-    # Unavailable time during maintenance
+    # Unavailable time due to maintenance, or flight windows
     unavailable_times: list[UnavailableTime] = []
-    if request.timetable.maintenance_on:
 
-        # Get which days are Wednesdays
-        offset = start_date.weekday()
-        first_wednesday = (2 - offset) % 7
+    for ut in request.unavailable_times:
+        try:
+            start_dt = datetime.datetime.fromisoformat(ut.start_datetime)
+            end_dt = datetime.datetime.fromisoformat(ut.end_datetime)
+            if start_dt.tzinfo is not None:
+                start_dt = start_dt.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+            if end_dt.tzinfo is not None:
+                end_dt = end_dt.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+        except ValueError as e:
+            raise Exception(f"Invalid unavailable time format: {str(e)}")
+        print(f"Adding unavailable time: {start_dt.time()} to {end_dt.time()} on days {(start_dt.date() - start_date.date()).days} to {(end_dt.date() - start_date.date()).days}")
+        unavailable_times.append(
+            UnavailableTime(
+                start_time=start_dt.time(),
+                end_time=end_dt.time(),
+                start_day=(start_dt.date() - start_date.date()).days,
+                end_day=(end_dt.date() - start_date.date()).days,
+            )
+        )
 
-        unavailable_times += [UnavailableTime(
-            start_time=datetime.time(6),
-            end_time=datetime.time(15),
-            start_day=i,
-        ) for i in range(first_wednesday, request.num_days, 7)]
-    
     # Sort the blocks using the order_by function
     sorted_blocks = order_by(observation_blocks, request.sort_fields)
     
@@ -173,12 +184,8 @@ def schedule_observations(request: ScheduleRequest) -> TimetableModel:
     logger.info(f"Total Reward: {total_reward:.1f}")
     
     # Export the schedule as a timetable
-    timetable_model = env.export_schedule(request.timetable.id)
-    timetable_model.maintenance_on = request.timetable.maintenance_on
-    timetable_model.created_by = request.timetable.created_by
-    timetable_model.csv_filename = request.timetable.csv_filename
-    timetable_model.date_created = request.timetable.date_created
-    timetable_model.date_modified = request.timetable.date_modified
+    timetable_model = request.timetable
+    timetable_model.proposals = env.export_schedule(request.timetable.id)
     
     env.close()
     

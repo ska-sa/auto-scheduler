@@ -1,11 +1,12 @@
 import { Proposal } from "./proposal";
+import { UnavailableTime } from "./unavailable-time";
 
 export interface Timetable {
     id: number;
     name: string;
     start_date: Date;
     end_date: Date;
-    maintenance_on: boolean;
+    unavailable_times: UnavailableTime[];
     proposals: Proposal[];
     scheduling_method: string;
     created_by?: string;

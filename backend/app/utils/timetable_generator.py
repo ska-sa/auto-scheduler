@@ -1,7 +1,13 @@
-from datetime import date, datetime
+from datetime import date
 from ..models.proposal import Proposal
 from ..models.proposal_model import ProposalModel
 from ..models.timetable_model import TimetableModel
+from ..models.unavailable_time_model import UnavailableTimeModel
+from ..utils.conversion import (
+    unavailable_time_model_to_unavailable_time, 
+    parse_utc_datetime,
+    format_utc_datetime,
+)
 from ..ga.main import Individual, Timetable, Genetic_Algorithm
 from katmlutils.utils import parse_time, update_global_vars
 
@@ -26,7 +32,7 @@ def proposal_model_to_proposal(proposal_model: ProposalModel) -> Proposal:
         general_comments=proposal_model.general_comments,
         preferred_dates_start_date=[date.fromisoformat(d) for d in proposal_model.preferred_dates_start_date],
         preferred_dates_end_date=[date.fromisoformat(d) for d in proposal_model.preferred_dates_end_date],
-        scheduled_start_datetime=None if proposal_model.scheduled_start_datetime == "" else datetime.fromisoformat(proposal_model.scheduled_start_datetime).replace(tzinfo=None),
+        scheduled_start_datetime=None if proposal_model.scheduled_start_datetime == "" else parse_utc_datetime(proposal_model.scheduled_start_datetime),
         build_time=int(proposal_model.build_time),
     )
 
@@ -51,11 +57,11 @@ def proposal_to_proposal_model(proposal: Proposal) -> ProposalModel:
         general_comments=proposal.general_comments,
         preferred_dates_start_date=[d.isoformat() for d in proposal.preferred_dates_start_date],
         preferred_dates_end_date=[d.isoformat() for d in proposal.preferred_dates_end_date],
-        scheduled_start_datetime=proposal.scheduled_start_datetime.strftime("%Y-%m-%d %H:%M:%S") if proposal.scheduled_start_datetime else "",
+        scheduled_start_datetime=format_utc_datetime(proposal.scheduled_start_datetime) if proposal.scheduled_start_datetime else "",
         build_time=str(proposal.build_time)
     )
 
-def generate_timetable(timetable_id: int, timetable_name: str, start_date: date, end_date: date, proposal_models: list[ProposalModel], maintenance_on: bool = False, created_by: str = "", csv_filename: str = "", date_created: str = "") -> TimetableModel:
+def generate_timetable(timetable_id: int, timetable_name: str, start_date: date, end_date: date, proposal_models: list[ProposalModel], unavailable_times: list[UnavailableTimeModel], created_by: str = "", csv_filename: str = "", date_created: str = "") -> TimetableModel:
     """Generates a timetable using a genetic algorithm based on the provided timetable model.
 
     Args:
@@ -63,14 +69,12 @@ def generate_timetable(timetable_id: int, timetable_name: str, start_date: date,
         timetable_name (str): The name of the generated timetable.
         start_date (date): The start date of the timetable.
         end_date (date): The end date of the timetable.
-        maintenance_on (bool): The time that the flight will be onsite or maintenace time
+        unavailable_times (list[UnavailableTimeModel]): A list of unavailable time periods.
         proposal_models (list[ProposalModel]): A list of proposal models to be considered in the timetable generation.
 
     Returns:
         TimetableModel: An instance of TimetableModel containing the generated timetable data.
     """
-    #proposals: list[Proposal] = [proposal_model_to_proposal(p) for p in proposal_models]
-    # handle proposal parsing exceptions here if needed
     proposals: list[Proposal] = []
     for p_model in proposal_models:
         try:
@@ -79,25 +83,20 @@ def generate_timetable(timetable_id: int, timetable_name: str, start_date: date,
         except Exception as e:
             print(f"Error parsing proposal ID {p_model.id}: {e}")
 
-    update_global_vars(start_date=start_date, end_date=end_date, maintenance_on=maintenance_on, proposals=[p.to_dict() for p in proposals])
-    initial_individuals: list[Individual] = []
-
-    # Has this timetable been generated before?
-    if any([p.scheduled_start_datetime is not None for p in proposals]):
-        # If so, seed the initial population with the existing scheduled proposals
-        initial_individuals.append(Individual(schedules=proposals))
-
-    ga = Genetic_Algorithm(num_of_individuals=10, num_of_generations=250, initial_individuals=initial_individuals)
+    # TODO: Remove this function by passing data to the GA directly instead of using global variables
+    update_global_vars(start_date=start_date, end_date=end_date, proposals=[p.to_dict() for p in proposals])
+    # A rerun must rebuild the timetable. Keeping prior placements seeds the GA
+    # with intervals that were never revalidated against the current flight list.
+    ga = Genetic_Algorithm(num_of_individuals=10, num_of_generations=250, unavailable_times=list(map(unavailable_time_model_to_unavailable_time, unavailable_times)))
     best_fit_individual: Individual = ga.run()
 
     best_timetable = Timetable(schedules=best_fit_individual.schedules)
 
-    # Updating the proposals in the create timetable model
     scheduled_proposals_models: list[ProposalModel] = []
     for s in best_timetable.schedules:
         scheduled_proposals_models.append(proposal_to_proposal_model(s))
 
-    generated_timetable: TimetableModel = TimetableModel(id=timetable_id, name=timetable_name, start_date=start_date.strftime("%Y-%m-%d"), end_date=end_date.strftime("%Y-%m-%d"), proposals=scheduled_proposals_models, maintenance_on=maintenance_on, created_by=created_by, csv_filename=csv_filename, date_created=date_created, date_modified=date_created)
+    generated_timetable: TimetableModel = TimetableModel(id=timetable_id, name=timetable_name, start_date=start_date.strftime("%Y-%m-%d"), end_date=end_date.strftime("%Y-%m-%d"), proposals=scheduled_proposals_models, unavailable_times=unavailable_times, created_by=created_by, csv_filename=csv_filename, date_created=date_created, date_modified=date_created)
 
     return generated_timetable
 
@@ -110,5 +109,5 @@ def regenerate_timetable(timetable: TimetableModel) -> TimetableModel:
     Returns:
         TimetableModel: An instance of TimetableModel containing the regenerated timetable data.
     """
-    regenerated_timetable: TimetableModel = generate_timetable(timetable.id, timetable.name, date.fromisoformat(timetable.start_date), date.fromisoformat(timetable.end_date), timetable.proposals, timetable.maintenance_on, timetable.created_by, timetable.csv_filename, timetable.date_created)
+    regenerated_timetable: TimetableModel = generate_timetable(timetable.id, timetable.name, date.fromisoformat(timetable.start_date), date.fromisoformat(timetable.end_date), timetable.proposals, timetable.unavailable_times, timetable.created_by, timetable.csv_filename, timetable.date_created)
     return regenerated_timetable

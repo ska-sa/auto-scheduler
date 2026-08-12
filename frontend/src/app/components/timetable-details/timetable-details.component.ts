@@ -7,7 +7,7 @@ import { TimetableModel } from '../../interfaces/timetable-model';
 import { Proposal, proposalsToCSV } from '../../interfaces/proposal';
 import { ProposalModel } from '../../interfaces/proposal-model';
 import { CommonModule } from '@angular/common';
-import { proposalModelToProposal } from '../../utils';
+import { proposalModelToProposal, unavailableTimeModelToUnavailableTime } from '../../utils';
 import { BarChartComponent } from '../bar-chart/bar-chart.component';
 
 @Component({
@@ -64,42 +64,23 @@ loadTimetable(): void {
       const events: any[] = [];
       const map = new Map<string, any>();
 
-       // ---------- MAINTENANCE BLOCK ----------
-      if (timetableModel?.maintenance_on == true) {
-        const current_date = new Date(timetableModel.start_date);
-        const end_date = new Date(timetableModel.end_date);
-
-        while(current_date <= end_date){
-          const dayOfWeek = current_date.getDay();
-          const start_time = new Date(current_date);
-          const end_time = new Date(current_date);
-          start_time.setHours(6, 0, 0)
-          end_time.setHours(15, 0, 0)
-
-          if (dayOfWeek === 3){
-            events.push({
-                id: `maintenance`,
-                title: "maintenance",
-                start: start_time.toISOString(),
-                end: end_time.toISOString(),
-                backgroundColor: "#5C4033",
-                borderColor: "#5C4033",
-                textColor: "#ffffff",
-                allDay: false,
-                extendedProps: { maintenanceOn: true }
-              });
-          }
-          current_date.setDate(current_date.getDate() + 1)
-        }
-      // ---------- MAINTENANCE BLOCK LEGEND ----------
-      if (timetableModel?.maintenance_on == true && !map.has("maintenance")) {
-          map.set("maintenance", {
-            key: "maintenance",
-            label: "maintenance Block",
-            color: "#5C4033",
+       // ---------- UNAVAILABLE TIMES ----------
+      if (timetableModel.unavailable_times.length > 0) {
+        timetableModel.unavailable_times.forEach((unavailableTimeModel) => {
+          const unavailableTime = unavailableTimeModelToUnavailableTime(unavailableTimeModel);
+          events.push({
+            id: `unavailable-${unavailableTime.start_datetime.toISOString()}-${unavailableTime.end_datetime.toISOString()}`,
+            title: unavailableTime.label || "Unavailable",
+            start: unavailableTime.start_datetime.toISOString(),
+            end: unavailableTime.end_datetime.toISOString(),
+            backgroundColor: "#5C4033",
+            borderColor: "#5C4033",
+            textColor: "#ffffff",
+            allDay: false,
           });
-        }
+        });
       }
+
 
       timetableModel.proposals.forEach((proposalModel: ProposalModel) => {
         let proposal: Proposal = proposalModelToProposal(proposalModel);
@@ -267,7 +248,7 @@ loadTimetable(): void {
         name: timetableModel.name,
         start_date: new Date(timetableModel.start_date),
         end_date: new Date(timetableModel.end_date),
-        maintenance_on: timetableModel.maintenance_on,
+        unavailable_times: timetableModel.unavailable_times.map(unavailableTimeModelToUnavailableTime),
         proposals: proposals,
         scheduling_method: timetableModel.scheduling_method,
       };

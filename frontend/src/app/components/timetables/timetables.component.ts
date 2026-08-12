@@ -5,7 +5,7 @@ import { TimetableService } from '../../services/timetable.service';
 import { CommonModule } from '@angular/common';
 import { Proposal } from '../../interfaces/proposal';
 import { TimetableModel } from '../../interfaces/timetable-model';
-import { proposalModelToProposal, proposalToProposalModel, parseUtcDateTime } from '../../utils';
+import { proposalModelToProposal, proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseUtcDateTime } from '../../utils';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 
 interface Stats{ 
@@ -52,7 +52,11 @@ export class TimetablesComponent {
             end_date: new Date(td.end_date),
             proposals: proposals,
             scheduling_method: td.scheduling_method || "genetic_algorithm",
-            maintenance_on: td.maintenance_on,
+            unavailable_times: td.unavailable_times.map(ut => ({
+              start_datetime: new Date(ut.start_datetime),
+              end_datetime: new Date(ut.end_datetime),
+              label: ut.label || ''
+            })),
             created_by: td.created_by,
             csv_filename: td.csv_filename,
             date_created: td.date_created,
@@ -123,7 +127,7 @@ export class TimetablesComponent {
       name: timetable.name,
       start_date: timetable.start_date.toISOString().slice(0, 10),
       end_date: timetable.end_date.toISOString().slice(0, 10),
-      maintenance_on: timetable.maintenance_on,
+      unavailable_times: timetable.unavailable_times.map(unavailableTimeToUnavailableTimeModel),
       proposals: timetable.proposals.map(p => proposalToProposalModel(p)),
       scheduling_method: timetable.scheduling_method,
       created_by: timetable.created_by,
@@ -156,7 +160,7 @@ export class TimetablesComponent {
       name: timetable.name,
       start_date: timetable.start_date.toISOString().slice(0, 10),
       end_date: timetable.end_date.toISOString().slice(0, 10),
-      maintenance_on: timetable.maintenance_on,
+      unavailable_times: timetable.unavailable_times.map(unavailableTimeToUnavailableTimeModel),
       proposals: timetable.proposals.map(p => proposalToProposalModel(p)),
       scheduling_method: timetable.scheduling_method,
       created_by: timetable.created_by,
@@ -180,13 +184,14 @@ export class TimetablesComponent {
 
   getTimetableStats(timetable: Timetable): Record<string, Stats> {
     let hoursTotal = (timetable.end_date.getTime() - timetable.start_date.getTime()) / 3600000 + 24;
-    let daysTotal = hoursTotal / 24;
-    const numMaintenancePeriods = Math.floor(daysTotal / 7) + (timetable.start_date.getDay() <= 3 && timetable.end_date.getDay() > 3 ? 1 : 0);
 
     let availableTime = hoursTotal;
-    if (timetable.maintenance_on) {
-      availableTime -= 9 * numMaintenancePeriods;
+    let unavailableTime = 0;
+    for (const ut of timetable.unavailable_times) {
+      const duration = (new Date(ut.end_datetime).getTime() - new Date(ut.start_datetime).getTime()) / 3600000;
+      unavailableTime += duration;
     }
+    availableTime -= unavailableTime;
 
     let observingTime = 0, buildTime = 0;
     let sciObservingTime = 0, sciBuildTime = 0;
@@ -242,9 +247,9 @@ export class TimetablesComponent {
           "================================",
           `Observing Time: ${observingTime.toFixed(2)} hours`,
           `Building Time: ${buildTime.toFixed(2)} hours`,
-          `Maintenance Time: ${(timetable.maintenance_on) ? numMaintenancePeriods * 9 : 0} hours`,
+          `Unavailable Time: ${unavailableTime.toFixed(2)} hours`,
           `Unused Time: ${(availableTime - usedTime).toFixed(2)} hours`,
-          `Total Available Time (excl. maintenance): ${availableTime.toFixed(2)} hours`,
+          `Total Available Time (excl. unavailable): ${availableTime.toFixed(2)} hours`,
           "================================",
           `Result: ${totalTimePercent}%`
         ].join("\n")
@@ -267,7 +272,7 @@ export class TimetablesComponent {
           "================================",
           `Sci Observing Time: ${sciObservingTime.toFixed(2)} hours`,
           `Sci Building Time: ${sciBuildTime.toFixed(2)} hours`,
-          `Total Available Time (excl. maintenance): ${availableTime.toFixed(2)} hours`,
+          `Total Available Time (excl. unavailable): ${availableTime.toFixed(2)} hours`,
           "================================",
           `Result: ${sciTimePercent}%`
         ].join("\n")

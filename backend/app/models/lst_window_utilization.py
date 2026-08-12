@@ -10,5 +10,7 @@ class LSTWindowUtilization(BaseModel):
     # Note that these values are in seconds
     day_scheduled: int
     day_duration: int
+    day_unavailable: int
     night_scheduled: int
     night_duration: int
+    night_unavailable: int
