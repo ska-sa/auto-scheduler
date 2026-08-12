@@ -79,4 +79,3 @@ export function unavailableTimeToUnavailableTimeModel(ut: UnavailableTime): Unav
     label: ut.label,
   };
 }
-    
