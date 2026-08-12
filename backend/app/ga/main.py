@@ -201,11 +201,19 @@ class Individual:
         idx: int = 0
         while idx < len(self.schedules):
             p = self.schedules[idx]
-            # Check if the proposal is actually scheduled, and if its before pivot datetime
+            other_p = other_schedules[idx]
+
+            # Keep from this individual if it is scheduled and finishes before the pivot
             if p.scheduled_start_datetime is not None and (p.scheduled_start_datetime + timedelta(seconds=p.simulated_duration)) < pivot_datetime:
                 new_schedules.append(deepcopy(p))
+            # Otherwise keep from the other individual, but only if its build block also starts on or after the pivot
+            elif other_p.scheduled_start_datetime is not None and (other_p.scheduled_start_datetime - timedelta(seconds=other_p.build_time)) >= pivot_datetime:
+                new_schedules.append(deepcopy(other_p))
             else:
-                new_schedules.append(deepcopy(other_schedules[idx]))
+                unscheduled_p = deepcopy(other_p)
+                unscheduled_p.scheduled_start_datetime = None
+                unscheduled_p.build_time = 0
+                new_schedules.append(unscheduled_p)
             idx += 1
         return new_schedules
 
@@ -544,7 +552,6 @@ class Genetic_Algorithm:
                 parent1 = random.choice(top_pool)
                 parent2 = random.choice(top_pool)
 
-                parent1.crossover(parent2.schedules)
                 child_schedules = parent1.crossover(parent2.schedules)
                 child = Individual(schedules=child_schedules)
                 child.mutation(mutation_rate)
