@@ -215,6 +215,8 @@ def mock_db():
                 "start_date": "2023-10-01",
                 "end_date": "2023-10-03",
                 "scheduling_method": "genetic_algorithm",
+                "created_by": "tester",
+                "csv_filename": "sample3.csv",
                 "proposals": jsonable_encoder(PROPOSAL_MODELS[:2]),
                 "unavailable_times": jsonable_encoder(UNAVAILABLE_TIMES),
             }
