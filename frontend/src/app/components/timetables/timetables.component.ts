@@ -268,7 +268,7 @@ export class TimetablesComponent {
       sciTime: {
         summary: `${sciTimePercent}%`,
         tooltip: [
-          "Equation: ((Sci Obs Time) / Total Available Time) * 100",
+          "Equation: (Sci Obs Time / Total Available Time) * 100",
           "================================",
           `Sci Observing Time: ${sciObservingTime.toFixed(2)} hours`,
           `Sci Building Time: ${sciBuildTime.toFixed(2)} hours`,
