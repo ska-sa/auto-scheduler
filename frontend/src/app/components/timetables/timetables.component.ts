@@ -221,7 +221,7 @@ export class TimetablesComponent {
     sciObservingTime /= 3600; sciBuildTime /= 3600;
 
     const usedTime = observingTime + buildTime;
-    const sciUsedTime = sciObservingTime + sciBuildTime;
+    const sciUsedTime = sciObservingTime;
 
     const totalSchedPercent = totalProps > 0 ? (scheduledTotal / totalProps * 100).toFixed(2) : '0.00';
     const totalTimePercent = availableTime > 0 ? (usedTime / availableTime * 100).toFixed(2) : '0.00';
@@ -268,7 +268,7 @@ export class TimetablesComponent {
       sciTime: {
         summary: `${sciTimePercent}%`,
         tooltip: [
-          "Equation: ((Sci Obs Time + Sci Build Time) / Total Available Time) * 100",
+          "Equation: (Sci Obs Time / Total Available Time) * 100",
           "================================",
           `Sci Observing Time: ${sciObservingTime.toFixed(2)} hours`,
           `Sci Building Time: ${sciBuildTime.toFixed(2)} hours`,
