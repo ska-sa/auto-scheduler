@@ -12,6 +12,10 @@ RUN npm install
 # Copy the rest of the application code
 COPY . .
 
+# API host/port baked into the build; override with --build-arg at image build time
+ARG API_HOST=localhost
+ARG API_PORT=8000
+
 # Build the Angular application
 RUN npm run build -- --output-path=/usr/src/app/dist/frontend
 
