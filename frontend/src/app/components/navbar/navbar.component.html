@@ -1,21 +1,21 @@
 <nav class="navbar navbar-expand-lg navbar-light bg-light">
-    <a class="navbar-brand" routerLink="/user/timetables">
-        <img src="assets/sarao-logo.png" alt="Logo" style="width: auto; height: 40px;">
-    </a>
-    <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse justify-content-between px-3" id="navbarNav">
-        <ul class="navbar-nav mr-auto">
-            <li class="nav-item f-flex flex-direction-column" [ngClass]="{'active': isActiveRoute('timetables')}">
-                <a class="nav-link" [routerLink]="['/user/timetables']">Timetables</a>
-            </li>
-        </ul>
-        <ng-container *ngIf="!router.url.endsWith('timetables')">
-            <button class="btn btn-danger px-3" (click)="router.navigate(['user', 'timetables'])">
-                <i class="fa fa-times"></i>
-            </button>
-        </ng-container>
-    </div>
+  <a class="navbar-brand" routerLink="/user/timetables">
+    <img src="assets/sarao-logo.png" alt="Logo" style="width: auto; height: 40px;">
+  </a>
+  <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+    <span class="navbar-toggler-icon"></span>
+  </button>
+  <div class="collapse navbar-collapse justify-content-between px-3" id="navbarNav">
+    <ul class="navbar-nav mr-auto">
+      <li class="nav-item f-flex flex-direction-column" [ngClass]="{'active': isActiveRoute('timetables')}">
+        <a class="nav-link" [routerLink]="['/user/timetables']">Timetables</a>
+      </li>
+    </ul>
+    @if (!router.url.endsWith('timetables')) {
+      <button class="btn btn-danger px-3" (click)="router.navigate(['user', 'timetables'])">
+        <i class="fa fa-times"></i>
+      </button>
+    }
+  </div>
 </nav>
 <router-outlet></router-outlet>

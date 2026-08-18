@@ -4,54 +4,61 @@
   <div class="col-lg-2 col-md-3 col-sm-5 col-12 h-100 overflow-y-auto px-2">
     <h4 class="mb-2">Unscheduled ({{ numUnscheduledProposals }})</h4>
     <a id="download-unscheduled-as-csv-button" class="btn btn-sm btn-success m-1 px-2 align-text-center">
-          <i class="fas fa-download"></i>
-          <span class="d-none d-md-inline ps-1">Download CSV</span>
+      <i class="fas fa-download"></i>
+      <span class="d-none d-md-inline ps-1">Download CSV</span>
     </a>
     <hr>
-    <div
-      *ngFor="let proposal of unscheduledProposals | keyvalue"
-      [ngClass]="['unscheduled-proposal bg-light mb-2 p-2 rounded', proposal.key === selectedUnscheduledProposal ? 'selected-unscheduled-proposal' : '']"
-      (click)="toggleUnscheduledProposal(proposal.key)"
-    >
-    <div class="unscheduled-proposal-header">
-      <div>{{ proposal.key }} ({{ proposal.value.length }})</div>
-      <i [ngClass]="proposal.key === selectedUnscheduledProposal ? 'fas fa-angle-up' : 'fas fa-angle-down'"></i>
-      </div>
-      <div *ngIf="proposal.key !== selectedUnscheduledProposal">{{ proposal.value[0].description.length < 50 ? proposal.value[0].description : proposal.value[0].description.slice(0, 47) + "..." }}<i>{{proposal.value.length > 1 ? ` + ${proposal.value.length - 1} more` : ""}}</i></div>
-      <div class="mt-2 small" *ngIf="proposal.key === selectedUnscheduledProposal">
-        <div class="observation-details" *ngFor="let observation of proposal.value">
-          <b>{{observation.description}}</b>
-          <pre class="unscheduled-proposal-details" (click)="$event.stopPropagation()">{{ observation | json }}</pre>
+      @for (proposal of unscheduledProposals | keyvalue; track proposal) {
+        <div
+          [ngClass]="['unscheduled-proposal bg-light mb-2 p-2 rounded', proposal.key === selectedUnscheduledProposal ? 'selected-unscheduled-proposal' : '']"
+          (click)="toggleUnscheduledProposal(proposal.key)"
+          >
+          <div class="unscheduled-proposal-header">
+            <div>{{ proposal.key }} ({{ proposal.value.length }})</div>
+            <i [ngClass]="proposal.key === selectedUnscheduledProposal ? 'fas fa-angle-up' : 'fas fa-angle-down'"></i>
+          </div>
+          @if (proposal.key !== selectedUnscheduledProposal) {
+            <div>{{ proposal.value[0].description.length < 50 ? proposal.value[0].description : proposal.value[0].description.slice(0, 47) + "..." }}<i>{{proposal.value.length > 1 ? ` + ${proposal.value.length - 1} more` : ""}}</i></div>
+          }
+          @if (proposal.key === selectedUnscheduledProposal) {
+            <div class="mt-2 small">
+              @for (observation of proposal.value; track observation) {
+                <div class="observation-details">
+                  <b>{{observation.description}}</b>
+                  <pre class="unscheduled-proposal-details" (click)="$event.stopPropagation()">{{ observation | json }}</pre>
+                </div>
+              }
+            </div>
+          }
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Main Panel -->
-  <div class="col h-100 d-flex flex-column">
-
-    <!-- Tabs -->
-    <ul class="nav nav-tabs px-2 pt-1 flex-shrink-0">
-      <li class="nav-item">
-        <button class="nav-link" [class.active]="activeTab === 'calendar'" (click)="activeTab = 'calendar'">
-          📅 Calendar
-        </button>
-      </li>
-      <li class="nav-item">
-        <button class="nav-link" [class.active]="activeTab === 'lst-utilization'" (click)="activeTab = 'lst-utilization'">
-          📊 LST Utilization
-        </button>
-      </li>
-    </ul>
-
-    <!-- Tab Content -->
-    <div class="flex-grow-1 overflow-hidden">
-      @if (activeTab === 'calendar') {
-        <app-calendar [legend]="calendarLegend" [calendarEvents]="calendarEvents" class="h-100 d-block overflow-y-auto"></app-calendar>
-      } @else {
-        <app-bar-chart class="h-100 d-block" [timetableModelId]="id"></app-bar-chart>
       }
     </div>
 
+    <!-- Main Panel -->
+    <div class="col h-100 d-flex flex-column">
+
+      <!-- Tabs -->
+      <ul class="nav nav-tabs px-2 pt-1 flex-shrink-0">
+        <li class="nav-item">
+          <button class="nav-link" [class.active]="activeTab === 'calendar'" (click)="activeTab = 'calendar'">
+            📅 Calendar
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link" [class.active]="activeTab === 'lst-utilization'" (click)="activeTab = 'lst-utilization'">
+            📊 LST Utilization
+          </button>
+        </li>
+      </ul>
+
+      <!-- Tab Content -->
+      <div class="flex-grow-1 overflow-hidden">
+        @if (activeTab === 'calendar') {
+          <app-calendar [legend]="calendarLegend" [calendarEvents]="calendarEvents" class="h-100 d-block overflow-y-auto"></app-calendar>
+        } @else {
+          <app-bar-chart class="h-100 d-block" [timetableModelId]="id"></app-bar-chart>
+        }
+      </div>
+
+    </div>
   </div>
-</div>
