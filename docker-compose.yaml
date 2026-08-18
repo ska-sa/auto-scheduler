@@ -1,6 +1,9 @@
 services:
   mongodb:
     image: mongo:latest
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
     volumes:
       - db-data:/data/db
     ports:
@@ -21,6 +24,9 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+    environment:
+      MONGO_ROOT_USER: ${MONGO_ROOT_USER}
+      MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
     ports:
       - "8000:8000"
     depends_on:
