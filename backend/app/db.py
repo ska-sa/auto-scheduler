@@ -1,4 +1,7 @@
+import os
 import socket
+from urllib.parse import quote_plus
+
 from pymongo import MongoClient, ReturnDocument
 
 from .models.timetable_model import TimetableModel
@@ -11,7 +14,11 @@ except socket.gaierror:
     HOST_NAME = "localhost"
 
 # Set up db connection
-client = MongoClient(f"mongodb://{HOST_NAME}:27017/")
+MONGO_USER = quote_plus(os.environ["MONGO_ROOT_USER"])
+MONGO_PASSWORD = quote_plus(os.environ["MONGO_ROOT_PASSWORD"])
+client = MongoClient(
+    f"mongodb://{MONGO_USER}:{MONGO_PASSWORD}@{HOST_NAME}:27017/"
+)
 database = client["autoscheduler"]
 timetable_collection = database.get_collection("timetables")
 
