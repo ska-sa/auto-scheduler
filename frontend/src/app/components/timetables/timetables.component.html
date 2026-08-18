@@ -126,10 +126,10 @@
       <dd class="col-7">{{ selectedTimetable?.csv_filename || '-' }}</dd>
 
       <dt class="col-5">Date Created</dt>
-      <dd class="col-7">{{ formatDateTime(selectedTimetable?.date_created) }}</dd>
+      <dd class="col-7">{{ formatDateTime($safeNavigationMigration(selectedTimetable?.date_created)) }}</dd>
 
       <dt class="col-5">Date Modified</dt>
-      <dd class="col-7">{{ formatDateTime(selectedTimetable?.date_modified) }}</dd>
+      <dd class="col-7">{{ formatDateTime($safeNavigationMigration(selectedTimetable?.date_modified)) }}</dd>
     </dl>
   </div>
   <div class="modal-footer">
