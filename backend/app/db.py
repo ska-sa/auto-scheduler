@@ -1,6 +1,8 @@
 import os
 import socket
 from urllib.parse import quote_plus
+from dotenv import load_dotenv
+load_dotenv()
 
 from pymongo import MongoClient, ReturnDocument
 
