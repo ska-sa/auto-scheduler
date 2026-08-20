@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { TimetableService } from '../../services/timetable.service';
@@ -14,6 +14,7 @@ import { UnavailableTime } from '../../interfaces/unavailable-time';
   selector: 'app-generate-timetable',
   templateUrl: './generate-timetable.component.html',
   styleUrls: ['./generate-timetable.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     RouterOutlet,
     CommonModule,

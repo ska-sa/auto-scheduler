@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
+
+import { Component, Input, OnChanges, OnInit, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CanvasJSAngularChartsModule } from '@canvasjs/angular-charts';
 import { LSTWindowUtilization, LSTWindowUtilizationResponse } from '../../interfaces/lst-window-utilization';
@@ -8,11 +8,11 @@ import { LSTWindowUtilizationService } from '../../services/lst-window-utilizati
 @Component({
   selector: 'app-bar-chart',
   imports: [
-    CommonModule,
     FormsModule,
-    CanvasJSAngularChartsModule,
-  ],
+    CanvasJSAngularChartsModule
+],
   templateUrl: './bar-chart.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './bar-chart.component.css'
 })
 export class BarChartComponent implements OnInit, OnChanges {
