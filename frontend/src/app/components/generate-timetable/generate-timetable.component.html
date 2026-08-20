@@ -1,105 +1,115 @@
 <!-- heading -->
 <h3 class="p-3 pb-0 d-flex justify-content-between align-items-center">
-    <span class="fs-5 fw-bold">Generate New Timetable</span>
-    <small class="text-muted">Create a clash-free observing schedule</small>
+  <span class="fs-5 fw-bold">Generate New Timetable</span>
+  <small class="text-muted">Create a clash-free observing schedule</small>
 </h3>
 
 <div class="container-fluid">
-    <form [formGroup]="generateTimetableForm" (ngSubmit)="generateTimetable()" class="border rounded p-3 bg-white">
+  <form [formGroup]="generateTimetableForm" (ngSubmit)="generateTimetable()" class="border rounded p-3 bg-white">
 
-        <!-- STEP 1: Dates + CSV -->
-        <section id="dates-step" class="mb-3">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <div>
-                    <span class="fw-bold">Step 1 — Dates & CSV</span>
-                    <div class="text-muted small">Set start/end dates and upload observation CSV (required).</div>
-                </div>
-            </div>      
-            <div class="row g-3">
-                <div class="col-md-3">
-                    <label class="form-label" for="startDate">Start Date</label>
-                    <input id="startDate" type="date" class="form-control" formControlName="startDate" >
-                    <div class="text-danger small mt-1"
-                        *ngIf="generateTimetableForm.get('startDate')?.touched && generateTimetableForm.get('startDate')?.errors?.['required']">
-                        Start date is required.</div>
-                    <div class="text-danger small mt-1"
-                        *ngIf="generateTimetableForm.get('startDate')?.errors?.['invalidDate']">Invalid date format.
-                    </div>
-                </div>
-
-                <div class="col-md-3">
-                    <label class="form-label" for="endDate">End Date</label>
-                    <input id="endDate" type="date" class="form-control" formControlName="endDate" >
-                    <div class="text-danger small mt-1"
-                        *ngIf="generateTimetableForm.get('endDate')?.touched && generateTimetableForm.get('endDate')?.errors?.['required']">
-                        End date is required.</div>
-                </div>
-
-                <div class="col-md-3">
-                    <label class="form-label" for="uploadCSV">Upload Observations CSV</label>
-                    <input id="uploadCSV" #fileInput type="file" accept=".csv" class="form-control" (change)="handleCsvUpload($event)"
-                        [disabled]="isLoading">
-                    <div class="text-danger small mt-1" *ngIf="csvError">{{ csvError }}</div>
-                    <div class="text-muted small mt-1">CSV must contain required columns (id, proposal_id,
-                        simulated_duration, ...).</div>
-                </div>
-
-                <div class="col-md-3">
-                    <label class="form-label" for="createdBy">Created By</label>
-                    <input id="createdBy" type="text" class="form-control" formControlName="createdBy" placeholder="Your name">
-                    <div class="text-danger small mt-1"
-                        *ngIf="generateTimetableForm.get('createdBy')?.touched && generateTimetableForm.get('createdBy')?.errors?.['required']">
-                        Name is required.</div>
-                </div>
+    <!-- STEP 1: Dates + CSV -->
+    <section id="dates-step" class="mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <div>
+          <span class="fw-bold">Step 1 — Dates & CSV</span>
+          <div class="text-muted small">Set start/end dates and upload observation CSV (required).</div>
+        </div>
+      </div>
+      <div class="row g-3">
+        <div class="col-md-3">
+          <label class="form-label" for="startDate">Start Date</label>
+          <input id="startDate" type="date" class="form-control" formControlName="startDate" >
+          @if (generateTimetableForm.get('startDate')?.touched && generateTimetableForm.get('startDate')?.errors?.['required']) {
+            <div class="text-danger small mt-1"
+              >
+            Start date is required.</div>
+          }
+          @if (generateTimetableForm.get('startDate')?.errors?.['invalidDate']) {
+            <div class="text-danger small mt-1"
+              >Invalid date format.
             </div>
-            <div class="d-flex justify-content-between align-items-end w-100 flex-wrap">
+          }
+        </div>
 
-                <div class="d-flex flex-wrap align-items-center">
-                    <div class="form-check form-switch me-3 mb-2">
-                        <input class="form-check-input" type="checkbox" id="flight_on" formControlName="flightOn">
-                        <label class="form-check-label" for="flight_on" >✈️ Include flight blocks</label>
-                    </div>
-                </div>
+        <div class="col-md-3">
+          <label class="form-label" for="endDate">End Date</label>
+          <input id="endDate" type="date" class="form-control" formControlName="endDate" >
+          @if (generateTimetableForm.get('endDate')?.touched && generateTimetableForm.get('endDate')?.errors?.['required']) {
+            <div class="text-danger small mt-1"
+              >
+            End date is required.</div>
+          }
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label" for="uploadCSV">Upload Observations CSV</label>
+          <input id="uploadCSV" #fileInput type="file" accept=".csv" class="form-control" (change)="handleCsvUpload($event)"
+            [disabled]="isLoading">
+          @if (csvError) {
+            <div class="text-danger small mt-1">{{ csvError }}</div>
+          }
+          <div class="text-muted small mt-1">CSV must contain required columns (id, proposal_id,
+          simulated_duration, ...).</div>
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label" for="createdBy">Created By</label>
+          <input id="createdBy" type="text" class="form-control" formControlName="createdBy" placeholder="Your name">
+          @if (generateTimetableForm.get('createdBy')?.touched && generateTimetableForm.get('createdBy')?.errors?.['required']) {
+            <div class="text-danger small mt-1"
+              >
+            Name is required.</div>
+          }
+        </div>
+      </div>
+      <div class="d-flex justify-content-between align-items-end w-100 flex-wrap">
+
+        <div class="d-flex flex-wrap align-items-center">
+          <div class="form-check form-switch me-3 mb-2">
+            <input class="form-check-input" type="checkbox" id="flight_on" formControlName="flightOn">
+            <label class="form-check-label" for="flight_on" >✈️ Include flight blocks</label>
+          </div>
+        </div>
 
 
-                <button
-                    type="button"
-                    class="btn btn-primary mb-2"
+        <button
+          type="button"
+          class="btn btn-primary mb-2"
 
-                    (click)="step1Next()"
-                    [disabled]="generateTimetableForm.invalid || isLoading">
-                    Next <i class="fa fa-arrow-right ms-2"></i>
-                </button>
+          (click)="step1Next()"
+          [disabled]="generateTimetableForm.invalid || isLoading">
+          Next <i class="fa fa-arrow-right ms-2"></i>
+        </button>
+      </div>
+    </section>
+
+    <hr>
+
+      <!-- STEP 2: Proposals list (always visible but disabled until CSV loaded) -->
+      @if (proposals.length > 0 && step >= 2) {
+        <section id="proposals-step" class="mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div>
+              <span class="fw-bold">Step 2 — Choose observations</span>
+              <div class="text-muted small">Select which observations to include. Selections auto-populate to fit the
+              timetable capacity.</div>
             </div>
-        </section>
-
-        <hr>
-
-        <!-- STEP 2: Proposals list (always visible but disabled until CSV loaded) -->
-        <section id="proposals-step" class="mb-3" *ngIf="proposals.length > 0 && step >= 2">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <div>
-                    <span class="fw-bold">Step 2 — Choose observations</span>
-                    <div class="text-muted small">Select which observations to include. Selections auto-populate to fit the
-                        timetable capacity.</div>
-                </div>
+          </div>
+          <div [class.opacity-50]="proposals.length === 0 || isLoading">
+            <div class="row fw-bold bg-light py-2 d-none d-md-flex">
+              <div class="col-1">#</div>
+              <div class="col-2">Proposal ID</div>
+              <div class="col-2">Duration (s)</div>
+              <div class="col">Description</div>
+              <div class="col-1">Select</div>
             </div>
-
-            <div [class.opacity-50]="proposals.length === 0 || isLoading">
-                <div class="row fw-bold bg-light py-2 d-none d-md-flex">
-                    <div class="col-1">#</div>
-                    <div class="col-2">Proposal ID</div>
-                    <div class="col-2">Duration (s)</div>
-                    <div class="col">Description</div>
-                    <div class="col-1">Select</div>
-                </div>
-
-                <div *ngIf="proposals.length === 0" class="p-3 text-muted">
-                    No observations loaded yet. Upload a CSV file in Step 1.
-                </div>
-
-                <div
-                *ngFor="let p of proposals; let i = index"
+            @if (proposals.length === 0) {
+              <div class="p-3 text-muted">
+                No observations loaded yet. Upload a CSV file in Step 1.
+              </div>
+            }
+            @for (p of proposals; track p; let i = $index) {
+              <div
                 class="row align-items-center border-bottom py-2"
                 [class.unschedulable-proposal]="isHighlighted(i)"
                 [attr.title]="hoverReason(i)"
@@ -108,97 +118,102 @@
                 <div class="col-2 text-truncate">{{ p.proposal_id }}</div>
                 <div class="col-2">{{ p.simulated_duration }}</div>
                 <div class="col text-truncate">{{ p.description }}</div>
-
                 <div class="col-1">
+                  @if (!isHighlighted(i)) {
                     <input
-                    *ngIf="!isHighlighted(i)"
-                    type="checkbox"
-                    class="form-check-input"
-                    [checked]="proposalsSelection[i]"
-                    (change)="toggleProposalSelection(i)"
+                      type="checkbox"
+                      class="form-check-input"
+                      [checked]="proposalsSelection[i]"
+                      (change)="toggleProposalSelection(i)"
                     [disabled]="
                         isLoading ||
                         proposals.length === 0 ||
                         isHighlighted(i)
                     "
-                    />
+                      />
+                  }
                 </div>
-                </div>
-
-                <div class="row mt-2">
-                    <div class="col text-end">
-                        <strong>Remaining time:</strong>
-                        <span [ngClass]="remainingHours >= 0 ? 'text-primary' : 'text-danger'">
-                            {{ remainingHours | number:'1.2-2' }} hours
-                        </span>
-                        <div class="text-muted small">Timetable capacity: {{ timetableTotalHours() }} h</div>
-                    </div>
-                </div>
+              </div>
+            }
+            <div class="row mt-2">
+              <div class="col text-end">
+                <strong>Remaining time:</strong>
+                <span [ngClass]="remainingHours >= 0 ? 'text-primary' : 'text-danger'">
+                  {{ remainingHours | number:'1.2-2' }} hours
+                </span>
+                <div class="text-muted small">Timetable capacity: {{ timetableTotalHours() }} h</div>
+              </div>
             </div>
-            <div class="text-end" *ngIf="step === 2">
-                <button type="button" class="btn btn-outline-secondary me-2" (click)="back()" [disabled]="isLoading">
-                    <i class="fa fa-arrow-left"></i> Back
-                </button>
-
-                <button type="button" class="btn btn-primary" (click)="step2Next()"
-                    [disabled]="isLoading || proposals.length === 0 || !proposalsSelection.includes(true)">
-                    Next <i class="fa fa-arrow-right ms-2"></i>
-                </button>
+          </div>
+          @if (step === 2) {
+            <div class="text-end">
+              <button type="button" class="btn btn-outline-secondary me-2" (click)="back()" [disabled]="isLoading">
+                <i class="fa fa-arrow-left"></i> Back
+              </button>
+              <button type="button" class="btn btn-primary" (click)="step2Next()"
+                [disabled]="isLoading || proposals.length === 0 || !proposalsSelection.includes(true)">
+                Next <i class="fa fa-arrow-right ms-2"></i>
+              </button>
             </div>
+          }
         </section>
+      }
 
-        <hr>
+      <hr>
 
         <!-- STEP 3: Model selection (always visible but disabled until previous) -->
-        <section id="model-step" class="mb-3" *ngIf="step === 3">
+        @if (step === 3) {
+          <section id="model-step" class="mb-3">
             <div class="d-flex justify-content-between align-items-center mb-2">
-                <div>
-                    <span class="fw-bold">Step 3 — Scheduling model</span>
-                    <div class="text-muted small">Pick algorithm to use for scheduling.</div>
-                </div>
+              <div>
+                <span class="fw-bold">Step 3 — Scheduling model</span>
+                <div class="text-muted small">Pick algorithm to use for scheduling.</div>
+              </div>
             </div>
-
             <div [class.opacity-50]="!showModelSelection || isLoading">
-                <div class="form-check">
-                    <input class="form-check-input" type="radio" id="ga" formControlName="schedulingMethod"
-                        value="genetic_algorithm">
-                    <label class="form-check-label ms-2" for="ga">
-                        <strong>Genetic Algorithm</strong>
-                        <div class="small text-muted">Evolutionary optimization (fast, good default)</div>
-                    </label>
-                </div>
-
-                <div class="form-check mt-2">
-                    <input class="form-check-input" type="radio" id="rl" formControlName="schedulingMethod"
-                        value="reinforcement_learning">
-                    <label class="form-check-label ms-2" for="rl">
-                        <strong>Reinforcement Learning</strong>
-                        <div class="small text-muted">RL-based scheduling (experimental)</div>
-                    </label>
-                </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" id="ga" formControlName="schedulingMethod"
+                  value="genetic_algorithm">
+                <label class="form-check-label ms-2" for="ga">
+                  <strong>Genetic Algorithm</strong>
+                  <div class="small text-muted">Evolutionary optimization (fast, good default)</div>
+                </label>
+              </div>
+              <div class="form-check mt-2">
+                <input class="form-check-input" type="radio" id="rl" formControlName="schedulingMethod"
+                  value="reinforcement_learning">
+                <label class="form-check-label ms-2" for="rl">
+                  <strong>Reinforcement Learning</strong>
+                  <div class="small text-muted">RL-based scheduling (experimental)</div>
+                </label>
+              </div>
             </div>
-            <div class="text-end" *ngIf="showModelSelection">
+            @if (showModelSelection) {
+              <div class="text-end">
                 <button type="button" class="btn btn-outline-secondary me-2" (click)="back()">
-                    <i class="fa fa-arrow-left"></i> Back
+                  <i class="fa fa-arrow-left"></i> Back
                 </button>
-
                 <button type="submit" class="btn btn-success"
-                    [disabled]="isLoading || !proposalsSelection.includes(true) || generateTimetableForm.invalid">
-                    <i class="fa-solid fa-wand-magic-sparkles"></i> Generate
+                  [disabled]="isLoading || !proposalsSelection.includes(true) || generateTimetableForm.invalid">
+                  <i class="fa-solid fa-wand-magic-sparkles"></i> Generate
                 </button>
-            </div>
-        </section>
-    </form>
-</div>
-
-<!-- Full-screen loading overlay while generating -->
-<div *ngIf="isLoading" class="position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center"
-    style="background: rgba(0,0,0,0.45); z-index: 2000;">
-    <div class="text-center text-white">
-        <div class="spinner-border" role="status" aria-hidden="true"></div>
-        <div class="mt-3"><strong>Generating timetable — please wait...</strong></div>
-        <div class="small mt-1">This may take a minute depending on selected model and observationss.</div>
+              </div>
+            }
+          </section>
+        }
+      </form>
     </div>
-</div>
 
-<router-outlet></router-outlet>
+    <!-- Full-screen loading overlay while generating -->
+    @if (isLoading) {
+      <div class="position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center"
+        style="background: rgba(0,0,0,0.45); z-index: 2000;">
+        <div class="text-center text-white">
+          <div class="spinner-border" role="status" aria-hidden="true"></div>
+          <div class="mt-3"><strong>Generating timetable — please wait...</strong></div>
+          <div class="small mt-1">This may take a minute depending on selected model and observationss.</div>
+        </div>
+      </div>
+    }
+
+    <router-outlet></router-outlet>

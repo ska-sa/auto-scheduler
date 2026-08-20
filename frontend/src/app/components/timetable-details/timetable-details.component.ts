@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CalendarComponent } from '../calendar/calendar.component';
 import { ActivatedRoute, ParamMap } from '@angular/router';
 import { Timetable } from '../../interfaces/timetable';
@@ -18,6 +18,7 @@ import { BarChartComponent } from '../bar-chart/bar-chart.component';
     CalendarComponent,
   ],
   templateUrl: './timetable-details.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './timetable-details.component.css'
 })
 export class TimetableDetailsComponent implements OnInit{

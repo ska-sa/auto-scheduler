@@ -1,53 +1,54 @@
-<div
-  class="calendar-legend"
-  *ngIf="legend"
-  role="list"
-  aria-label="Calendar legend"
->
+@if (legend) {
   <div
-    class="legend-item"
-    *ngFor="let item of legend;"
-    role="listitem"
-  >
-    <ng-container *ngIf="item.icon; else colorBox">
-      <span class="legend-icon">{{ item.icon }}</span>
-    </ng-container>
-    <ng-template #colorBox>
-      <span class="legend-color" [ngClass]="{'outline-only': item.key === 'avoid'}"
-        [style.backgroundColor]="item.key === 'avoid' ? 'transparent' : item.color"
-        [style.borderColor]="item.color"
-        [style.borderWidth.px]="item.borderWidth || 2.5"
-        [style.backgroundImage]="item.backgroundImage"
-        aria-hidden="true">
-      </span>
-    </ng-template>
-
-    <span class="legend-label">
-      {{ item.label }}
-    </span>
-  </div>
-</div>
-<full-calendar
-  *ngIf="calendarVisible()"
-  [options]="calendarOptions()"
->
-  <ng-template #eventContent let-arg>
-    <div
-      class="fc-event-tooltip h-100"
-      data-bs-toggle="tooltip"
-      [attr.title]="getTooltipContent(arg)"
+    class="calendar-legend"
+    role="list"
+    aria-label="Calendar legend"
     >
-      <b>{{ arg.timeText }}</b>
-      <i class="text-wrap">{{ arg.event.title }}</i>
-
-      <ng-container *ngIf="isListView()">
-        <div
-          class="text-wrap"
-          *ngFor="let detail of arg.event.extendedProps.details"
+    @for (item of legend; track item) {
+      <div
+        class="legend-item"
+        role="listitem"
         >
-          <i class="event-detail">{{ detail }}</i>
-        </div>
-      </ng-container>
-    </div>
-  </ng-template>
-</full-calendar>
+        @if (item.icon) {
+          <span class="legend-icon">{{ item.icon }}</span>
+        } @else {
+          <span class="legend-color" [ngClass]="{'outline-only': item.key === 'avoid'}"
+            [style.backgroundColor]="item.key === 'avoid' ? 'transparent' : item.color"
+            [style.borderColor]="item.color"
+            [style.borderWidth.px]="item.borderWidth || 2.5"
+            [style.backgroundImage]="item.backgroundImage"
+            aria-hidden="true">
+          </span>
+        }
+        <span class="legend-label">
+          {{ item.label }}
+        </span>
+      </div>
+    }
+  </div>
+}
+@if (calendarVisible()) {
+  <full-calendar
+    [options]="calendarOptions()"
+    >
+    <ng-template #eventContent let-arg>
+      <div
+        class="fc-event-tooltip h-100"
+        data-bs-toggle="tooltip"
+        [attr.title]="getTooltipContent(arg)"
+        >
+        <b>{{ arg.timeText }}</b>
+        <i class="text-wrap">{{ arg.event.title }}</i>
+        @if (isListView()) {
+          @for (detail of arg.event.extendedProps.details; track detail) {
+            <div
+              class="text-wrap"
+              >
+              <i class="event-detail">{{ detail }}</i>
+            </div>
+          }
+        }
+      </div>
+    </ng-template>
+  </full-calendar>
+}
