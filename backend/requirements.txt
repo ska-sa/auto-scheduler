@@ -43,6 +43,7 @@ intervaltree==3.1.0
 isodate==0.7.2
 isort==6.0.1
 Jinja2==3.1.6
+katmlutils==0.1.8
 katversion==1.2
 kiwisolver==1.4.8
 leather==0.4.0
@@ -110,4 +111,3 @@ tqdm==4.67.1
 lst-pressure==1.8.6
 intervaltree
 pydantic==2.11.7
-katmlutils

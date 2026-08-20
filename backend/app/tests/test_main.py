@@ -5,8 +5,13 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.testclient import TestClient
 from ..main import app, router_url_prefix
 from ..models.proposal_model import ProposalModel
+from app.models.proposal import Proposal
 from ..models.timetable_model import CreateTimetableModel, TimetableModel
 from ..models.unavailable_time_model import UnavailableTimeModel
+from app.models.unavailable_time import UnavailableTime
+from datetime import datetime, time
+import app.ga.main as ga_main
+from katmlutils.utils import BUILD_DURATION
 
 PROPOSAL_MODELS: list[ProposalModel] = [
     ProposalModel(
@@ -90,6 +95,98 @@ UNAVAILABLE_TIMES: list[UnavailableTimeModel] = [
     ),
 ]
 
+GA_UNAVAILABLE_BLOCK: UnavailableTime = UnavailableTime(
+    start_datetime=datetime(2026, 8, 12, 6, 0, 0),
+    end_datetime=datetime(2026, 8, 12, 7, 0, 0),
+    label="Flight",
+)
+
+def create_test_proposal(pid: int) -> Proposal:
+    """Helper to create a flexible, constraint-free proposal for timeline testing."""
+    return Proposal(
+        id=pid,
+        description="Test Obs",
+        proposal_id=f"SCI-{pid}",
+        owner_email="test@test.com",
+        instrument_product="cband",
+        instrument_integration_time=8.0,
+        instrument_band="L",
+        instrument_pool_resources="pool1",
+        instrument_center_freq="1.28GHz",
+        lst_start_time=time(0, 0),
+        lst_start_end_time=time(23, 59),
+        simulated_duration=1800,  # 30 minutes
+        night_obs=False,
+        avoid_sunrise_sunset=False,
+        minimum_antennas=40,
+        general_comments="",
+    )
+
+@pytest.mark.parametrize(
+    "start_datetime, end_datetime, expected_scheduled, expected_total_build_time",
+    [
+        # Both proposals (same config) fit before the unavailable time block, so only the first needs a build block.
+        (
+            datetime(2026, 8, 12, 4, 0, 0),
+            datetime(2026, 8, 12, 6, 0, 0),
+            2,
+            BUILD_DURATION,
+        ),
+        # One before the unavailable block, one after, here the block forces a build block on the second even though the configuration has not changed.
+        (
+            datetime(2026, 8, 12, 5, 0, 0),
+            datetime(2026, 8, 12, 9, 0, 0),
+            2,
+            2 * BUILD_DURATION,
+        ),
+        # After the unavailable block there is room for the observation but not for its mandatory build block, so the second proposal stays unscheduled.
+        (
+            datetime(2026, 8, 12, 5, 0, 0),
+            datetime(2026, 8, 12, 7, 45, 0),
+            1,
+            BUILD_DURATION,
+        ),
+    ],
+)
+def test_build_block_required_after_unavailable_time(
+    start_datetime: datetime,
+    end_datetime: datetime,
+    expected_scheduled: int,
+    expected_total_build_time: int,
+):
+    """
+    Tests that the first proposal scheduled after an unavailable block always gets a build block.
+
+    Args:
+        start_datetime (datetime): Start of the range to fill.
+        end_datetime (datetime): End of the range to fill.
+        expected_scheduled (int): Expected number of scheduled proposals.
+        expected_total_build_time (int): Expected sum of build time across them.
+    """
+    proposals = [
+        create_test_proposal(pid)
+        for pid in range(1, 3)
+    ]
+
+    with patch("app.ga.main.UNAVAILABLE_TIMES", [GA_UNAVAILABLE_BLOCK]), \
+         patch("app.ga.main.random.random", return_value=1.0), \
+         patch.object(Proposal, "all_constraints_met", return_value=True), \
+         patch(
+             "app.ga.main.get_global_vars",
+             return_value=(start_datetime.date(), end_datetime.date(), [], False),
+         ):
+        individual = ga_main.Individual(schedules=proposals)
+        individual._fill_timeline(start_datetime, end_datetime)
+
+    scheduled = [p for p in individual.schedules if p.scheduled_start_datetime is not None]
+    total_build_time = sum(p.build_time for p in scheduled)
+
+    assert len(scheduled) == expected_scheduled, (
+        f"Expected {expected_scheduled} scheduled proposals, got {len(scheduled)}"
+    )
+    assert total_build_time == expected_total_build_time, (
+        f"Expected total build time of {expected_total_build_time}s, got {total_build_time}s"
+    )
 
 def make_timetable(
     timetable_id: int, create_model: CreateTimetableModel

@@ -98,11 +98,24 @@ class Individual:
             None
         """
         unscheduled = [p for p in self.schedules if p.scheduled_start_datetime is None]
-        
+
         latest_resources_list: list[str] = []
         latest_pool_list: list[str] = []
+        # True after an unavailable block until the next proposal
+        crossed_unavailable_time: bool = False
 
         while start_datetime < end_datetime and unscheduled:
+            # 0. Skip past any unavailable block the clock is currently inside
+            in_unavailable_time: bool = False
+            for unavailable_time in UNAVAILABLE_TIMES:
+                if unavailable_time.start_datetime <= start_datetime < unavailable_time.end_datetime:
+                    start_datetime = unavailable_time.end_datetime
+                    in_unavailable_time = True
+                    crossed_unavailable_time = True
+                    break
+            if in_unavailable_time:
+                continue
+
             # 1. Option for random white space to ensure genetic diversity
             if random.random() < 0.15:  # 15% chance to inject a random gap
                 gap_minutes = random.randint(1, 60)
@@ -116,8 +129,8 @@ class Individual:
             for p in random.sample(unscheduled, num_tries):
                 p_resources, p_pools = p.get_build_info()
 
-                # Determine build time requirement
-                needs_build = not (
+                # A build block is required after an unavailable block, even if the proposals uses same resources
+                needs_build = crossed_unavailable_time or not (
                     latest_resources_list and latest_pool_list and
                     set(p_resources).issubset(latest_resources_list) and
                     set(p_pools).issubset(latest_pool_list)
@@ -140,6 +153,7 @@ class Individual:
                     start_datetime = candidate_end_datetime
                     latest_resources_list = p_resources
                     latest_pool_list = p_pools
+                    crossed_unavailable_time = False
 
                     unscheduled.remove(p)
                     scheduled_this_step = True
