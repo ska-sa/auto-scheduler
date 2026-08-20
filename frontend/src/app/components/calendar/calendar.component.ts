@@ -1,4 +1,4 @@
-import { Component, signal, Input, SimpleChanges } from '@angular/core';
+import { Component, signal, Input, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FullCalendarModule } from '@fullcalendar/angular';
 import { CalendarOptions, DateSelectArg, EventClickArg, EventApi } from '@fullcalendar/core';
@@ -15,6 +15,7 @@ import { Proposal } from '../../interfaces/proposal';
     FullCalendarModule
   ],
   templateUrl: './calendar.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./calendar.component.css']
 })
 export class CalendarComponent {

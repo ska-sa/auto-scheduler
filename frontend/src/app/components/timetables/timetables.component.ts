@@ -1,4 +1,4 @@
-import { Component, TemplateRef } from '@angular/core';
+import { Component, TemplateRef, ChangeDetectionStrategy } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { Timetable } from '../../interfaces/timetable';
 import { TimetableService } from '../../services/timetable.service';
@@ -20,6 +20,7 @@ interface Stats{
     CommonModule,
   ],
   templateUrl: './timetables.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './timetables.component.css'
 })
 export class TimetablesComponent {
