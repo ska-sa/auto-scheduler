@@ -6,6 +6,8 @@ services:
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
     volumes:
       - db-data:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
     ports:
       - "27017:27017"
     networks:
@@ -38,9 +40,12 @@ services:
     ports:
       - "8000:8000"
     depends_on:
-      - mongodb
+      mongodb:
+        condition: service_healthy
     networks:
       - db-data-dev
 volumes:
+  db-data:
+networks:
   db-data-dev:
     driver: bridge

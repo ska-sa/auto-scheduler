@@ -4,7 +4,6 @@ import random
 import uvicorn
 from datetime import date
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 from typing import Literal, Any
 from datetime import datetime
 import calendar
@@ -35,16 +34,6 @@ names: list[str] = [
     "Papa", "Quebec", "Romeo", "Sierra", "Tango",
     "Ester", "Quad", "Jovian", "Lilly", "Agile"
 ]
-
-@app.get("/")
-def read_root():
-    """
-    Root endpoint to check if the API is running.
-
-    Returns:
-        JSON message indicating the API is running.
-    """
-    return {"message": "Welcome to the Genetic Algorithim based Auto Scheduler API"}
 
 @app.get(router_url_prefix, response_model=list[TimetableModel])
 def get_timetables():
@@ -259,7 +248,7 @@ def get_lst_windows_utilization(timetable_id: int, lst_window_duration: int = 36
 
     return {"bin_labels": bin_labels, "utilization_windows": bins}
 
-@app.route('/api/v1/health'):
+@app.route('/api/v1/health')
 def health_route():
     return {"status": "ok", "timestamp": time.time()}
 
