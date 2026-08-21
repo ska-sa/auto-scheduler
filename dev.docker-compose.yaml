@@ -8,6 +8,8 @@ services:
       - db-data:/data/db
     ports:
       - "27017:27017"
+    networks:
+      - db-data-dev
   auto-scheduler-frontend-service:
     image: auto-scheduler-frontend-image
     container_name: auto-scheduler-frontend-container
@@ -21,12 +23,15 @@ services:
       - "4200:4200"
     depends_on:
       - auto-scheduler-backend-service
+    networks:
+      - db-data-dev
+
   auto-scheduler-backend-service:
     image: auto-scheduler-backend-image
     container_name: auto-scheduler-backend-container
     build:
       context: ./backend
-      dockerfile: Dockerfile
+      dockerfile: dev.Dockerfile
     environment:
       MONGO_ROOT_USER: ${MONGO_ROOT_USER}
       MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
@@ -34,5 +39,8 @@ services:
       - "8000:8000"
     depends_on:
       - mongodb
+    networks:
+      - db-data-dev
 volumes:
-  db-data:
+  db-data-dev:
+    driver: bridge

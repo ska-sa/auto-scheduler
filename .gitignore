@@ -9,6 +9,8 @@ backend/tmp/*json
 backend/.DS_Store
 *.egg-info/
 *.log
+fake
+proposals
 
 # Frontend files
 package-lock.json
