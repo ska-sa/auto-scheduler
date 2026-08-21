@@ -1,4 +1,5 @@
 import os
+import time
 import random
 import uvicorn
 from datetime import date
@@ -25,17 +26,6 @@ from .heuristics.main import schedule_observations
 
 app = FastAPI()
 router_url_prefix = "/api/v1/timetables/"
-origins = [
-    "http://localhost:4200",  # Angular app
-]
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=origins,  # Allows specific origins
-    allow_credentials=True,
-    allow_methods=["*"],  # Allows all HTTP methods
-    allow_headers=["*"],  # Allows all headers
-)
 
 # Timetable names to choose from
 names: list[str] = [
@@ -269,6 +259,10 @@ def get_lst_windows_utilization(timetable_id: int, lst_window_duration: int = 36
 
     return {"bin_labels": bin_labels, "utilization_windows": bins}
 
+@app.route('/api/v1/health'):
+def health_route():
+    return {"status": "ok", "timestamp": time.time()}
+
 def main():
     watch_dirs: list[str] = []
 
@@ -284,6 +278,7 @@ def main():
         reload=True,
         reload_dirs=watch_dirs
     )
+
 
 if __name__ == "__main__":
     main()
