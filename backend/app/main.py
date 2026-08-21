@@ -4,6 +4,8 @@ import uvicorn
 from datetime import date
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from typing import Callable, Awaitable
+from fastapi import Request, Response
 from typing import Literal, Any
 from datetime import datetime
 import calendar
@@ -45,6 +47,25 @@ names: list[str] = [
     "Papa", "Quebec", "Romeo", "Sierra", "Tango",
     "Ester", "Quad", "Jovian", "Lilly", "Agile"
 ]
+
+@app.middleware("http")
+async def add_security_headers(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    """
+    Adds security response headers flagged by the vulnerability scan.
+
+    Args:
+        request (Request): The incoming HTTP request object.
+        call_next (Callable[[Request], Awaitable[Response]]): The next middleware or route handler in the chain.
+
+    Returns:
+        Response: The HTTP response with the appended security headers.
+    """
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    return response
 
 @app.get("/")
 def read_root():
