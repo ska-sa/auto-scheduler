@@ -2,8 +2,10 @@ import os
 import time
 import random
 import uvicorn
+from dotenv import load_dotenv
 from datetime import date
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from typing import Literal, Any
 from datetime import datetime
 import calendar
@@ -23,6 +25,8 @@ from .utils.timetable_generator import (
 from .utils.utilization_calculator import calculate_lst_windows_utilization
 from .heuristics.main import schedule_observations
 
+load_dotenv()
+
 app = FastAPI()
 router_url_prefix = "/api/v1/timetables/"
 
@@ -34,6 +38,16 @@ names: list[str] = [
     "Papa", "Quebec", "Romeo", "Sierra", "Tango",
     "Ester", "Quad", "Jovian", "Lilly", "Agile"
 ]
+
+host_name = os.getenv("API_HOST", "localhost")
+
+app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://localhost:4200", f"https://{host_name}:80"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
 @app.get(router_url_prefix, response_model=list[TimetableModel])
 def get_timetables():
