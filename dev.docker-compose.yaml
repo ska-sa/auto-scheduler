@@ -12,6 +12,20 @@ services:
       - "27017:27017"
     networks:
       - db-data-dev
+  mongo-express:
+      image: mongo-express:latest
+      container_name: mongo-express-test
+      restart: always
+      ports:
+        - "8081:8081"
+      environment:
+        ME_CONFIG_MONGODB_URL: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongodb:27017/
+        ME_CONFIG_BASICAUTH_USERNAME: ${MONGO_ROOT_USER}
+        ME_CONFIG_BASICAUTH_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      depends_on:
+        - mongodb
+      networks:
+        - db-data-dev
   auto-scheduler-frontend-service:
     image: auto-scheduler-frontend-image
     container_name: auto-scheduler-frontend-container
@@ -19,7 +33,7 @@ services:
       context: ./frontend
       dockerfile: dev.Dockerfile
       args:
-        API_BASE_URL: ${dev_API_BASE_URL}
+        API_BASE_URL: http://localhost:8000/api/v1/
     ports:
       - "4200:4200"
     depends_on:
