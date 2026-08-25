@@ -1,12 +1,10 @@
 const fs = require('fs');
 const path = require('path');
 
-const host = process.env.API_HOST || 'localhost';
-const port = process.env.API_PORT || '8000';
+const API_BASE_URL = process.env.API_BASE_URL || 'https://localhost/api/v1';
 
 const content = `export const environment = {
-    host: "${host}",
-    port: ${port}
+    apiBaseURL: "${API_BASE_URL}"
 };
 `;
 
