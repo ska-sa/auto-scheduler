@@ -16,3 +16,11 @@ proposals
 package-lock.json
 node_modules/
 package-lock.json
+
+
+# Environment files
+frontend/src/environments/
+
+proxy/ssl/*.pem
+proxy/ssl/*.crt
+proxy/ssl/*.key
