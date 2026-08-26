@@ -19,6 +19,8 @@ services:
       dockerfile: prod.Dockerfile
       args:
         API_BASE_URL: ${API_BASE_URL}
+    environment:
+      API_BASE_URL: ${API_BASE_URL}
     depends_on:
       - auto-scheduler-backend-service
       
@@ -42,8 +44,10 @@ services:
     ports:
       - "80:80"
       - "443:443"
+    environment:
+      API_BASE_URL: ${API_BASE_URL}
     volumes:
-      - ./proxy/prod.nginx.conf:/etc/nginx/conf.d/default.conf
+      - ./proxy/prod.nginx.conf:/etc/nginx/templates/default.conf.template
       - ./proxy/ssl:/etc/nginx/ssl
     depends_on:
       - auto-scheduler-backend-service

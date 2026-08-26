@@ -34,6 +34,8 @@ services:
       dockerfile: dev.Dockerfile
       args:
         API_BASE_URL: http://localhost:8000/api/v1/
+    environment: 
+      API_BASE_URL: http://localhost:8000/api/v1/
     ports:
       - "4200:4200"
     depends_on:
