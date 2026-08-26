@@ -8,7 +8,7 @@ import { LSTWindowUtilizationResponse } from '../interfaces/lst-window-utilizati
   providedIn: 'root'
 })
 export class LSTWindowUtilizationService {
-  url: string = `http://${environment.host}:${environment.port}/api/v1/timetables`;
+  url: string = `${environment.apiBaseURL}timetables`;
   headers: HttpHeaders = new HttpHeaders({ 'Content-Type': 'application/json' });
 
   constructor(private httpClient: HttpClient) { }

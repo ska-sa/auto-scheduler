@@ -1,6 +1,8 @@
 import os
+import time
 import random
 import uvicorn
+from dotenv import load_dotenv
 from datetime import date
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -25,19 +27,10 @@ from .utils.timetable_generator import (
 from .utils.utilization_calculator import calculate_lst_windows_utilization
 from .heuristics.main import schedule_observations
 
+load_dotenv()
+
 app = FastAPI()
 router_url_prefix = "/api/v1/timetables/"
-origins = [
-    "http://localhost:4200",  # Angular app
-]
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=origins,  # Allows specific origins
-    allow_credentials=True,
-    allow_methods=["*"],  # Allows all HTTP methods
-    allow_headers=["*"],  # Allows all headers
-)
 
 # Timetable names to choose from
 names: list[str] = [
@@ -67,15 +60,15 @@ async def add_security_headers(
     response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
     return response
 
-@app.get("/")
-def read_root():
-    """
-    Root endpoint to check if the API is running.
+host_name = os.getenv("API_HOST", "localhost")
 
-    Returns:
-        JSON message indicating the API is running.
-    """
-    return {"message": "Welcome to the Genetic Algorithim based Auto Scheduler API"}
+app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://localhost:4200", f"https://{host_name}:80"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
 @app.get(router_url_prefix, response_model=list[TimetableModel])
 def get_timetables():
@@ -290,6 +283,10 @@ def get_lst_windows_utilization(timetable_id: int, lst_window_duration: int = 36
 
     return {"bin_labels": bin_labels, "utilization_windows": bins}
 
+@app.route('/api/v1/health')
+def health_route():
+    return {"status": "ok", "timestamp": time.time()}
+
 def main():
     watch_dirs: list[str] = []
 
@@ -305,6 +302,7 @@ def main():
         reload=True,
         reload_dirs=watch_dirs
     )
+
 
 if __name__ == "__main__":
     main()
