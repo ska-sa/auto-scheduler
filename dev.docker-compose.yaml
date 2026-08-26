@@ -1,0 +1,64 @@
+services:
+  mongodb:
+    image: mongo:latest
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    volumes:
+      - db-data:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --username \"$${MONGO_INITDB_ROOT_USERNAME}\" --password \"$${MONGO_INITDB_ROOT_PASSWORD}\" --authenticationDatabase admin --eval \"quit(db.adminCommand('ping').ok ? 0 : 2)\""]
+    ports:
+      - "27017:27017"
+    networks:
+      - db-data-dev
+  mongo-express:
+      image: mongo-express:latest
+      container_name: mongo-express-test
+      restart: always
+      ports:
+        - "8081:8081"
+      environment:
+        ME_CONFIG_MONGODB_URL: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongodb:27017/
+        ME_CONFIG_BASICAUTH_USERNAME: ${MONGO_ROOT_USER}
+        ME_CONFIG_BASICAUTH_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      depends_on:
+        - mongodb
+      networks:
+        - db-data-dev
+  auto-scheduler-frontend-service:
+    image: auto-scheduler-frontend-image
+    container_name: auto-scheduler-frontend-container
+    build:
+      context: ./frontend
+      dockerfile: dev.Dockerfile
+      args:
+        API_BASE_URL: http://localhost:8000/api/v1/
+    ports:
+      - "4200:4200"
+    depends_on:
+      - auto-scheduler-backend-service
+    networks:
+      - db-data-dev
+
+  auto-scheduler-backend-service:
+    image: auto-scheduler-backend-image
+    container_name: auto-scheduler-backend-container
+    build:
+      context: ./backend
+      dockerfile: dev.Dockerfile
+    environment:
+      MONGO_ROOT_USER: ${MONGO_ROOT_USER}
+      MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    ports:
+      - "8000:8000"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - db-data-dev
+volumes:
+  db-data:
+networks:
+  db-data-dev:
+    driver: bridge
