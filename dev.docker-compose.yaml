@@ -32,9 +32,10 @@ services:
     build:
       context: ./frontend
       dockerfile: dev.Dockerfile
-      args:
-        API_BASE_URL: http://localhost:8000/api/v1/
-    environment: 
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
       API_BASE_URL: http://localhost:8000/api/v1/
     ports:
       - "4200:4200"
@@ -52,6 +53,8 @@ services:
     environment:
       MONGO_ROOT_USER: ${MONGO_ROOT_USER}
       MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    volumes:
+      - ./backend:/backend
     ports:
       - "8000:8000"
     depends_on:
