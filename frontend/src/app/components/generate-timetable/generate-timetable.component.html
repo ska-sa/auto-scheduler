@@ -72,25 +72,89 @@
         </div>
 
 
-        <button
-          type="button"
-          class="btn btn-primary mb-2"
+        @if (step === 1) {
+          <button
+            type="button"
+            class="btn btn-primary mb-2"
 
-          (click)="step1Next()"
-          [disabled]="generateTimetableForm.invalid || isLoading">
-          Next <i class="fa fa-arrow-right ms-2"></i>
-        </button>
+            (click)="step1Next()"
+            [disabled]="generateTimetableForm.invalid || isLoading">
+            Next <i class="fa fa-arrow-right ms-2"></i>
+          </button>
+        }
       </div>
     </section>
 
-    <hr>
+    <!-- STEP 2: Unavailable Times -->
+    @if (proposals.length > 0 && step >= 2) {
+      <hr>
+      <section id="unavailable-times-step" class="mb-3">
 
-      <!-- STEP 2: Proposals list (always visible but disabled until CSV loaded) -->
-      @if (proposals.length > 0 && step >= 2) {
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <div>
+            <span class="fw-bold">Step 2 — Configure unavailable times</span>
+            <div class="text-muted small">Select unavailable times</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="row fw-bold bg-light py-2 d-none d-md-flex">
+            <div class="col-3">Description</div>
+            <div class="col-2">Start Time</div>
+            <div class="col-2">Duration</div>
+            <div class="col-3">Repeat</div>
+            <div class="col-2">
+              @if (step === 2) {
+                <div class="text-end">
+                  <button type="button" class="btn btn-outline-primary">
+                    New From Preset <i class="fa fa-download ms-2"></i>
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+          <div>
+            @for (unavailableTimeGenerator of unavailableTimeGenerators; track unavailableTimeGenerator; let i = $index) {
+              <div class="row align-items-center border-bottom py-2">
+                <div class="col-3">{{ unavailableTimeGenerator.label }}</div>
+                <div class="col-2">{{ unavailableTimeGenerator.start_datetime | date:'short' }}</div>
+                <div class="col-2">{{ unavailableTimeGenerator.duration_minutes }} min</div>
+                <div class="col-3">{{ unavailableTimeGenerator.repeat }}</div>
+                <div class="col-2 text-end">
+                  @if (step === 2) {
+                    <button type="button" class="btn btn-outline-danger btn-sm" (click)="removeUnavailableTimeGenerator(i)">
+                      Remove
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <br>
+
+        @if (step === 2) {
+            <div class="text-end">
+              <button type="button" class="btn btn-outline-secondary me-2" (click)="back()" [disabled]="isLoading">
+                <i class="fa fa-arrow-left"></i> Back
+              </button>
+              <button type="button" class="btn btn-primary" (click)="step2Next()">
+                Next <i class="fa fa-arrow-right ms-2"></i>
+              </button>
+            </div>
+          }
+
+      </section>
+    }
+
+    <!-- STEP 3: Proposals list (always visible but disabled until CSV loaded) -->
+    @if (proposals.length > 0 && step >= 3) {
+        <hr>
         <section id="proposals-step" class="mb-3">
           <div class="d-flex justify-content-between align-items-center mb-2">
             <div>
-              <span class="fw-bold">Step 2 — Choose observations</span>
+              <span class="fw-bold">Step 3 — Choose observations</span>
               <div class="text-muted small">Select which observations to include. Selections auto-populate to fit the
               timetable capacity.</div>
             </div>
@@ -145,12 +209,12 @@
               </div>
             </div>
           </div>
-          @if (step === 2) {
+          @if (step === 3) {
             <div class="text-end">
               <button type="button" class="btn btn-outline-secondary me-2" (click)="back()" [disabled]="isLoading">
                 <i class="fa fa-arrow-left"></i> Back
               </button>
-              <button type="button" class="btn btn-primary" (click)="step2Next()"
+              <button type="button" class="btn btn-primary" (click)="step3Next()"
                 [disabled]="isLoading || proposals.length === 0 || !proposalsSelection.includes(true)">
                 Next <i class="fa fa-arrow-right ms-2"></i>
               </button>
@@ -159,14 +223,13 @@
         </section>
       }
 
-      <hr>
-
-        <!-- STEP 3: Model selection (always visible but disabled until previous) -->
-        @if (step === 3) {
+      <!-- STEP 4: Model selection (always visible but disabled until previous) -->
+      @if (step === 4) {
+          <hr>
           <section id="model-step" class="mb-3">
             <div class="d-flex justify-content-between align-items-center mb-2">
               <div>
-                <span class="fw-bold">Step 3 — Scheduling model</span>
+                <span class="fw-bold">Step 4 — Scheduling model</span>
                 <div class="text-muted small">Pick algorithm to use for scheduling.</div>
               </div>
             </div>

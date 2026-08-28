@@ -9,6 +9,7 @@ import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { proposalToProposalModel, unavailableTimeToUnavailableTimeModel } from '../../utils';
 import { UnavailableTime } from '../../interfaces/unavailable-time';
+import { UnavailableTimeGenerator } from '../../interfaces/unavailable-time-generator';
 
 @Component({
   selector: 'app-generate-timetable',
@@ -30,6 +31,14 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   // checkbox state per proposal (true = selected)
   proposalsSelection: boolean[] = [];
   remainingHours: number = 0.0;
+
+  unavailableTimeGenerators: UnavailableTimeGenerator[] = [
+    { label: 'SKAO Flight', start_datetime: new Date('2026-06-22T06:00:00Z'), duration_minutes: 60, repeat: 'every_n_weeks' },
+    { label: 'SARAO Flight', start_datetime: new Date('2026-06-24T06:00:00Z'), duration_minutes: 60, repeat: 'every_n_weeks' },
+    { label: 'SARAO Maintenance', start_datetime: new Date('2026-06-24T07:00:00Z'), duration_minutes: 360, repeat: 'every_n_weeks' },
+    { label: 'SKA Flight', start_datetime: new Date('2026-06-26T06:00:00Z'), duration_minutes: 60, repeat: 'every_n_weeks' },
+
+  ];
 
   // reactive form
   generateTimetableForm: FormGroup;
@@ -490,9 +499,15 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     this.cancelTimetableGeneration();
   }
 
-  // Next from proposals -> model selection
   step2Next(): void {
     this.step = 3;
+  }
+
+  removeUnavailableTimeGenerator(index: number): void {}
+
+  // Next from proposals -> model selection
+  step3Next(): void {
+    this.step = 4;
     // require at least one selected and non-negative remainingHours
     if (!this.proposalsSelection.includes(true)) {
       alert('Please select at least one proposal.');
