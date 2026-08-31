@@ -7,6 +7,7 @@ import { Proposal } from '../../interfaces/proposal';
 import Papa from 'papaparse';
 import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
+import { NgbDropdownModule } from '@ng-bootstrap/ng-bootstrap';
 import { proposalToProposalModel, unavailableTimeToUnavailableTimeModel } from '../../utils';
 import { UnavailableTime } from '../../interfaces/unavailable-time';
 import { UnavailableTimeGenerator } from '../../interfaces/unavailable-time-generator';
@@ -21,6 +22,7 @@ import { UnavailableTimeGenerator } from '../../interfaces/unavailable-time-gene
     CommonModule,
     ReactiveFormsModule,
     FormsModule,
+    NgbDropdownModule,
   ]
 })
 export class GenerateTimetableComponent implements OnInit, OnDestroy {
@@ -42,11 +44,8 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     "SKAO Friday Return Flight": { label: 'SKA Flight', start_datetime: new Date('2026-06-26T13:00:00Z'), duration_minutes: 60, repeat: ['every_n_weeks', 2] },
   };
 
-  unavailableTimeGenerators: UnavailableTimeGenerator[] = [
-    this.unavailableTimePresets["SARAO Wendesday Flight to Site"],
-  ];
-
-  console.log(unavailableTimeGenerators);
+  unavailableTimeGenerators: UnavailableTimeGenerator[] =
+    Object.values(this.unavailableTimePresets).map(p => this.cloneUnavailableTimePreset(p));
 
   // reactive form
   generateTimetableForm: FormGroup;
@@ -512,6 +511,24 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   }
 
   removeUnavailableTimeGenerator(index: number): void {}
+
+  get presetNames(): string[] {
+    return Object.keys(this.unavailableTimePresets);
+  }
+
+  private cloneUnavailableTimePreset(preset: UnavailableTimeGenerator): UnavailableTimeGenerator {
+    return {
+      ...preset,
+      start_datetime: new Date(preset.start_datetime),
+      repeat: [...preset.repeat] as UnavailableTimeGenerator['repeat'],
+    };
+  }
+
+  addUnavailableTimeFromPreset(name: string): void {
+    const preset = this.unavailableTimePresets[name];
+    if (!preset) return;
+    this.unavailableTimeGenerators.push(this.cloneUnavailableTimePreset(preset));
+  }
 
   toLocalDatetimeInputValue(date: Date): string {
     const pad = (n: number) => n.toString().padStart(2, '0');
