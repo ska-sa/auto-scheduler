@@ -40,8 +40,8 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     "SARAO Wendesday Maintenance": { label: 'SARAO Maintenance', start_datetime: new Date('2026-06-24T07:00:00Z'), duration_minutes: 360, repeat: ['every_n_weeks', 1] },
     "SKAO Monday Flight to Site": { label: 'SKAO Flight', start_datetime: new Date('2026-06-22T06:00:00Z'), duration_minutes: 60, repeat: ['every_n_weeks', 2] },
     "SKAO Monday Return Flight": { label: 'SKAO Flight', start_datetime: new Date('2026-06-22T14:00:00Z'), duration_minutes: 60, repeat: ['every_n_weeks', 2] },
-    "SKAO Friday Flight to Site": { label: 'SKA Flight', start_datetime: new Date('2026-06-26T06:00:00Z'), duration_minutes: 60, repeat: ['every_n_weeks', 2] },
-    "SKAO Friday Return Flight": { label: 'SKA Flight', start_datetime: new Date('2026-06-26T13:00:00Z'), duration_minutes: 60, repeat: ['every_n_weeks', 2] },
+    "SKAO Friday Flight to Site": { label: 'SKAO Flight', start_datetime: new Date('2026-06-26T06:00:00Z'), duration_minutes: 60, repeat: ['every_n_weeks', 2] },
+    "SKAO Friday Return Flight": { label: 'SKAO Flight', start_datetime: new Date('2026-06-26T13:00:00Z'), duration_minutes: 60, repeat: ['every_n_weeks', 2] },
   };
 
   unavailableTimeGenerators: UnavailableTimeGenerator[] =
@@ -510,7 +510,10 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     this.step = 3;
   }
 
-  removeUnavailableTimeGenerator(index: number): void {}
+  removeUnavailableTimeGenerator(index: number): void {
+    if (index < 0 || index >= this.unavailableTimeGenerators.length) return;
+    this.unavailableTimeGenerators.splice(index, 1);
+  }
 
   get presetNames(): string[] {
     return Object.keys(this.unavailableTimePresets);
