@@ -10,7 +10,7 @@ import { CommonModule } from '@angular/common';
 import { NgbDropdownModule } from '@ng-bootstrap/ng-bootstrap';
 import { proposalToProposalModel, unavailableTimeToUnavailableTimeModel } from '../../utils';
 import { UnavailableTime } from '../../interfaces/unavailable-time';
-import { UnavailableTimeGenerator } from '../../interfaces/unavailable-time-generator';
+import { customRepeatLabel, generateRepeatedUnavailableTimes, UnavailableTimeGenerator } from '../../interfaces/unavailable-time-generator';
 
 @Component({
   selector: 'app-generate-timetable',
@@ -35,13 +35,13 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   remainingHours: number = 0.0;
 
   unavailableTimePresets: Record<string, UnavailableTimeGenerator> = {
-    "SARAO Wendesday Flight to Site": { label: 'SARAO Flight', start_datetime: new Date('2026-06-24T06:00:00Z'), duration_minutes: 60, repeat: ['every_n_weeks', 1] },
-    "SARAO Wendesday Return Flight": { label: 'SARAO Flight', start_datetime: new Date('2026-06-24T13:00:00Z'), duration_minutes: 120, repeat: ['every_n_weeks', 1] },
-    "SARAO Wendesday Maintenance": { label: 'SARAO Maintenance', start_datetime: new Date('2026-06-24T07:00:00Z'), duration_minutes: 360, repeat: ['every_n_weeks', 1] },
-    "SKAO Monday Flight to Site": { label: 'SKAO Flight', start_datetime: new Date('2026-06-22T06:00:00Z'), duration_minutes: 60, repeat: ['every_n_weeks', 2] },
-    "SKAO Monday Return Flight": { label: 'SKAO Flight', start_datetime: new Date('2026-06-22T14:00:00Z'), duration_minutes: 60, repeat: ['every_n_weeks', 2] },
-    "SKAO Friday Flight to Site": { label: 'SKAO Flight', start_datetime: new Date('2026-06-26T06:00:00Z'), duration_minutes: 60, repeat: ['every_n_weeks', 2] },
-    "SKAO Friday Return Flight": { label: 'SKAO Flight', start_datetime: new Date('2026-06-26T13:00:00Z'), duration_minutes: 60, repeat: ['every_n_weeks', 2] },
+    "SARAO Wendesday Flight to Site": { label: 'SARAO Flight', start_datetime: new Date('2026-06-24T06:00:00Z'), duration_minutes: 60, repeat: { type: 'every_n_weeks', n: 1 } },
+    "SARAO Wendesday Return Flight": { label: 'SARAO Flight', start_datetime: new Date('2026-06-24T13:00:00Z'), duration_minutes: 120, repeat: { type: 'every_n_weeks', n: 1 } },
+    "SARAO Wendesday Maintenance": { label: 'SARAO Maintenance', start_datetime: new Date('2026-06-24T07:00:00Z'), duration_minutes: 360, repeat: { type: 'every_n_weeks', n: 1 } },
+    "SKAO Monday Flight to Site": { label: 'SKAO Flight', start_datetime: new Date('2026-06-22T06:00:00Z'), duration_minutes: 60, repeat: { type: 'every_n_weeks', n: 2 } },
+    "SKAO Monday Return Flight": { label: 'SKAO Flight', start_datetime: new Date('2026-06-22T14:00:00Z'), duration_minutes: 60, repeat: { type: 'every_n_weeks', n: 2 } },
+    "SKAO Friday Flight to Site": { label: 'SKAO Flight', start_datetime: new Date('2026-06-26T06:00:00Z'), duration_minutes: 60, repeat: { type: 'every_n_weeks', n: 2 } },
+    "SKAO Friday Return Flight": { label: 'SKAO Flight', start_datetime: new Date('2026-06-26T13:00:00Z'), duration_minutes: 60, repeat: { type: 'every_n_weeks', n: 2 } },
   };
 
   unavailableTimeGenerators: UnavailableTimeGenerator[] =
@@ -523,7 +523,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     return {
       ...preset,
       start_datetime: new Date(preset.start_datetime),
-      repeat: [...preset.repeat] as UnavailableTimeGenerator['repeat'],
+      repeat: { ...preset.repeat },
     };
   }
 
@@ -537,6 +537,20 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     const pad = (n: number) => n.toString().padStart(2, '0');
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
   }
+
+  compareRepeat(a: UnavailableTimeGenerator['repeat'], b: UnavailableTimeGenerator['repeat']): boolean {
+    return a?.type === b?.type && (a?.n === b?.n || a?.type === 'none');
+  }
+
+  readonly standardRepeats: UnavailableTimeGenerator['repeat'][] = [
+    { type: 'none', n: 0 }, { type: 'every_n_days', n: 1 }, { type: 'every_n_weeks', n: 1 }, { type: 'every_n_months', n: 1 }
+  ];
+
+  isCustomRepeat(repeat: UnavailableTimeGenerator['repeat']): boolean {
+    return !this.standardRepeats.some(r => this.compareRepeat(r, repeat));
+  }
+
+  customRepeatLabel = customRepeatLabel;
 
   updateUnavailableTimeGeneratorStart(index: number, event: Event): void {
     const value = (event.target as HTMLInputElement).value;
@@ -609,47 +623,10 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     const endDate = this.generateTimetableForm.get('endDate')?.value;
     let unavailableTimes: UnavailableTime[] = [];
     
-    if (this.generateTimetableForm.get('flightOn')?.value) {
-      // Ensure we are working with Date objects
-      const start = new Date(this.generateTimetableForm.get('startDate')?.value);
-      const end = new Date(this.generateTimetableForm.get('endDate')?.value);
-
-      // Iterate day by day through the date range
-      let currentDate = new Date(start);
-      currentDate.setUTCHours(0, 0, 0, 0);
-
-      // SKAO flights run every 2nd week, anchored to the week of Mon 22 June 2026
-      const skaoAnchor = new Date('2026-06-22T00:00:00Z');
-
-      // TOBO: Deleted in the future becase Unavailable times will come from the UI
-      const isSkaoFlightWeek = (d: Date): boolean => {
-        if (d < skaoAnchor) return false;
-        const daysSinceAnchor = Math.floor((d.getTime() - skaoAnchor.getTime()) / 86400000);
-        return Math.floor(daysSinceAnchor / 7) % 2 === 0;
-      };
-      
-      while (currentDate <= end) {
-        const dayOfWeek = currentDate.getUTCDay(); // 0 = Sun, 1 = Mon, 2 = Tue, 3 = Wed, 4 = Thu, 5 = Fri, 6 = Sat
-        const dateStr = currentDate.toISOString().split('T')[0];
-
-        if (dayOfWeek === 1 && isSkaoFlightWeek(currentDate)) { // Monday
-          unavailableTimes.push({ start_datetime: new Date(`${dateStr}T06:00:00Z`), end_datetime: new Date(`${dateStr}T07:00:00Z`), label: 'SKAO Flight' });
-          unavailableTimes.push({ start_datetime: new Date(`${dateStr}T14:00:00Z`), end_datetime: new Date(`${dateStr}T15:00:00Z`), label: 'SKAO Flight' });
-        } 
-        else if (dayOfWeek === 3) { // Wednesday
-          unavailableTimes.push({ start_datetime: new Date(`${dateStr}T06:00:00Z`), end_datetime: new Date(`${dateStr}T07:00:00Z`), label: 'SARAO Flight' });
-          unavailableTimes.push({ start_datetime: new Date(`${dateStr}T13:00:00Z`), end_datetime: new Date(`${dateStr}T15:00:00Z`), label: 'SARAO Flight' });
-          // Add maintenance block from 07:00 to 13:00 next day
-          unavailableTimes.push({ start_datetime: new Date(`${dateStr}T07:00:00Z`), end_datetime: new Date(`${dateStr}T13:00:00Z`), label: 'SARAO Maintenance' });
-        } 
-        else if (dayOfWeek === 5 && isSkaoFlightWeek(currentDate)) { // Friday
-          unavailableTimes.push({ start_datetime: new Date(`${dateStr}T06:00:00Z`), end_datetime: new Date(`${dateStr}T07:00:00Z`), label: 'SKA Flight' });
-          unavailableTimes.push({ start_datetime: new Date(`${dateStr}T13:00:00Z`), end_datetime: new Date(`${dateStr}T14:00:00Z`), label: 'SKA Flight' });
-        }
-
-        // Advance to the next day
-        currentDate.setUTCDate(currentDate.getUTCDate() + 1);
-      }
+    // Generate unavailable times from the UI generators
+    for (const generator of this.unavailableTimeGenerators) {
+      const generatedTimes = generateRepeatedUnavailableTimes(generator, new Date(startDate), new Date(endDate));
+      unavailableTimes.push(...generatedTimes);
     }
 
     const timetableData: TimetableModel = {
