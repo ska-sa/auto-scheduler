@@ -534,6 +534,15 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     };
   }
 
+  addUnavailableTime(): void {
+    this.unavailableTimeGenerators.push({
+      label: 'New Unavailable Time',
+      start_datetime: new Date(),
+      duration_minutes: 60,
+      repeat: { type: 'none', n: 0 }
+    });
+  }
+
   addUnavailableTimeFromPreset(name: string): void {
     const preset = this.unavailableTimePresets[name];
     if (!preset) return;

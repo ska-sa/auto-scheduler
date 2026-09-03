@@ -101,16 +101,18 @@
             <div class="col-3 border-end">Repeat</div>
             <div class="col-2">
               @if (step === 2) {
-                <div class="text-end" ngbDropdown>
-                  <button type="button" class="btn btn-outline-primary" ngbDropdownToggle>
-                    New From Preset <i class="fa fa-download ms-2"></i>
-                  </button>
-                  <div ngbDropdownMenu>
-                    @for (name of presetNames; track name) {
-                      <button ngbDropdownItem type="button" (click)="addUnavailableTimeFromPreset(name)">
-                        {{ name }}
-                      </button>
-                    }
+                <div class="text-end">
+                  <div class="btn-group" ngbDropdown role="group">
+                    <button type="button" class="btn btn-primary" (click)="addUnavailableTime()"><i class="fa fa-plus"></i> New Unavailable Time</button>
+                    <button type="button" class="btn btn-primary" ngbDropdownToggle data-toggle="tooltip" placement="top" title="New from preset"></button>
+                    <div ngbDropdownMenu>
+                      <div class="dropdown-header">From Preset</div>
+                      @for (name of presetNames; track name) {
+                        <button ngbDropdownItem type="button" (click)="addUnavailableTimeFromPreset(name)">
+                          {{ name }}
+                        </button>
+                      }
+                    </div>
                   </div>
                 </div>
               }
