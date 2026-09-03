@@ -148,7 +148,8 @@
                 <div class="col-3 border-end">
                   <select
                     class="form-select form-select-sm"
-                    [(ngModel)]="unavailableTimeGenerator.repeat"
+                    [ngModel]="unavailableTimeGenerator.repeat"
+                    (ngModelChange)="onRepeatSelectChange(i, $event, customRepeatModal)"
                     [ngModelOptions]="{standalone: true}"
                     [compareWith]="compareRepeat"
                     [disabled]="step !== 2">
@@ -158,6 +159,7 @@
                     @for (repeat of standardRepeats; track repeat) {
                       <option [ngValue]="repeat">{{ customRepeatLabel(unavailableTimeGenerator, repeat) }}</option>
                     }
+                    <option [ngValue]="customOption">Custom...</option>
                   </select>
                 </div>
                 <div class="col-2 text-end">
@@ -318,5 +320,38 @@
         </div>
       </div>
     }
+
+    <ng-template #customRepeatModal let-modal>
+      @if (customRepeatDraft; as draft) {
+        <div class="modal-header">
+          <h5 class="modal-title">Custom recurrence</h5>
+          <button type="button" class="btn-close" aria-label="Close" (click)="cancelCustomRepeat()"></button>
+        </div>
+        <div class="modal-body">
+          <div class="input-group input-group-sm">
+            <span class="input-group-text">Repeat every</span>
+            <input
+              type="number"
+              min="1"
+              size="3"
+              class="form-control"
+              [(ngModel)]="draft.n"
+              [ngModelOptions]="{standalone: true}">
+            <select
+              class="form-select"
+              [(ngModel)]="draft.unit"
+              [ngModelOptions]="{standalone: true}">
+              <option value="every_n_days">{{ draft.n === 1 ? 'day' : 'days' }}</option>
+              <option value="every_n_weeks">{{ draft.n === 1 ? 'week' : 'weeks' }}</option>
+              <option value="every_n_months">{{ draft.n === 1 ? 'month' : 'months' }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-link" (click)="cancelCustomRepeat()">Cancel</button>
+          <button type="button" class="btn btn-primary" (click)="saveCustomRepeat()">Done</button>
+        </div>
+      }
+    </ng-template>
 
     <router-outlet></router-outlet>

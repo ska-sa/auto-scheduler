@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, TemplateRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { TimetableService } from '../../services/timetable.service';
@@ -7,10 +7,16 @@ import { Proposal } from '../../interfaces/proposal';
 import Papa from 'papaparse';
 import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
-import { NgbDropdownModule } from '@ng-bootstrap/ng-bootstrap';
+import { NgbDropdownModule, NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { proposalToProposalModel, unavailableTimeToUnavailableTimeModel } from '../../utils';
 import { UnavailableTime } from '../../interfaces/unavailable-time';
 import { customRepeatLabel, generateRepeatedUnavailableTimes, UnavailableTimeGenerator } from '../../interfaces/unavailable-time-generator';
+
+interface CustomRepeatDraft {
+  index: number;
+  n: number;
+  unit: 'every_n_days' | 'every_n_weeks' | 'every_n_months';
+}
 
 @Component({
   selector: 'app-generate-timetable',
@@ -109,7 +115,8 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   constructor(
     private fb: FormBuilder,
     private timetableService: TimetableService,
-    private router: Router
+    private router: Router,
+    private modalService: NgbModal
   ) {
     this.generateTimetableForm = this.fb.group({
       startDate: ['', [Validators.required, this.dateValidator()]],
@@ -546,11 +553,49 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     { type: 'none', n: 0 }, { type: 'every_n_days', n: 1 }, { type: 'every_n_weeks', n: 1 }, { type: 'every_n_months', n: 1 }
   ];
 
+  readonly customOption = { type: 'custom', n: 0 } as unknown as UnavailableTimeGenerator['repeat'];
+
   isCustomRepeat(repeat: UnavailableTimeGenerator['repeat']): boolean {
     return !this.standardRepeats.some(r => this.compareRepeat(r, repeat));
   }
 
   customRepeatLabel = customRepeatLabel;
+
+  customRepeatDraft: CustomRepeatDraft | null = null;
+  private customRepeatModalRef?: NgbModalRef;
+
+  onRepeatSelectChange(index: number, value: UnavailableTimeGenerator['repeat'], modalTpl: TemplateRef<any>): void {
+    if (value === this.customOption) {
+      const generator = this.unavailableTimeGenerators[index];
+      generator.repeat = { ...generator.repeat };
+      this.openCustomRepeatModal(index, modalTpl);
+      return;
+    }
+    this.unavailableTimeGenerators[index].repeat = value;
+  }
+
+  openCustomRepeatModal(index: number, modalTpl: TemplateRef<any>): void {
+    const current = this.unavailableTimeGenerators[index].repeat;
+    this.customRepeatDraft = {
+      index,
+      n: current.type === 'none' ? 1 : Math.max(1, current.n),
+      unit: current.type === 'none' ? 'every_n_weeks' : current.type,
+    };
+    this.customRepeatModalRef = this.modalService.open(modalTpl, { centered: true });
+  }
+
+  saveCustomRepeat(): void {
+    if (!this.customRepeatDraft) return;
+    const { index, n, unit } = this.customRepeatDraft;
+    this.unavailableTimeGenerators[index].repeat = { type: unit, n: Math.max(1, n) };
+    this.customRepeatModalRef?.close();
+    this.customRepeatDraft = null;
+  }
+
+  cancelCustomRepeat(): void {
+    this.customRepeatModalRef?.dismiss();
+    this.customRepeatDraft = null;
+  }
 
   updateUnavailableTimeGeneratorStart(index: number, event: Event): void {
     const value = (event.target as HTMLInputElement).value;
