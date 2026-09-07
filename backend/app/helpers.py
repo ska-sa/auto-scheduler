@@ -11,7 +11,7 @@ from app.models.timetable_model import (
 from app.utils.timetable_generator import generate_timetable
 
 
-async def run_timetable_generation(
+def run_timetable_generation(
     create_timetable: CreateTimetableModel,
     timetable_name: str,
     timetable_id: int,

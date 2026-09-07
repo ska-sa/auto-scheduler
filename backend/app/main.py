@@ -4,7 +4,7 @@ import random
 import uvicorn
 from dotenv import load_dotenv
 from datetime import date
-from fastapi import FastAPI
+from fastapi import FastAPI, BackgroundTasks, status
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Callable, Awaitable
 from fastapi import Request, Response
@@ -100,16 +100,13 @@ def get_timetable(timetable_id: int):
     """
     return db.get_timetable(timetable_id)
 
-@app.post(router_url_prefix, response_model=TimetableModel)
-async def create_timetable(create_timetable: CreateTimetableModel):
+@app.post(router_url_prefix, status_code=status.HTTP_202_ACCEPTED)
+async def create_timetable(create_timetable: CreateTimetableModel, background_tasks: BackgroundTasks):
     """
     Generates a new timetable based on the provided proposals using either Genetic Algorithm or Reinforcement Learning.
 
     Args:
         create_timetable (CreateTimetableModel): Input for creating a timetable that contains start date, end date, proposals, and scheduling method.
-
-    Returns:
-        JSON object of the newly generated timetable.
     """
     timetable_name: str = random.choice(names)
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -129,8 +126,8 @@ async def create_timetable(create_timetable: CreateTimetableModel):
         status=TimetableStatus.PENDING
     ))
 
-
-    return await run_timetable_generation(
+    background_tasks.add_task(
+        run_timetable_generation,
         create_timetable=create_timetable,
         timetable_name=timetable_name,
         timetable_id=timetable_id,
