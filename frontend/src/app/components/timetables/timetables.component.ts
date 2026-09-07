@@ -62,6 +62,7 @@ export class TimetablesComponent {
             csv_filename: td.csv_filename,
             date_created: td.date_created,
             date_modified: td.date_modified,
+            status: td.status || "pending",
           };
 
           this.timetables.push(newTimetable);
@@ -135,6 +136,7 @@ export class TimetablesComponent {
       csv_filename: timetable.csv_filename,
       date_created: timetable.date_created,
       date_modified: timetable.date_modified,
+      status: timetable.status,
     };
     this.isLoading = true;
     this.timetableService.addObservationsToTimetable(timetablesModel).subscribe({
@@ -168,6 +170,7 @@ export class TimetablesComponent {
       csv_filename: timetable.csv_filename,
       date_created: timetable.date_created,
       date_modified: timetable.date_modified,
+      status: timetable.status,
     };
     this.isLoading = true;
     this.timetableService.rerunTimetable(timetablesModel).subscribe({

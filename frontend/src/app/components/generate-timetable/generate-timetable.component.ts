@@ -606,7 +606,8 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       proposals: selectedProposals,
       scheduling_method: this.generateTimetableForm.get('schedulingMethod')?.value ?? 'genetic_algorithm',
       created_by: this.generateTimetableForm.get('createdBy')?.value,
-      csv_filename: this.generateTimetableForm.get('proposalCsv')?.value?.name ?? ''
+      csv_filename: this.generateTimetableForm.get('proposalCsv')?.value?.name ?? '',
+      status: "pending",
     };
 
     // call backend

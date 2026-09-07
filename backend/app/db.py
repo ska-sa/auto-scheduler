@@ -6,7 +6,7 @@ load_dotenv()
 
 from pymongo import MongoClient, ReturnDocument
 
-from .models.timetable_model import TimetableModel
+from .models.timetable_model import TimetableModel, TimetableStatus
 
 # Resolve MongoDB's Host name
 try:
@@ -31,6 +31,9 @@ def document_to_timetable_model(document: dict):
     for property in ["created_by", "csv_filename", "created_at", "modified_at"]:
         if property not in document:
             document[property] = ""
+
+    if "status" not in document:
+        document["status"] = TimetableStatus.COMPLETED
 
     return TimetableModel.model_validate(document)
 
