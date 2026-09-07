@@ -1,0 +1,72 @@
+from datetime import date
+
+from app import db
+from app.heuristics.main import schedule_observations
+from app.models.schedule_request import ScheduleRequest
+from app.models.timetable_model import (
+    CreateTimetableModel,
+    TimetableModel,
+    TimetableStatus,
+)
+from app.utils.timetable_generator import generate_timetable
+
+
+async def run_timetable_generation(
+    create_timetable: CreateTimetableModel,
+    timetable_name: str,
+    timetable_id: int,
+    current_time: str,
+):
+
+    start_date = date.fromisoformat(create_timetable.start_date)
+    end_date = date.fromisoformat(create_timetable.end_date)
+
+    if create_timetable.scheduling_method == "reinforcement_learning":
+        temp_timetable = TimetableModel(
+            id=timetable_id,
+            name=timetable_name,
+            start_date=create_timetable.start_date,
+            end_date=create_timetable.end_date,
+            proposals=create_timetable.proposals,
+            unavailable_times=create_timetable.unavailable_times,
+            created_by=create_timetable.created_by,
+            csv_filename=create_timetable.csv_filename,
+            date_created=current_time,
+            date_modified=current_time,
+        )
+        num_days = (end_date - start_date).days + 1
+        generated_timetable = schedule_observations(
+            ScheduleRequest(
+                timetable=temp_timetable,
+                num_days=num_days,
+                sort_fields=[
+                    "-cadence",
+                    "priority",
+                    "-night_observation",
+                    "-avoid_sunrise_sunset",
+                    "-has_preferred_dates",
+                    "-duration",
+                ],
+                unavailable_times=create_timetable.unavailable_times,
+            )
+        )
+        generated_timetable.scheduling_method = "reinforcement_learning"
+
+    else:  # Default to genetic_algorithm
+        generated_timetable = generate_timetable(
+            timetable_id,
+            timetable_name,
+            start_date,
+            end_date,
+            create_timetable.proposals,
+            create_timetable.unavailable_times,
+            create_timetable.created_by,
+            create_timetable.csv_filename,
+            current_time,
+        )
+        generated_timetable.scheduling_method = "genetic_algorithm"
+
+    generated_timetable.status = TimetableStatus.COMPLETED
+    db.replace_timetable(timetable_id, generated_timetable)
+
+    return generated_timetable

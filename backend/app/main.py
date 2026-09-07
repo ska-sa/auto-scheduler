@@ -13,12 +13,14 @@ from datetime import datetime
 import calendar
 
 from app import db
+from app.helpers import run_timetable_generation
 from .models.lst_window_utilization import LSTWindowUtilization
 from .models.schedule_request import ScheduleRequest
 from .models.timetable_model import (
     CreateTimetableModel,
     TimetableModel,
     RenameTimetableRequest,
+    TimetableStatus,
 )
 from .utils.timetable_generator import (
     generate_timetable,
@@ -109,44 +111,31 @@ async def create_timetable(create_timetable: CreateTimetableModel):
     Returns:
         JSON object of the newly generated timetable.
     """
-    timetable_id: int = db.get_next_timetable_id()
     timetable_name: str = random.choice(names)
-    start_date = date.fromisoformat(create_timetable.start_date)
-    end_date = date.fromisoformat(create_timetable.end_date)
-
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-    if create_timetable.scheduling_method == "reinforcement_learning":
-        temp_timetable = TimetableModel(
-            id=timetable_id,
-            name=timetable_name,
-            start_date=create_timetable.start_date,
-            end_date=create_timetable.end_date,
-            proposals=create_timetable.proposals,
-            unavailable_times=create_timetable.unavailable_times,
-            created_by=create_timetable.created_by,
-            csv_filename=create_timetable.csv_filename,
-            date_created=now,
-            date_modified=now,
-        )
-        num_days = (end_date - start_date).days + 1
-        generated_timetable = schedule_observations(
-            ScheduleRequest(
-                timetable=temp_timetable, 
-                num_days=num_days,
-                sort_fields=['-cadence', 'priority', '-night_observation', '-avoid_sunrise_sunset', '-has_preferred_dates', '-duration'],
-                unavailable_times=create_timetable.unavailable_times
-            )
-        )
-        generated_timetable.scheduling_method = "reinforcement_learning"
+    timetable_id: int = db.insert_placeholder_timetable(TimetableModel(
+        id=0,
+        name=timetable_name,
+        start_date=create_timetable.start_date,
+        end_date=create_timetable.end_date,
+        proposals=create_timetable.proposals,
+        unavailable_times=create_timetable.unavailable_times,
+        scheduling_method=create_timetable.scheduling_method,
+        created_by=create_timetable.created_by,
+        csv_filename=create_timetable.csv_filename,
+        date_created=now,
+        date_modified=now,
+        status=TimetableStatus.PENDING
+    ))
 
-    else:  # Default to genetic_algorithm
-        generated_timetable = generate_timetable(timetable_id, timetable_name, start_date, end_date, create_timetable.proposals, create_timetable.unavailable_times, create_timetable.created_by, create_timetable.csv_filename, now)
-        generated_timetable.scheduling_method = "genetic_algorithm"
 
-    db.replace_timetable(timetable_id, generated_timetable)
-
-    return generated_timetable
+    return await run_timetable_generation(
+        create_timetable=create_timetable,
+        timetable_name=timetable_name,
+        timetable_id=timetable_id,
+        current_time=now,
+    )
 
 @app.patch(router_url_prefix+"rename/{timetable_id}", response_model=TimetableModel | None)
 def rename_timetable(timetable_id: int, request: RenameTimetableRequest):
