@@ -65,32 +65,140 @@
       <div class="d-flex justify-content-between align-items-end w-100 flex-wrap">
 
         <div class="d-flex flex-wrap align-items-center">
-          <div class="form-check form-switch me-3 mb-2">
-            <input class="form-check-input" type="checkbox" id="flight_on" formControlName="flightOn">
-            <label class="form-check-label" for="flight_on" >✈️ Include flight blocks</label>
-          </div>
         </div>
 
 
-        <button
-          type="button"
-          class="btn btn-primary mb-2"
+        @if (step === 1) {
+          <button
+            type="button"
+            class="btn btn-primary mb-2"
 
-          (click)="step1Next()"
-          [disabled]="generateTimetableForm.invalid || isLoading">
-          Next <i class="fa fa-arrow-right ms-2"></i>
-        </button>
+            (click)="step1Next()"
+            [disabled]="generateTimetableForm.invalid || isLoading">
+            Next <i class="fa fa-arrow-right ms-2"></i>
+          </button>
+        }
       </div>
     </section>
 
-    <hr>
+    <!-- STEP 2: Unavailable Times -->
+    @if (proposals.length > 0 && step >= 2) {
+      <hr>
+      <section id="unavailable-times-step" class="mb-3">
 
-      <!-- STEP 2: Proposals list (always visible but disabled until CSV loaded) -->
-      @if (proposals.length > 0 && step >= 2) {
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <div>
+            <span class="fw-bold">Step 2 — Configure unavailable times</span>
+            <div class="text-muted small">Select unavailable times</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="row fw-bold bg-light py-2 d-none d-md-flex">
+            <div class="col-3 border-end">Label</div>
+            <div class="col-2 border-end">Start Time</div>
+            <div class="col-2 border-end">Duration</div>
+            <div class="col-3 border-end">Repeat</div>
+            <div class="col-2">
+              @if (step === 2) {
+                <div class="text-end">
+                  <div class="btn-group" ngbDropdown role="group">
+                    <button type="button" class="btn btn-primary" (click)="addUnavailableTime()"><i class="fa fa-plus"></i> New Unavailable Time</button>
+                    <button type="button" class="btn btn-primary" ngbDropdownToggle data-toggle="tooltip" placement="top" title="New from preset"></button>
+                    <div ngbDropdownMenu>
+                      <div class="dropdown-header">From Preset</div>
+                      @for (name of presetNames; track name) {
+                        <button ngbDropdownItem type="button" (click)="addUnavailableTimeFromPreset(name)">
+                          {{ name }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+          <div>
+            @for (unavailableTimeGenerator of unavailableTimeGenerators; track unavailableTimeGenerator; let i = $index) {
+              <div class="row align-items-center border-bottom py-2">
+                <div class="col-3 border-end">
+                  <input
+                    type="text"
+                    class="form-control form-control-sm"
+                    [(ngModel)]="unavailableTimeGenerator.label"
+                    [ngModelOptions]="{standalone: true}"
+                    [disabled]="step !== 2">
+                </div>
+                <div class="col-2 border-end">
+                  <input
+                    type="datetime-local"
+                    class="form-control form-control-sm"
+                    [value]="toLocalDatetimeInputValue(unavailableTimeGenerator.start_datetime)"
+                    (change)="updateUnavailableTimeGeneratorStart(i, $event)"
+                    [disabled]="step !== 2">
+                </div>
+                <div class="col-2 border-end d-flex align-items-center gap-3">
+                  <input
+                    type="number"
+                    min="0"
+                    class="form-control form-control-sm"
+                    [(ngModel)]="unavailableTimeGenerator.duration_minutes"
+                    [ngModelOptions]="{standalone: true}"
+                    [disabled]="step !== 2">
+                  <span class="px-2">minutes</span>
+                </div>
+                <div class="col-3 border-end">
+                  <select
+                    class="form-select form-select-sm"
+                    [ngModel]="unavailableTimeGenerator.repeat"
+                    (ngModelChange)="onRepeatSelectChange(i, $event, customRepeatModal)"
+                    [ngModelOptions]="{standalone: true}"
+                    [compareWith]="compareRepeat"
+                    [disabled]="step !== 2">
+                    @if (isCustomRepeat(unavailableTimeGenerator.repeat)) {
+                      <option [ngValue]="unavailableTimeGenerator.repeat">{{ customRepeatLabel(unavailableTimeGenerator) }}</option>
+                    }
+                    @for (repeat of standardRepeats; track repeat) {
+                      <option [ngValue]="repeat">{{ customRepeatLabel(unavailableTimeGenerator, repeat) }}</option>
+                    }
+                    <option [ngValue]="customOption">Custom...</option>
+                  </select>
+                </div>
+                <div class="col-2 text-end">
+                  @if (step === 2) {
+                    <button type="button" class="btn btn-outline-danger btn-sm" (click)="removeUnavailableTimeGenerator(i)">
+                      Remove <i class="fa fa-trash ms-2"></i>
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <br>
+
+        @if (step === 2) {
+            <div class="text-end">
+              <button type="button" class="btn btn-outline-secondary me-2" (click)="back()" [disabled]="isLoading">
+                <i class="fa fa-arrow-left"></i> Back
+              </button>
+              <button type="button" class="btn btn-primary" (click)="step2Next()">
+                Next <i class="fa fa-arrow-right ms-2"></i>
+              </button>
+            </div>
+          }
+
+      </section>
+    }
+
+    <!-- STEP 3: Proposals list (always visible but disabled until CSV loaded) -->
+    @if (proposals.length > 0 && step >= 3) {
+        <hr>
         <section id="proposals-step" class="mb-3">
           <div class="d-flex justify-content-between align-items-center mb-2">
             <div>
-              <span class="fw-bold">Step 2 — Choose observations</span>
+              <span class="fw-bold">Step 3 — Choose observations</span>
               <div class="text-muted small">Select which observations to include. Selections auto-populate to fit the
               timetable capacity.</div>
             </div>
@@ -145,12 +253,12 @@
               </div>
             </div>
           </div>
-          @if (step === 2) {
+          @if (step === 3) {
             <div class="text-end">
               <button type="button" class="btn btn-outline-secondary me-2" (click)="back()" [disabled]="isLoading">
                 <i class="fa fa-arrow-left"></i> Back
               </button>
-              <button type="button" class="btn btn-primary" (click)="step2Next()"
+              <button type="button" class="btn btn-primary" (click)="step3Next()"
                 [disabled]="isLoading || proposals.length === 0 || !proposalsSelection.includes(true)">
                 Next <i class="fa fa-arrow-right ms-2"></i>
               </button>
@@ -159,14 +267,13 @@
         </section>
       }
 
-      <hr>
-
-        <!-- STEP 3: Model selection (always visible but disabled until previous) -->
-        @if (step === 3) {
+      <!-- STEP 4: Model selection (always visible but disabled until previous) -->
+      @if (step === 4) {
+          <hr>
           <section id="model-step" class="mb-3">
             <div class="d-flex justify-content-between align-items-center mb-2">
               <div>
-                <span class="fw-bold">Step 3 — Scheduling model</span>
+                <span class="fw-bold">Step 4 — Scheduling model</span>
                 <div class="text-muted small">Pick algorithm to use for scheduling.</div>
               </div>
             </div>
@@ -215,5 +322,38 @@
         </div>
       </div>
     }
+
+    <ng-template #customRepeatModal let-modal>
+      @if (customRepeatDraft; as draft) {
+        <div class="modal-header">
+          <h5 class="modal-title">Custom recurrence</h5>
+          <button type="button" class="btn-close" aria-label="Close" (click)="cancelCustomRepeat()"></button>
+        </div>
+        <div class="modal-body">
+          <div class="input-group input-group-sm">
+            <span class="input-group-text">Repeat every</span>
+            <input
+              type="number"
+              min="1"
+              size="3"
+              class="form-control"
+              [(ngModel)]="draft.n"
+              [ngModelOptions]="{standalone: true}">
+            <select
+              class="form-select"
+              [(ngModel)]="draft.unit"
+              [ngModelOptions]="{standalone: true}">
+              <option value="every_n_days">{{ draft.n === 1 ? 'day' : 'days' }}</option>
+              <option value="every_n_weeks">{{ draft.n === 1 ? 'week' : 'weeks' }}</option>
+              <option value="every_n_months">{{ draft.n === 1 ? 'month' : 'months' }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-link" (click)="cancelCustomRepeat()">Cancel</button>
+          <button type="button" class="btn btn-primary" (click)="saveCustomRepeat()">Done</button>
+        </div>
+      }
+    </ng-template>
 
     <router-outlet></router-outlet>
