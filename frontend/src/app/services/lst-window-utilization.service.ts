@@ -16,7 +16,11 @@ export class LSTWindowUtilizationService {
   getLstWindowsUtilization(timetableId: number, lstWindowDuration: number, groupBy: string): Observable<LSTWindowUtilizationResponse> {
     return this.httpClient.get<LSTWindowUtilizationResponse>(
       `${this.url}/${timetableId}/lst_windows_utilization`,
-      { headers: this.headers, params: { lst_window_duration: lstWindowDuration, group_by: groupBy } }
+      {
+        headers: this.headers,
+        params: { lst_window_duration: lstWindowDuration, group_by: groupBy },
+        withCredentials: true
+      }
     );
   }
 }

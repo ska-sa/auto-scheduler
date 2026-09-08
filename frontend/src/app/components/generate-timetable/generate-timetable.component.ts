@@ -9,6 +9,7 @@ import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { proposalToProposalModel, unavailableTimeToUnavailableTimeModel } from '../../utils';
 import { UnavailableTime } from '../../interfaces/unavailable-time';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-generate-timetable',
@@ -41,8 +42,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   csvError: string | null = null;
 
   formChangesSub?: Subscription;
-
-  private readonly CREATED_BY_STORAGE_KEY = 'createdBy';
+  createdBy = '';
 
   // Step
   step: number = 1;
@@ -93,6 +93,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   constructor(
     private fb: FormBuilder,
     private timetableService: TimetableService,
+    private authService: AuthService,
     private router: Router
   ) {
     this.generateTimetableForm = this.fb.group({
@@ -100,7 +101,6 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       endDate: ['', [Validators.required, this.dateValidator()]],
       proposalCsv: [null, [Validators.required]],
       flightOn: [false],
-      createdBy: ['', [Validators.required]],
       // keep a formarray for proposals for validity
       proposals: this.fb.array([])
       // schedulingMethod control below:
@@ -113,15 +113,23 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.authService.getCurrentUser().subscribe(user => {
+      const fullName = [user.first_name, user.last_name]
+        .filter(Boolean)
+        .join(' ');
+
+      this.createdBy = user.name
+        || fullName
+        || user.username
+        || user.email
+        || 'Unknown user';
+    });
+
     // Recompute remainingHours whenever startDate/endDate changes
     this.formChangesSub = this.generateTimetableForm.valueChanges.subscribe(() => {
       this.recomputeRemainingHours();
     });
 
-    const savedCreatedBy = localStorage.getItem(this.CREATED_BY_STORAGE_KEY);
-    if (savedCreatedBy) {
-      this.generateTimetableForm.patchValue({ createdBy: savedCreatedBy });
-    }
   }
 
   ngOnDestroy(): void {
@@ -605,7 +613,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       unavailable_times: unavailableTimes.map(ut => unavailableTimeToUnavailableTimeModel(ut)),
       proposals: selectedProposals,
       scheduling_method: this.generateTimetableForm.get('schedulingMethod')?.value ?? 'genetic_algorithm',
-      created_by: this.generateTimetableForm.get('createdBy')?.value,
+      created_by: this.createdBy,
       csv_filename: this.generateTimetableForm.get('proposalCsv')?.value?.name ?? ''
     };
 
@@ -616,9 +624,8 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
         this.isLoading = false;
         // clear selections
         this.proposalsSelection = new Array(this.proposals.length).fill(false);
-        localStorage.setItem(this.CREATED_BY_STORAGE_KEY, timetableData.created_by ?? '');
         this.generateTimetableForm.reset();
-        this.generateTimetableForm.patchValue({ schedulingMethod: 'genetic_algorithm', createdBy: timetableData.created_by ?? '' });
+        this.generateTimetableForm.patchValue({ schedulingMethod: 'genetic_algorithm' });
         this.clearFileInput();
 
         // confirm and navigate immediately
