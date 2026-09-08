@@ -1,0 +1,15 @@
+.account-controls {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+}
+
+.user-details {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+}
+
+.user-details small {
+  color: #6c757d;
+}
