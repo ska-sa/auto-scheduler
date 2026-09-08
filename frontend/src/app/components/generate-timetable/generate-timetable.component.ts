@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, TemplateRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { TimetableService } from '../../services/timetable.service';
@@ -7,9 +7,17 @@ import { Proposal } from '../../interfaces/proposal';
 import Papa from 'papaparse';
 import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
+import { NgbDropdownModule, NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { proposalToProposalModel, unavailableTimeToUnavailableTimeModel } from '../../utils';
 import { UnavailableTime } from '../../interfaces/unavailable-time';
 import { AuthService } from '../../services/auth.service';
+import { customRepeatLabel, generateRepeatedUnavailableTimes, UnavailableTimeGenerator } from '../../interfaces/unavailable-time-generator';
+
+interface CustomRepeatDraft {
+  index: number;
+  n: number;
+  unit: 'every_n_days' | 'every_n_weeks' | 'every_n_months';
+}
 
 @Component({
   selector: 'app-generate-timetable',
@@ -21,6 +29,7 @@ import { AuthService } from '../../services/auth.service';
     CommonModule,
     ReactiveFormsModule,
     FormsModule,
+    NgbDropdownModule,
   ]
 })
 export class GenerateTimetableComponent implements OnInit, OnDestroy {
@@ -31,6 +40,19 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   // checkbox state per proposal (true = selected)
   proposalsSelection: boolean[] = [];
   remainingHours: number = 0.0;
+
+  unavailableTimePresets: Record<string, UnavailableTimeGenerator> = {
+    "SARAO Wendesday Flight to Site": { label: 'SARAO Flight', start_datetime: new Date('2026-06-24T06:00:00Z'), duration_minutes: 60, repeat: { type: 'every_n_weeks', n: 1 } },
+    "SARAO Wendesday Return Flight": { label: 'SARAO Flight', start_datetime: new Date('2026-06-24T13:00:00Z'), duration_minutes: 120, repeat: { type: 'every_n_weeks', n: 1 } },
+    "SARAO Wendesday Maintenance": { label: 'SARAO Maintenance', start_datetime: new Date('2026-06-24T07:00:00Z'), duration_minutes: 360, repeat: { type: 'every_n_weeks', n: 1 } },
+    "SKAO Monday Flight to Site": { label: 'SKAO Flight', start_datetime: new Date('2026-06-22T06:00:00Z'), duration_minutes: 60, repeat: { type: 'every_n_weeks', n: 2 } },
+    "SKAO Monday Return Flight": { label: 'SKAO Flight', start_datetime: new Date('2026-06-22T14:00:00Z'), duration_minutes: 60, repeat: { type: 'every_n_weeks', n: 2 } },
+    "SKAO Friday Flight to Site": { label: 'SKAO Flight', start_datetime: new Date('2026-06-26T06:00:00Z'), duration_minutes: 60, repeat: { type: 'every_n_weeks', n: 2 } },
+    "SKAO Friday Return Flight": { label: 'SKAO Flight', start_datetime: new Date('2026-06-26T13:00:00Z'), duration_minutes: 60, repeat: { type: 'every_n_weeks', n: 2 } },
+  };
+
+  unavailableTimeGenerators: UnavailableTimeGenerator[] =
+    Object.values(this.unavailableTimePresets).map(p => this.cloneUnavailableTimePreset(p));
 
   // reactive form
   generateTimetableForm: FormGroup;
@@ -94,7 +116,8 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private timetableService: TimetableService,
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private modalService: NgbModal,
   ) {
     this.generateTimetableForm = this.fb.group({
       startDate: ['', [Validators.required, this.dateValidator()]],
@@ -498,9 +521,108 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     this.cancelTimetableGeneration();
   }
 
-  // Next from proposals -> model selection
   step2Next(): void {
     this.step = 3;
+  }
+
+  removeUnavailableTimeGenerator(index: number): void {
+    if (index < 0 || index >= this.unavailableTimeGenerators.length) return;
+    this.unavailableTimeGenerators.splice(index, 1);
+  }
+
+  get presetNames(): string[] {
+    return Object.keys(this.unavailableTimePresets);
+  }
+
+  private cloneUnavailableTimePreset(preset: UnavailableTimeGenerator): UnavailableTimeGenerator {
+    return {
+      ...preset,
+      start_datetime: new Date(preset.start_datetime),
+      repeat: { ...preset.repeat },
+    };
+  }
+
+  addUnavailableTime(): void {
+    this.unavailableTimeGenerators.push({
+      label: 'New Unavailable Time',
+      start_datetime: new Date(),
+      duration_minutes: 60,
+      repeat: { type: 'none', n: 0 }
+    });
+  }
+
+  addUnavailableTimeFromPreset(name: string): void {
+    const preset = this.unavailableTimePresets[name];
+    if (!preset) return;
+    this.unavailableTimeGenerators.push(this.cloneUnavailableTimePreset(preset));
+  }
+
+  toLocalDatetimeInputValue(date: Date): string {
+    const pad = (n: number) => n.toString().padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
+  compareRepeat(a: UnavailableTimeGenerator['repeat'], b: UnavailableTimeGenerator['repeat']): boolean {
+    return a?.type === b?.type && (a?.n === b?.n || a?.type === 'none');
+  }
+
+  readonly standardRepeats: UnavailableTimeGenerator['repeat'][] = [
+    { type: 'none', n: 0 }, { type: 'every_n_days', n: 1 }, { type: 'every_n_weeks', n: 1 }, { type: 'every_n_months', n: 1 }
+  ];
+
+  readonly customOption = { type: 'custom', n: 0 } as unknown as UnavailableTimeGenerator['repeat'];
+
+  isCustomRepeat(repeat: UnavailableTimeGenerator['repeat']): boolean {
+    return !this.standardRepeats.some(r => this.compareRepeat(r, repeat));
+  }
+
+  customRepeatLabel = customRepeatLabel;
+
+  customRepeatDraft: CustomRepeatDraft | null = null;
+  private customRepeatModalRef?: NgbModalRef;
+
+  onRepeatSelectChange(index: number, value: UnavailableTimeGenerator['repeat'], modalTpl: TemplateRef<any>): void {
+    if (value === this.customOption) {
+      const generator = this.unavailableTimeGenerators[index];
+      generator.repeat = { ...generator.repeat };
+      this.openCustomRepeatModal(index, modalTpl);
+      return;
+    }
+    this.unavailableTimeGenerators[index].repeat = value;
+  }
+
+  openCustomRepeatModal(index: number, modalTpl: TemplateRef<any>): void {
+    const current = this.unavailableTimeGenerators[index].repeat;
+    this.customRepeatDraft = {
+      index,
+      n: current.type === 'none' ? 1 : Math.max(1, current.n),
+      unit: current.type === 'none' ? 'every_n_weeks' : current.type,
+    };
+    this.customRepeatModalRef = this.modalService.open(modalTpl, { centered: true });
+  }
+
+  saveCustomRepeat(): void {
+    if (!this.customRepeatDraft) return;
+    const { index, n, unit } = this.customRepeatDraft;
+    this.unavailableTimeGenerators[index].repeat = { type: unit, n: Math.max(1, n) };
+    this.customRepeatModalRef?.close();
+    this.customRepeatDraft = null;
+  }
+
+  cancelCustomRepeat(): void {
+    this.customRepeatModalRef?.dismiss();
+    this.customRepeatDraft = null;
+  }
+
+  updateUnavailableTimeGeneratorStart(index: number, event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    if (!value) return;
+    this.unavailableTimeGenerators[index].start_datetime = new Date(value);
+  }
+
+  // Next from proposals -> model selection
+  step3Next(): void {
+    this.step = 4;
     // require at least one selected and non-negative remainingHours
     if (!this.proposalsSelection.includes(true)) {
       alert('Please select at least one proposal.');
@@ -563,47 +685,10 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     const endDate = this.generateTimetableForm.get('endDate')?.value;
     let unavailableTimes: UnavailableTime[] = [];
     
-    if (this.generateTimetableForm.get('flightOn')?.value) {
-      // Ensure we are working with Date objects
-      const start = new Date(this.generateTimetableForm.get('startDate')?.value);
-      const end = new Date(this.generateTimetableForm.get('endDate')?.value);
-
-      // Iterate day by day through the date range
-      let currentDate = new Date(start);
-      currentDate.setUTCHours(0, 0, 0, 0);
-
-      // SKAO flights run every 2nd week, anchored to the week of Mon 22 June 2026
-      const skaoAnchor = new Date('2026-06-22T00:00:00Z');
-
-      // TOBO: Deleted in the future becase Unavailable times will come from the UI
-      const isSkaoFlightWeek = (d: Date): boolean => {
-        if (d < skaoAnchor) return false;
-        const daysSinceAnchor = Math.floor((d.getTime() - skaoAnchor.getTime()) / 86400000);
-        return Math.floor(daysSinceAnchor / 7) % 2 === 0;
-      };
-      
-      while (currentDate <= end) {
-        const dayOfWeek = currentDate.getUTCDay(); // 0 = Sun, 1 = Mon, 2 = Tue, 3 = Wed, 4 = Thu, 5 = Fri, 6 = Sat
-        const dateStr = currentDate.toISOString().split('T')[0];
-
-        if (dayOfWeek === 1 && isSkaoFlightWeek(currentDate)) { // Monday
-          unavailableTimes.push({ start_datetime: new Date(`${dateStr}T06:00:00Z`), end_datetime: new Date(`${dateStr}T07:00:00Z`), label: 'SKAO Flight' });
-          unavailableTimes.push({ start_datetime: new Date(`${dateStr}T14:00:00Z`), end_datetime: new Date(`${dateStr}T15:00:00Z`), label: 'SKAO Flight' });
-        } 
-        else if (dayOfWeek === 3) { // Wednesday
-          unavailableTimes.push({ start_datetime: new Date(`${dateStr}T06:00:00Z`), end_datetime: new Date(`${dateStr}T07:00:00Z`), label: 'SARAO Flight' });
-          unavailableTimes.push({ start_datetime: new Date(`${dateStr}T13:00:00Z`), end_datetime: new Date(`${dateStr}T15:00:00Z`), label: 'SARAO Flight' });
-          // Add maintenance block from 07:00 to 13:00 next day
-          unavailableTimes.push({ start_datetime: new Date(`${dateStr}T07:00:00Z`), end_datetime: new Date(`${dateStr}T13:00:00Z`), label: 'SARAO Maintenance' });
-        } 
-        else if (dayOfWeek === 5 && isSkaoFlightWeek(currentDate)) { // Friday
-          unavailableTimes.push({ start_datetime: new Date(`${dateStr}T06:00:00Z`), end_datetime: new Date(`${dateStr}T07:00:00Z`), label: 'SKA Flight' });
-          unavailableTimes.push({ start_datetime: new Date(`${dateStr}T13:00:00Z`), end_datetime: new Date(`${dateStr}T14:00:00Z`), label: 'SKA Flight' });
-        }
-
-        // Advance to the next day
-        currentDate.setUTCDate(currentDate.getUTCDate() + 1);
-      }
+    // Generate unavailable times from the UI generators
+    for (const generator of this.unavailableTimeGenerators) {
+      const generatedTimes = generateRepeatedUnavailableTimes(generator, new Date(startDate), new Date(endDate));
+      unavailableTimes.push(...generatedTimes);
     }
 
     const timetableData: TimetableModel = {
