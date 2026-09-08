@@ -61,6 +61,9 @@
             <button class="btn btn-sm btn-outline-primary m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Timetable Info" (click)="openInfoDialog(infoModal, timetable)">
               <i class="fas fa-circle-info"></i>
             </button>
+            <button class="btn btn-sm btn-outline-danger m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Delete Timetable" (click)="deleteTimetable(timetable.id)">
+              <i class="fas fa-trash"></i>
+            </button>
           </div>
         </div>
       } @else {
