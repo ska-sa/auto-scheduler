@@ -12,33 +12,37 @@ export class TimetableService {
   headers: HttpHeaders = new HttpHeaders({
       'Content-Type': 'application/json'
     });
+  requestOptions = {
+    headers: this.headers,
+    withCredentials: true
+  };
   constructor(private httpClient: HttpClient) { }
 
   postTimetable(timetable: TimetableModel): Observable<null> {
-    return this.httpClient.post<null>(this.url, timetable, { headers: this.headers });
+    return this.httpClient.post<null>(this.url, timetable, this.requestOptions);
   }
 
   getTimetable(timetableId: number): Observable<TimetableModel> {
-    return this.httpClient.get<TimetableModel>(`${this.url}${timetableId}`, { headers: this.headers });
+    return this.httpClient.get<TimetableModel>(`${this.url}${timetableId}`, this.requestOptions);
   }
 
   getTimetables(): Observable<TimetableModel[]> {
-    return this.httpClient.get<TimetableModel[]>(this.url, { headers: this.headers });
+    return this.httpClient.get<TimetableModel[]>(this.url, this.requestOptions);
   }
 
   renameTimetable(timetableId: number, timetableName: string): Observable<TimetableModel> {
-    return this.httpClient.patch<TimetableModel>( `${this.url}rename/${timetableId}`, {timetable_name: timetableName}, {headers: this.headers });
+    return this.httpClient.patch<TimetableModel>( `${this.url}rename/${timetableId}`, {timetable_name: timetableName}, this.requestOptions);
   }
 
   rerunTimetable(timetable: TimetableModel): Observable<TimetableModel> {
-    return this.httpClient.patch<TimetableModel>(`${this.url}rerun/${timetable.id}`, timetable, { headers: this.headers });
+    return this.httpClient.patch<TimetableModel>(`${this.url}rerun/${timetable.id}`, timetable, this.requestOptions);
   }
 
   addObservationsToTimetable(timetable: TimetableModel): Observable<TimetableModel> {
-    return this.httpClient.patch<TimetableModel>(`${this.url}${timetable.id}`, {timetable: timetable}, { headers: this.headers });
+    return this.httpClient.patch<TimetableModel>(`${this.url}${timetable.id}`, {timetable: timetable}, this.requestOptions);
   }
 
   deleteTimetable(timetableId: number): Observable<TimetableModel> {
-    return this.httpClient.delete<TimetableModel>(`${this.url}${timetableId}`, { headers: this.headers });
+    return this.httpClient.delete<TimetableModel>(`${this.url}${timetableId}`, this.requestOptions);
   }
 }

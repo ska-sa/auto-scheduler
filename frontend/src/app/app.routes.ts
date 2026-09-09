@@ -5,25 +5,36 @@ import { TimetablesComponent } from './components/timetables/timetables.componen
 import { GenerateTimetableComponent } from './components/generate-timetable/generate-timetable.component';
 import { timetableGuard } from './guards/timetable.guard';
 import { TimetableDetailsComponent } from './components/timetable-details/timetable-details.component';
+import { LandingComponent } from './components/landing/landing.component';
+import { authGuard } from './guards/auth.guard';
 
 export const routes: Routes = [
     {
-        path: '', redirectTo: 'user/timetables', pathMatch: 'full'
+        path: '',
+        component: LandingComponent
     },
     {
-        path: 'user', component: UserComponent, children: [
+        path: 'user',
+        component: UserComponent,
+        canActivate: [authGuard],
+        children: [
             {
-                path: 'timetables', component: TimetablesComponent
+                path: '',
+                redirectTo: 'timetables',
+                pathMatch: 'full'
             },
             {
-                path: 'timetables/:id/details', component: TimetableDetailsComponent, canActivate: [timetableGuard]
+                path: 'timetables',
+                component: TimetablesComponent
             },
-            /*
             {
-                path: 'timetables/:id/edit', component: EditTimetableComponent
-            },*/
+                path: 'timetables/:id/details',
+                component: TimetableDetailsComponent,
+                canActivate: [timetableGuard]
+            },
             {
-                path: 'timetables/generate', component: GenerateTimetableComponent
+                path: 'timetables/generate',
+                component: GenerateTimetableComponent
             },
         ]
     }

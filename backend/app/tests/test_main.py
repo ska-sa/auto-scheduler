@@ -4,6 +4,7 @@ from unittest.mock import patch
 from fastapi.encoders import jsonable_encoder
 from fastapi.testclient import TestClient
 from ..main import app, router_url_prefix
+from ..dependencies import get_current_user
 from ..models.proposal_model import ProposalModel
 from app.models.proposal import Proposal
 from ..models.timetable_model import CreateTimetableModel, TimetableModel
@@ -268,6 +269,16 @@ def mock_db():
         db_mock.rename_timetable.side_effect = rename_timetable
         db_mock.replace_timetable.side_effect = replace_timetable
         yield db_mock
+
+
+@pytest.fixture(autouse=True)
+def mock_authenticated_user():
+    app.dependency_overrides[get_current_user] = lambda: {
+        "id": "test-user",
+        "name": "Test User",
+    }
+    yield
+    app.dependency_overrides.pop(get_current_user, None)
 
 
 @pytest.mark.parametrize(
