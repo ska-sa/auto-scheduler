@@ -1,4 +1,4 @@
-import { Component, TemplateRef, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnDestroy, OnInit, TemplateRef, ChangeDetectionStrategy } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { Timetable } from '../../interfaces/timetable';
 import { TimetableService } from '../../services/timetable.service';
@@ -7,6 +7,7 @@ import { Proposal } from '../../interfaces/proposal';
 import { TimetableModel } from '../../interfaces/timetable-model';
 import { proposalModelToProposal, proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseUtcDateTime } from '../../utils';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
+import { interval, Subscription } from 'rxjs';
 
 interface Stats{ 
   summary: string;
@@ -23,21 +24,40 @@ interface Stats{
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './timetables.component.css'
 })
-export class TimetablesComponent {
+export class TimetablesComponent implements OnInit, OnDestroy {
   timetables: Timetable[] = [];
 
   timetableStats: Record<string, Stats>[] = [];
   isLoading: boolean = true;
   selectedTimetable: Timetable | null = null;
 
+  private pollSub?: Subscription;
+
   constructor(private timetableService: TimetableService, public router: Router, private modalService: NgbModal) { }
 
   ngOnInit() {
     this.loadTimetables();
+    this.startPolling();
+  }
+
+  ngOnDestroy(): void {
+    this.pollSub?.unsubscribe();
+  }
+
+  private startPolling(): void {
+    this.pollSub = interval(4000).subscribe(() => {
+      if (this.timetables.some(t => t.status === 'pending')) {
+        this.reloadTimetables();
+      }
+    });
   }
 
   loadTimetables(): void {
     this.isLoading = true;
+    this.reloadTimetables();
+  }
+
+  reloadTimetables(): void {
     this.timetableService.getTimetables().subscribe({
       next: (timetableData: TimetableModel[]) => {
         this.timetables = []; 
@@ -62,6 +82,7 @@ export class TimetablesComponent {
             csv_filename: td.csv_filename,
             date_created: td.date_created,
             date_modified: td.date_modified,
+            status: td.status || "pending",
           };
 
           this.timetables.push(newTimetable);
@@ -135,6 +156,7 @@ export class TimetablesComponent {
       csv_filename: timetable.csv_filename,
       date_created: timetable.date_created,
       date_modified: timetable.date_modified,
+      status: timetable.status,
     };
     this.isLoading = true;
     this.timetableService.addObservationsToTimetable(timetablesModel).subscribe({
@@ -168,6 +190,7 @@ export class TimetablesComponent {
       csv_filename: timetable.csv_filename,
       date_created: timetable.date_created,
       date_modified: timetable.date_modified,
+      status: timetable.status,
     };
     this.isLoading = true;
     this.timetableService.rerunTimetable(timetablesModel).subscribe({

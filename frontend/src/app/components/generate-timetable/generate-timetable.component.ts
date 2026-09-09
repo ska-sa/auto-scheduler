@@ -699,12 +699,13 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       proposals: selectedProposals,
       scheduling_method: this.generateTimetableForm.get('schedulingMethod')?.value ?? 'genetic_algorithm',
       created_by: this.createdBy,
-      csv_filename: this.generateTimetableForm.get('proposalCsv')?.value?.name ?? ''
+      csv_filename: this.generateTimetableForm.get('proposalCsv')?.value?.name ?? '',
+      status: "pending",
     };
 
     // call backend
     this.timetableService.postTimetable(timetableData).subscribe({
-      next: (timetable) => {
+      next: () => {
         // reset UI state then navigate
         this.isLoading = false;
         // clear selections
@@ -712,11 +713,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
         this.generateTimetableForm.reset();
         this.generateTimetableForm.patchValue({ schedulingMethod: 'genetic_algorithm' });
         this.clearFileInput();
-
-        // confirm and navigate immediately
-        if (confirm('Timetable generated successfully. Open it now?')) {
-          this.router.navigate(['user', 'timetables', timetable.id, 'details']);
-        }
+        this.router.navigate(['user', 'timetables']);
       },
       error: (err) => {
         console.error('Generate error:', err);

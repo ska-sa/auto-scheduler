@@ -6,7 +6,7 @@ load_dotenv()
 
 from pymongo import MongoClient, ReturnDocument
 
-from .models.timetable_model import TimetableModel
+from .models.timetable_model import TimetableModel, TimetableStatus
 
 # Resolve MongoDB's Host name
 try:
@@ -32,6 +32,9 @@ def document_to_timetable_model(document: dict):
         if property not in document:
             document[property] = ""
 
+    if "status" not in document:
+        document["status"] = TimetableStatus.COMPLETED
+
     return TimetableModel.model_validate(document)
 
 
@@ -52,14 +55,26 @@ def get_timetable(timetable_id: int):
     return document_to_timetable_model(doc) if doc else None
 
 
-def get_next_timetable_id():
+def insert_placeholder_timetable(placeholder_timetable: TimetableModel):
+    """Insert a placeholder timetable, and return the reserved id.
+
+    Args:
+        placeholder_timetable (TimetableModel): Placeholder timetable that hasn't been generated yet. The id will be ignored and replaced with the next available id.
+
+    Returns:
+        int: The ID that was assigned to this timetable.
+    """
+
+    timetable_doc = timetable_model_to_document(placeholder_timetable)
+    timetable_doc.pop("id", None)
+
     cursor = timetable_collection.find().sort("id", -1).limit(1)
     if timetables := list(cursor):
         next_id = document_to_timetable_model(timetables[0]).id + 1
-        timetable_collection.insert_one({"id": next_id})
+        timetable_collection.insert_one({"id": next_id, **timetable_doc})
         return next_id
     else:
-        timetable_collection.insert_one({"id": 1})
+        timetable_collection.insert_one({"id": 1, **timetable_doc})
         return 1
 
 

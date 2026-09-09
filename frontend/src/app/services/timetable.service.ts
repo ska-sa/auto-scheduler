@@ -18,8 +18,8 @@ export class TimetableService {
   };
   constructor(private httpClient: HttpClient) { }
 
-  postTimetable(timetable: TimetableModel): Observable<TimetableModel> {
-    return this.httpClient.post<TimetableModel>(this.url, timetable, this.requestOptions);
+  postTimetable(timetable: TimetableModel): Observable<null> {
+    return this.httpClient.post<null>(this.url, timetable, this.requestOptions);
   }
 
   getTimetable(timetableId: number): Observable<TimetableModel> {

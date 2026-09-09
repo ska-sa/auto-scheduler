@@ -9,6 +9,7 @@ export interface Timetable {
     unavailable_times: UnavailableTime[];
     proposals: Proposal[];
     scheduling_method: string;
+    status: "pending" | "completed" | "failed";
     created_by?: string;
     csv_filename?: string;
     date_created?: string;
