@@ -39,7 +39,6 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   showProposalsList = false;
   showModelSelection = false;
   csvError: string | null = null;
-  isFlightTime = true;
 
   formChangesSub?: Subscription;
 
@@ -392,12 +391,6 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     // recompute remaining capacity
     this.recomputeRemainingHours();
   }
-
-  toggleFlight(): void{
-    this.isFlightTime = !this.isFlightTime
-  }
-
-
 
   /** Auto select sequential proposals until the next selection would make remaining negative */
   autoSelectUntilLimit(): void {
