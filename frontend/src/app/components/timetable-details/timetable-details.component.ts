@@ -252,6 +252,7 @@ loadTimetable(): void {
         unavailable_times: timetableModel.unavailable_times.map(unavailableTimeModelToUnavailableTime),
         proposals: proposals,
         scheduling_method: timetableModel.scheduling_method,
+        status: timetableModel.status,
       };
       this.calendarEvents = events;
       this.proposals = proposals;

@@ -1,6 +1,16 @@
+from enum import Enum
+
 from pydantic import BaseModel, ConfigDict
 from .proposal_model import ProposalModel
 from .unavailable_time_model import UnavailableTimeModel
+
+
+class TimetableStatus(str, Enum):
+    """Enumeration for timetable status."""
+
+    PENDING = "pending"
+    COMPLETED = "completed"
+    FAILED = "failed"
 
 
 class CreateTimetableModel(BaseModel):
@@ -24,6 +34,7 @@ class TimetableModel(CreateTimetableModel):
 
     id: int
     name: str
+    status: TimetableStatus = TimetableStatus.PENDING
 
     model_config = ConfigDict(from_attributes=True)
 
