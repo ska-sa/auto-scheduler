@@ -1,0 +1,179 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Auto Scheduler Use Case Diagram" id="auto-scheduler-use-case">
+    <mxGraphModel dx="1281" dy="770" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" math="0" shadow="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="system" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=2;verticalAlign=top;fontSize=18;fontStyle=1;labelBackgroundColor=none;fillColor=none;strokeColor=light-dark(#001DBC,#000000);fontColor=#ffffff;" value="AUTO SCHEDULER SYSTEM" vertex="1">
+          <mxGeometry height="750" width="831" x="284.5" y="57" as="geometry" />
+        </mxCell>
+        <mxCell id="scheduler" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fontSize=14;labelBackgroundColor=none;rounded=1;fillColor=#182E3E;strokeColor=light-dark(#001DBC,#000000);fontColor=#FFFFFF;" value="Scheduler" vertex="1">
+          <mxGeometry height="140" width="100" x="57" y="342" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fontSize=14;labelBackgroundColor=none;rounded=1;fillColor=#182E3E;strokeColor=light-dark(#001DBC,#000000);fontColor=#FFFFFF;" value="Administrator" vertex="1">
+          <mxGeometry height="140" width="120" x="1204" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="authenticate" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;labelBackgroundColor=none;rounded=1;fillColor=#182E3E;strokeColor=light-dark(#001DBC,#000000);fontColor=#FFFFFF;" value="Authenticate User" vertex="1">
+          <mxGeometry height="55" width="260" x="570" y="101" as="geometry" />
+        </mxCell>
+        <mxCell id="dashboard" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;labelBackgroundColor=none;rounded=1;fillColor=#182E3E;strokeColor=light-dark(#001DBC,#000000);fontColor=#FFFFFF;" value="View Dashboard" vertex="1">
+          <mxGeometry height="55" width="260" x="570" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="viewTimetables" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;labelBackgroundColor=none;rounded=1;fillColor=#182E3E;strokeColor=light-dark(#001DBC,#000000);fontColor=#FFFFFF;" value="View Timetables" vertex="1">
+          <mxGeometry height="55" width="260" x="570" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="generate" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;labelBackgroundColor=none;rounded=1;fillColor=#182E3E;strokeColor=light-dark(#001DBC,#000000);fontColor=#FFFFFF;" value="Generate Timetable" vertex="1">
+          <mxGeometry height="55" width="260" x="570" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="edit" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;labelBackgroundColor=none;rounded=1;fillColor=#182E3E;strokeColor=light-dark(#001DBC,#000000);fontColor=#FFFFFF;" value="Edit Timetable" vertex="1">
+          <mxGeometry height="55" width="260" x="570" y="410" as="geometry" />
+        </mxCell>
+        <mxCell id="details" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;labelBackgroundColor=none;rounded=1;fillColor=#182E3E;strokeColor=light-dark(#001DBC,#000000);fontColor=#FFFFFF;" value="View Timetable Details" vertex="1">
+          <mxGeometry height="55" width="260" x="570" y="490" as="geometry" />
+        </mxCell>
+        <mxCell id="calendar" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;labelBackgroundColor=none;rounded=1;fillColor=#182E3E;strokeColor=light-dark(#001DBC,#000000);fontColor=#FFFFFF;" value="View Calendar" vertex="1">
+          <mxGeometry height="55" width="260" x="570" y="570" as="geometry" />
+        </mxCell>
+        <mxCell id="utilization" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;labelBackgroundColor=none;rounded=1;fillColor=#182E3E;strokeColor=light-dark(#001DBC,#000000);fontColor=#FFFFFF;" value="View Utilization Statistics" vertex="1">
+          <mxGeometry height="55" width="260" x="570" y="650" as="geometry" />
+        </mxCell>
+        <mxCell id="export" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;labelBackgroundColor=none;rounded=1;fillColor=#182E3E;strokeColor=light-dark(#001DBC,#000000);fontColor=#FFFFFF;" value="Export Timetable" vertex="1">
+          <mxGeometry height="55" width="260" x="570" y="730" as="geometry" />
+        </mxCell>
+        <mxCell id="manageUsers" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;labelBackgroundColor=none;rounded=1;fillColor=#182E3E;strokeColor=light-dark(#001DBC,#000000);fontColor=#FFFFFF;" value="Manage Users" vertex="1">
+          <mxGeometry height="55" width="200" x="884" y="718" as="geometry" />
+        </mxCell>
+        <mxCell id="s1" edge="1" parent="1" source="scheduler" style="endArrow=none;html=1;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#001DBC,#000000);" target="authenticate">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="385.11" y="132.22" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s2" edge="1" parent="1" source="scheduler" style="endArrow=none;html=1;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#001DBC,#000000);" target="dashboard">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="380.67" y="200" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s3" edge="1" parent="1" source="scheduler" style="endArrow=none;html=1;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#001DBC,#000000);" target="viewTimetables">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="366.22" y="273.33" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s4" edge="1" parent="1" source="scheduler" style="endArrow=none;html=1;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#001DBC,#000000);" target="generate">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="347.33" y="350" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s5" edge="1" parent="1" source="scheduler" style="endArrow=none;html=1;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#001DBC,#000000);" target="edit">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="410.67" y="437.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s6" edge="1" parent="1" source="scheduler" style="endArrow=none;html=1;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#001DBC,#000000);" target="details">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="465.11" y="517.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s7" edge="1" parent="1" source="scheduler" style="endArrow=none;html=1;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#001DBC,#000000);" target="calendar">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="499.56" y="597.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s8" edge="1" parent="1" source="scheduler" style="endArrow=none;html=1;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#001DBC,#000000);" target="utilization">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="495.11" y="671.11" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s9" edge="1" parent="1" source="scheduler" style="endArrow=none;html=1;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#001DBC,#000000);" target="export">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="514" y="757.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="a1" edge="1" parent="1" source="admin" style="endArrow=none;html=1;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#001DBC,#000000);" target="authenticate">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1002.89" y="135.56" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="a2" edge="1" parent="1" source="admin" style="endArrow=none;html=1;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#001DBC,#000000);" target="dashboard">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="997.33" y="197.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="a3" edge="1" parent="1" source="admin" style="endArrow=none;html=1;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#001DBC,#000000);" target="viewTimetables">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1002.89" y="268.89" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="a4" edge="1" parent="1" source="admin" style="endArrow=none;html=1;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#001DBC,#000000);" target="generate">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1024" y="343.33" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="a5" edge="1" parent="1" source="admin" style="endArrow=none;html=1;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#001DBC,#000000);" target="edit">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a6" edge="1" parent="1" source="admin" style="endArrow=none;html=1;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#001DBC,#000000);" target="details">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="879.56" y="506.67" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="a7" edge="1" parent="1" source="admin" style="endArrow=none;html=1;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#001DBC,#000000);" target="calendar">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="896.22" y="597.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="a8" edge="1" parent="1" source="admin" style="endArrow=none;html=1;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#001DBC,#000000);" target="utilization">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="888.44" y="670" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="a9" edge="1" parent="1" source="admin" style="endArrow=none;html=1;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#001DBC,#000000);" target="export">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="868.44" y="744.44" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="a10" edge="1" parent="1" source="admin" style="endArrow=none;html=1;strokeWidth=2;labelBackgroundColor=none;fontColor=default;strokeColor=light-dark(#001DBC,#000000);" target="manageUsers">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1141.78" y="537.78" />
+            </Array>
+            <mxPoint x="1156.22" y="478.89" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
