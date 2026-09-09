@@ -55,6 +55,8 @@ services:
     environment:
       MONGO_ROOT_USER: ${MONGO_ROOT_USER}
       MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      FRONTEND_URL: http://localhost:4200
+      KEYCLOAK_REDIRECT_URL: http://localhost:8000/auth/callback
     volumes:
       - ./backend:/backend
     ports:
