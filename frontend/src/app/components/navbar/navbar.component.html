@@ -11,12 +11,12 @@
         <a class="nav-link" [routerLink]="['/user/timetables']">Timetables</a>
       </li>
     </ul>
-    <div class="account-controls">
+    <div class="d-flex align-items-center gap-3">
       @if (user) {
-        <div class="user-details">
+        <div class="d-flex flex-column text-end">
           <span>{{ user.name || user.username || 'Signed-in user' }}</span>
           @if (user.email) {
-            <small>{{ user.email }}</small>
+            <small class="text-secondary">{{ user.email }}</small>
           }
         </div>
       }

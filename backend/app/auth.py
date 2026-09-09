@@ -70,7 +70,6 @@ def login(request: Request):
 @router.get("/callback")
 def callback(request: Request):
     check_keycloak_settings()
-    print(f"Request query parameters: {request.query_params}")
     state = request.query_params.get("state", "")
     saved_state = request.session.pop("oauth_state", "")
 
@@ -94,7 +93,6 @@ def callback(request: Request):
             },
             timeout=10,
         )
-        print(f"Token response status code: {token_response.status_code}")
         token_response.raise_for_status()
 
         access_token = token_response.json()["access_token"]
@@ -105,8 +103,8 @@ def callback(request: Request):
         )
         user_response.raise_for_status()
         keycloak_user = user_response.json()
-        print(f"Keycloak user info: {keycloak_user}")
     except (requests.RequestException, KeyError, ValueError) as error:
+        print(f"Error occurred while fetching user info: {error}")
         raise HTTPException(
             status_code=502,
             detail="Could not complete login with Keycloak",
