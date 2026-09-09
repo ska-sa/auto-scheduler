@@ -1,115 +1,135 @@
 <mxfile host="app.diagrams.net">
   <diagram name="Angular Components Guards Interfaces Services" id="0">
-    <mxGraphModel dx="1537" dy="924" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" math="0" shadow="1">
+    <mxGraphModel dx="1537" dy="924" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" background="light-dark(#ffffff, #121212)" math="0" shadow="1">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="app" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=3;fontSize=18;" value="&lt;b&gt;Auto Scheduler&lt;/b&gt;&lt;br&gt;Angular Application" vertex="1">
+        <mxCell id="app" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=light-dark(#6C8EBF,#000000);strokeWidth=3;fontSize=18;labelBackgroundColor=none;" value="&lt;b&gt;Auto Scheduler&lt;/b&gt;&lt;br&gt;Angular Application" vertex="1">
           <mxGeometry height="80" width="300" x="600" y="30" as="geometry" />
         </mxCell>
-        <mxCell id="components" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=2;fontSize=16;" value="&lt;b&gt;Components&lt;/b&gt;" vertex="1">
+        <mxCell id="components" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffcd28;strokeColor=#d79b00;strokeWidth=2;fontSize=16;labelBackgroundColor=none;gradientColor=#ffa500;" value="&lt;b&gt;Components&lt;/b&gt;" vertex="1">
           <mxGeometry height="60" width="300" x="40" y="180" as="geometry" />
         </mxCell>
-        <mxCell id="navbar" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eaf4e8;strokeColor=#82b366;" value="NavbarComponent" vertex="1">
+        <mxCell id="navbar" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffcd28;strokeColor=#d79b00;labelBackgroundColor=none;gradientColor=#ffa500;" value="NavbarComponent" vertex="1">
           <mxGeometry height="45" width="300" x="40" y="280" as="geometry" />
         </mxCell>
-        <mxCell id="calendar" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eaf4e8;strokeColor=#82b366;" value="CalendarComponent" vertex="1">
+        <mxCell id="calendar" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffcd28;strokeColor=#d79b00;labelBackgroundColor=none;gradientColor=#ffa500;" value="CalendarComponent" vertex="1">
           <mxGeometry height="45" width="300" x="40" y="340" as="geometry" />
         </mxCell>
-        <mxCell id="timetables" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eaf4e8;strokeColor=#82b366;" value="TimetablesComponent" vertex="1">
+        <mxCell id="timetables" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffcd28;strokeColor=#d79b00;labelBackgroundColor=none;gradientColor=#ffa500;" value="TimetablesComponent" vertex="1">
           <mxGeometry height="45" width="300" x="40" y="400" as="geometry" />
         </mxCell>
-        <mxCell id="bar" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eaf4e8;strokeColor=#82b366;" value="BarChartComponent" vertex="1">
+        <mxCell id="bar" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffcd28;strokeColor=#d79b00;labelBackgroundColor=none;gradientColor=#ffa500;" value="BarChartComponent" vertex="1">
           <mxGeometry height="45" width="300" x="40" y="460" as="geometry" />
         </mxCell>
-        <mxCell id="user" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eaf4e8;strokeColor=#82b366;" value="UserComponent" vertex="1">
-          <mxGeometry height="45" width="300" x="40" y="520" as="geometry" />
+        <mxCell id="user" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffcd28;strokeColor=#d79b00;labelBackgroundColor=none;gradientColor=#ffa500;" value="UserComponent" vertex="1">
+          <mxGeometry height="45" width="300" x="40" y="760" as="geometry" />
         </mxCell>
-        <mxCell id="generate" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eaf4e8;strokeColor=#82b366;" value="GenerateTimetableComponent" vertex="1">
-          <mxGeometry height="45" width="300" x="40" y="580" as="geometry" />
+        <mxCell id="generate" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffcd28;strokeColor=#d79b00;labelBackgroundColor=none;gradientColor=#ffa500;" value="GenerateTimetableComponent" vertex="1">
+          <mxGeometry height="45" width="300" x="40" y="535" as="geometry" />
         </mxCell>
-        <mxCell id="edit" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eaf4e8;strokeColor=#82b366;" value="EditTimetableComponent" vertex="1">
-          <mxGeometry height="45" width="300" x="40" y="640" as="geometry" />
+        <mxCell id="edit" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffcd28;strokeColor=#d79b00;labelBackgroundColor=none;gradientColor=#ffa500;" value="EditTimetableComponent" vertex="1">
+          <mxGeometry height="45" width="300" x="40" y="610" as="geometry" />
         </mxCell>
-        <mxCell id="details" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eaf4e8;strokeColor=#82b366;" value="TimetableDetailsComponent" vertex="1">
-          <mxGeometry height="45" width="300" x="40" y="700" as="geometry" />
+        <mxCell id="details" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffcd28;strokeColor=#d79b00;labelBackgroundColor=none;gradientColor=#ffa500;" value="TimetableDetailsComponent" vertex="1">
+          <mxGeometry height="45" width="300" x="40" y="685" as="geometry" />
         </mxCell>
-        <mxCell id="services" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;strokeWidth=2;fontSize=16;" value="&lt;b&gt;Services&lt;/b&gt;" vertex="1">
+        <mxCell id="services" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;strokeWidth=2;fontSize=16;labelBackgroundColor=none;gradientColor=#ea6b66;" value="&lt;b&gt;Services&lt;/b&gt;" vertex="1">
           <mxGeometry height="60" width="300" x="430" y="180" as="geometry" />
         </mxCell>
-        <mxCell id="timetableService" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff8dc;strokeColor=#d6b656;" value="TimetableService" vertex="1">
-          <mxGeometry height="50" width="300" x="440" y="545" as="geometry" />
+        <mxCell id="timetableService" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=light-dark(#B85450,#000000);labelBackgroundColor=none;gradientColor=#ea6b66;" value="TimetableService" vertex="1">
+          <mxGeometry height="50" width="300" x="430" y="550" as="geometry" />
         </mxCell>
-        <mxCell id="lstService" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff8dc;strokeColor=#d6b656;" value="LstWindowUtilizationService" vertex="1">
-          <mxGeometry height="50" width="300" x="430" y="300" as="geometry" />
+        <mxCell id="lstService" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=light-dark(#B85450,#000000);labelBackgroundColor=none;gradientColor=#ea6b66;" value="LstWindowUtilizationService" vertex="1">
+          <mxGeometry height="50" width="300" x="450" y="334" as="geometry" />
         </mxCell>
-        <mxCell id="guards" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;strokeWidth=2;fontSize=16;" value="&lt;b&gt;Guards&lt;/b&gt;" vertex="1">
+        <mxCell id="guards" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;fontSize=16;labelBackgroundColor=none;gradientColor=#7ea6e0;" value="&lt;b&gt;Guards&lt;/b&gt;" vertex="1">
           <mxGeometry height="60" width="300" x="820" y="180" as="geometry" />
         </mxCell>
-        <mxCell id="timetableGuard" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fbe9e8;strokeColor=#b85450;" value="TimetableGuard" vertex="1">
-          <mxGeometry height="50" width="300" x="830" y="330" as="geometry" />
+        <mxCell id="timetableGuard" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=light-dark(#B85450,#000000);labelBackgroundColor=none;gradientColor=#7ea6e0;" value="TimetableGuard" vertex="1">
+          <mxGeometry height="50" width="300" x="820" y="395" as="geometry" />
         </mxCell>
-        <mxCell id="interfaces" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;strokeWidth=2;fontSize=16;" value="&lt;b&gt;Interfaces / Data Models&lt;/b&gt;" vertex="1">
+        <mxCell id="interfaces" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#76608a;strokeColor=#432D57;strokeWidth=2;fontSize=16;labelBackgroundColor=none;fontColor=#ffffff;" value="&lt;b&gt;Interfaces / Data Models&lt;/b&gt;" vertex="1">
           <mxGeometry height="60" width="300" x="1210" y="180" as="geometry" />
         </mxCell>
-        <mxCell id="timetable" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1e8f4;strokeColor=#9673a6;" value="Timetable" vertex="1">
-          <mxGeometry height="45" width="300" x="1210" y="280" as="geometry" />
+        <mxCell id="timetable" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#76608a;strokeColor=#432D57;labelBackgroundColor=none;fontColor=#ffffff;" value="Timetable" vertex="1">
+          <mxGeometry height="45" width="300" x="1210" y="685" as="geometry" />
         </mxCell>
-        <mxCell id="timetableModel" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1e8f4;strokeColor=#9673a6;" value="TimetableModel" vertex="1">
-          <mxGeometry height="45" width="300" x="1210" y="335" as="geometry" />
+        <mxCell id="timetableModel" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#76608a;strokeColor=#432D57;labelBackgroundColor=none;fontColor=#ffffff;" value="TimetableModel" vertex="1">
+          <mxGeometry height="45" width="300" x="1210" y="270" as="geometry" />
         </mxCell>
-        <mxCell id="proposal" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1e8f4;strokeColor=#9673a6;" value="Proposal" vertex="1">
-          <mxGeometry height="45" width="300" x="1210" y="390" as="geometry" />
+        <mxCell id="proposal" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#76608a;strokeColor=#432D57;labelBackgroundColor=none;fontColor=#ffffff;" value="Proposal" vertex="1">
+          <mxGeometry height="45" width="300" x="1210" y="535" as="geometry" />
         </mxCell>
-        <mxCell id="proposalModel" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1e8f4;strokeColor=#9673a6;" value="ProposalModel" vertex="1">
-          <mxGeometry height="45" width="300" x="1210" y="445" as="geometry" />
+        <mxCell id="proposalModel" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#76608a;strokeColor=#432D57;labelBackgroundColor=none;fontColor=#ffffff;" value="ProposalModel" vertex="1">
+          <mxGeometry height="45" width="300" x="1220" y="472" as="geometry" />
         </mxCell>
-        <mxCell id="unavailable" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1e8f4;strokeColor=#9673a6;" value="UnavailableTime" vertex="1">
-          <mxGeometry height="45" width="300" x="1210" y="500" as="geometry" />
-        </mxCell>
-        <mxCell id="unavailableModel" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1e8f4;strokeColor=#9673a6;" value="UnavailableTimeModel" vertex="1">
-          <mxGeometry height="45" width="300" x="1210" y="555" as="geometry" />
-        </mxCell>
-        <mxCell id="lstModel" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1e8f4;strokeColor=#9673a6;" value="LstWindowUtilization" vertex="1">
+        <mxCell id="unavailable" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#76608a;strokeColor=#432D57;labelBackgroundColor=none;fontColor=#ffffff;" value="UnavailableTime" vertex="1">
           <mxGeometry height="45" width="300" x="1210" y="610" as="geometry" />
         </mxCell>
-        <mxCell id="a1" edge="1" parent="1" source="app" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeWidth=2;" target="components">
+        <mxCell id="unavailableModel" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#76608a;strokeColor=#432D57;labelBackgroundColor=none;fontColor=#ffffff;" value="UnavailableTimeModel" vertex="1">
+          <mxGeometry height="45" width="300" x="1210" y="408" as="geometry" />
+        </mxCell>
+        <mxCell id="lstModel" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#76608a;strokeColor=#432D57;labelBackgroundColor=none;fontColor=#ffffff;" value="LstWindowUtilization" vertex="1">
+          <mxGeometry height="45" width="300" x="1210" y="339" as="geometry" />
+        </mxCell>
+        <mxCell id="a1" edge="1" parent="1" source="app" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeWidth=2;strokeColor=light-dark(#B85450,#000000);labelBackgroundColor=none;" target="components">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="a2" edge="1" parent="1" source="app" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeWidth=2;" target="services">
+        <mxCell id="a2" edge="1" parent="1" source="app" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeWidth=2;strokeColor=light-dark(#B85450,#000000);labelBackgroundColor=none;" target="services">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="a3" edge="1" parent="1" source="app" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeWidth=2;" target="guards">
+        <mxCell id="a3" edge="1" parent="1" source="app" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeWidth=2;strokeColor=light-dark(#B85450,#000000);labelBackgroundColor=none;" target="guards">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="a4" edge="1" parent="1" source="app" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeWidth=2;" target="interfaces">
+        <mxCell id="a4" edge="1" parent="1" source="app" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeWidth=2;strokeColor=light-dark(#B85450,#000000);labelBackgroundColor=none;" target="interfaces">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="d1" edge="1" parent="1" source="timetables" style="dashed=1;endArrow=open;html=1;" target="timetableService">
+        <mxCell id="d1" edge="1" parent="1" source="timetables" style="dashed=1;endArrow=open;html=1;exitX=1;exitY=0.75;exitDx=0;exitDy=0;strokeColor=light-dark(#B85450,#000000);labelBackgroundColor=none;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="400" y="510" />
+            </Array>
+            <mxPoint x="350" y="440" as="sourcePoint" />
+            <mxPoint x="430" y="548" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="d2" edge="1" parent="1" source="generate" style="dashed=1;endArrow=open;html=1;strokeColor=light-dark(#B85450,#000000);labelBackgroundColor=none;" target="timetableService">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="d2" edge="1" parent="1" source="generate" style="dashed=1;endArrow=open;html=1;" target="timetableService">
+        <mxCell id="d3" edge="1" parent="1" source="edit" style="dashed=1;endArrow=open;html=1;strokeColor=light-dark(#B85450,#000000);labelBackgroundColor=none;" target="timetableService">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="d3" edge="1" parent="1" source="edit" style="dashed=1;endArrow=open;html=1;" target="timetableService">
+        <mxCell id="d4" edge="1" parent="1" source="calendar" style="dashed=1;endArrow=open;html=1;strokeColor=light-dark(#B85450,#000000);labelBackgroundColor=none;" target="lstService">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="d4" edge="1" parent="1" source="calendar" style="dashed=1;endArrow=open;html=1;" target="lstService">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="d5" edge="1" parent="1" source="timetableService" style="dashed=1;endArrow=open;html=1;strokeColor=light-dark(#B85450,#000000);labelBackgroundColor=none;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="810" y="610" />
+              <mxPoint x="1080" y="670" />
+            </Array>
+            <mxPoint x="1200" y="700" as="targetPoint" />
+          </mxGeometry>
         </mxCell>
-        <mxCell id="d5" edge="1" parent="1" source="timetableService" style="dashed=1;endArrow=open;html=1;" target="timetable">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="d6" edge="1" parent="1" source="timetableService" style="dashed=1;endArrow=open;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;exitX=1;exitY=0;exitDx=0;exitDy=0;strokeColor=light-dark(#B85450,#000000);labelBackgroundColor=none;" target="proposal">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="960" y="557.5" />
+            </Array>
+          </mxGeometry>
         </mxCell>
-        <mxCell id="d6" edge="1" parent="1" source="timetableService" style="dashed=1;endArrow=open;html=1;" target="proposal">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="d7" edge="1" parent="1" source="timetableService" style="dashed=1;endArrow=classic;html=1;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;strokeColor=light-dark(#B85450,#000000);labelBackgroundColor=none;" target="unavailable">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+          </mxGeometry>
         </mxCell>
-        <mxCell id="d7" edge="1" parent="1" source="timetableService" style="dashed=1;endArrow=open;html=1;" target="unavailable">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="d8" edge="1" parent="1" source="lstService" style="dashed=1;endArrow=open;html=1;strokeColor=light-dark(#B85450,#000000);labelBackgroundColor=none;" target="lstModel">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+          </mxGeometry>
         </mxCell>
-        <mxCell id="d8" edge="1" parent="1" source="lstService" style="dashed=1;endArrow=open;html=1;" target="lstModel">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="d9" edge="1" parent="1" source="timetableGuard" style="dashed=1;endArrow=open;html=1;" target="timetables">
+        <mxCell id="d9" edge="1" parent="1" source="timetableGuard" style="dashed=1;endArrow=open;html=1;strokeColor=light-dark(#B85450,#000000);labelBackgroundColor=none;" target="timetables">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
