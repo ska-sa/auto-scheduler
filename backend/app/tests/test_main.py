@@ -276,6 +276,12 @@ def mock_authenticated_user():
     app.dependency_overrides[get_current_user] = lambda: {
         "id": "test-user",
         "name": "Test User",
+        "roles": [
+            "timetable-read",
+            "timetable-create",
+            "timetable-update",
+            "timetable-delete",
+        ],
     }
     yield
     app.dependency_overrides.pop(get_current_user, None)
