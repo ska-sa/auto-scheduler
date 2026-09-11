@@ -1,16 +1,8 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
-
-export interface User {
-  id: string;
-  username?: string;
-  email?: string;
-  first_name?: string;
-  last_name?: string;
-  name?: string;
-}
+import { User } from '../interfaces/user';
 
 @Injectable({
   providedIn: 'root'
@@ -18,6 +10,7 @@ export interface User {
 export class AuthService {
 
   private authUrl = environment.apiBaseURL.replace(/\/api\/v1\/?$/, '') + '/auth';
+  private currentUser: User | null = null;
 
   constructor(private http: HttpClient) {}
 
@@ -33,6 +26,26 @@ export class AuthService {
     return this.http.get<User>(
       `${this.authUrl}/me`,
       { withCredentials: true }
-    );
+    ).pipe(tap(user => this.currentUser = user));
+  }
+
+  hasRole(role: string, user: User | null = this.currentUser): boolean {
+    return user?.roles?.includes(role) ?? false;
+  }
+
+  canReadTimetables(user?: User): boolean {
+    return this.hasRole('timetable-read', user);
+  }
+
+  canCreateTimetable(user?: User): boolean {
+    return this.hasRole('timetable-create', user);
+  }
+
+  canUpdateTimetable(user?: User): boolean {
+    return this.hasRole('timetable-update', user);
+  }
+
+  canDeleteTimetable(user?: User): boolean {
+    return this.hasRole('timetable-delete', user);
   }
 }
