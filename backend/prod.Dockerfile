@@ -14,6 +14,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 ENV PYTHONPATH=/backend
 
+COPY certs/keycloak-dev-ca.pem /tmp/keycloak-dev-ca.pem
+RUN cat /tmp/keycloak-dev-ca.pem >> $(python -c "import certifi; print(certifi.where())")
+
 COPY . .
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

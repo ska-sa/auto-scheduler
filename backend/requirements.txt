@@ -42,6 +42,7 @@ iniconfig==2.0.0
 intervaltree==3.1.0
 isodate==0.7.2
 isort==6.0.1
+itsdangerous
 Jinja2==3.1.6
 katmlutils==0.1.8
 katversion==1.2
@@ -81,6 +82,7 @@ python-slugify==8.0.4
 pytimeparse==1.1.8
 pytz==2024.2
 PyYAML==6.0.2
+requests
 rich==14.0.0
 rich-toolkit==0.14.8
 rignore==0.6.2

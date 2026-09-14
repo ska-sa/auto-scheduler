@@ -11,11 +11,25 @@
         <a class="nav-link" [routerLink]="['/user/timetables']">Timetables</a>
       </li>
     </ul>
-    @if (!router.url.endsWith('timetables')) {
-      <button class="btn btn-danger px-3" (click)="router.navigate(['user', 'timetables'])">
-        <i class="fa fa-times"></i>
+    <div class="d-flex align-items-center gap-3">
+      @if (user) {
+        <div class="d-flex flex-column text-end">
+          <span>{{ user.name || user.username || 'Signed-in user' }}</span>
+          @if (user.email) {
+            <small class="text-secondary">{{ user.email }}</small>
+          }
+        </div>
+      }
+
+      <button
+        class="btn btn-danger px-3"
+        type="button"
+        aria-label="Logout"
+        title="Logout"
+        (click)="logout()"
+      >
+        <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
       </button>
-    }
+    </div>
   </div>
 </nav>
-<router-outlet></router-outlet>

@@ -4,13 +4,16 @@ import random
 import uvicorn
 from dotenv import load_dotenv
 from datetime import date
-from fastapi import FastAPI, BackgroundTasks, status
+from fastapi import Depends, FastAPI, BackgroundTasks, status
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Callable, Awaitable
 from fastapi import Request, Response
 from typing import Literal, Any
 from datetime import datetime
 import calendar
+from starlette.middleware.sessions import SessionMiddleware
+from .auth import router as auth_router
+from .dependencies import get_current_user
 
 from app import db
 from app.helpers import run_timetable_generation
@@ -32,7 +35,21 @@ from .heuristics.main import schedule_observations
 load_dotenv()
 
 app = FastAPI()
+
+FRONTEND_URL = os.getenv("FRONTEND_URL").rstrip("/")
+
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=os.getenv("SESSION_SECRET"),
+    session_cookie="scheduler_session",
+    same_site="lax",
+    https_only=FRONTEND_URL.startswith("https://"),
+)
+
+app.include_router(auth_router)
+
 router_url_prefix = "/api/v1/timetables/"
+
 
 # Timetable names to choose from
 names: list[str] = [
@@ -66,13 +83,17 @@ host_name = os.getenv("API_HOST", "localhost")
 
 app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:4200", f"https://{host_name}:80"],
+        allow_origins=[FRONTEND_URL, f"https://{host_name}:80"],
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
     )
 
-@app.get(router_url_prefix, response_model=list[TimetableModel])
+@app.get(
+    router_url_prefix,
+    response_model=list[TimetableModel],
+    dependencies=[Depends(get_current_user)],
+)
 def get_timetables():
     """
     Gets a list of all timetables.
@@ -86,7 +107,11 @@ def get_timetables():
     """
     return db.get_timetables()
 
-@app.get(router_url_prefix+"{timetable_id}", response_model=TimetableModel | None)
+@app.get(
+    router_url_prefix+"{timetable_id}",
+    response_model=TimetableModel | None,
+    dependencies=[Depends(get_current_user)],
+)
 def get_timetable(timetable_id: int):
     """
     Gets a timetable of a specific id.
@@ -100,7 +125,11 @@ def get_timetable(timetable_id: int):
     """
     return db.get_timetable(timetable_id)
 
-@app.post(router_url_prefix, status_code=status.HTTP_202_ACCEPTED)
+@app.post(
+    router_url_prefix,
+    dependencies=[Depends(get_current_user)],
+    status_code=status.HTTP_202_ACCEPTED,
+)
 async def create_timetable(create_timetable: CreateTimetableModel, background_tasks: BackgroundTasks):
     """
     Generates a new timetable based on the provided proposals using either Genetic Algorithm or Reinforcement Learning.
@@ -110,7 +139,6 @@ async def create_timetable(create_timetable: CreateTimetableModel, background_ta
     """
     timetable_name: str = random.choice(names)
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-
     timetable_id: int = db.insert_placeholder_timetable(TimetableModel(
         id=0,
         name=timetable_name,
@@ -134,7 +162,11 @@ async def create_timetable(create_timetable: CreateTimetableModel, background_ta
         current_time=now,
     )
 
-@app.patch(router_url_prefix+"rename/{timetable_id}", response_model=TimetableModel | None)
+@app.patch(
+    router_url_prefix+"rename/{timetable_id}",
+    response_model=TimetableModel | None,
+    dependencies=[Depends(get_current_user)],
+)
 def rename_timetable(timetable_id: int, request: RenameTimetableRequest):
     """
     Rename an existing timetable.
@@ -149,7 +181,11 @@ def rename_timetable(timetable_id: int, request: RenameTimetableRequest):
 
     return db.rename_timetable(timetable_id, request.timetable_name)
 
-@app.patch(router_url_prefix+"rerun/{timetable_id}", response_model=TimetableModel | None)
+@app.patch(
+    router_url_prefix+"rerun/{timetable_id}",
+    response_model=TimetableModel | None,
+    dependencies=[Depends(get_current_user)],
+)
 async def rerun_timetable(timetable_id: int, timetable: TimetableModel):
     """
     Regenerates an existing timetable by passing it back to the genetic algorithm.
@@ -174,7 +210,11 @@ async def rerun_timetable(timetable_id: int, timetable: TimetableModel):
 
 
 
-@app.patch(router_url_prefix+"{timetable_id}", response_model=TimetableModel | None)
+@app.patch(
+    router_url_prefix+"{timetable_id}",
+    response_model=TimetableModel | None,
+    dependencies=[Depends(get_current_user)],
+)
 async def add_observations_to_timetable(timetable_id: int, timetable: TimetableModel, new_create_timetable: CreateTimetableModel = None):
     """
     Add more observations to an existing timetable.
@@ -197,7 +237,11 @@ async def add_observations_to_timetable(timetable_id: int, timetable: TimetableM
 
     return None
 
-@app.delete(router_url_prefix+"{timetable_id}", response_model=TimetableModel | None)
+@app.delete(
+    router_url_prefix+"{timetable_id}",
+    response_model=TimetableModel | None,
+    dependencies=[Depends(get_current_user)],
+)
 def delete_timetable(timetable_id: int):
     """
     Deletes a timetable by its ID.
@@ -211,7 +255,11 @@ def delete_timetable(timetable_id: int):
     """
     return db.delete_timetable(timetable_id)
 
-@app.get(router_url_prefix + "{timetable_id}/lst_windows_utilization", response_model=dict[str, Any] | None)
+@app.get(
+    router_url_prefix + "{timetable_id}/lst_windows_utilization",
+    response_model=dict[str, Any] | None,
+    dependencies=[Depends(get_current_user)],
+)
 def get_lst_windows_utilization(timetable_id: int, lst_window_duration: int = 3600, group_by: Literal["Week", "Month", "Total"] | None = None):
     """
     Gets a timetable's LST windows utilization for a given window size.

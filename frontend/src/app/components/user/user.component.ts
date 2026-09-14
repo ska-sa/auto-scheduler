@@ -6,6 +6,7 @@ import { RouterOutlet } from '@angular/router';
   selector: 'app-user',
   imports: [
     NavbarComponent,
+    RouterOutlet,
   ],
   templateUrl: './user.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,

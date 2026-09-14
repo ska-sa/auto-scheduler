@@ -16,7 +16,7 @@
         </div>
       </div>
       <div class="row g-3">
-        <div class="col-md-3">
+        <div class="col-md-4">
           <label class="form-label" for="startDate">Start Date</label>
           <input id="startDate" type="date" class="form-control" formControlName="startDate" >
           @if (generateTimetableForm.get('startDate')?.touched && generateTimetableForm.get('startDate')?.errors?.['required']) {
@@ -31,7 +31,7 @@
           }
         </div>
 
-        <div class="col-md-3">
+        <div class="col-md-4">
           <label class="form-label" for="endDate">End Date</label>
           <input id="endDate" type="date" class="form-control" formControlName="endDate" >
           @if (generateTimetableForm.get('endDate')?.touched && generateTimetableForm.get('endDate')?.errors?.['required']) {
@@ -41,7 +41,7 @@
           }
         </div>
 
-        <div class="col-md-3">
+        <div class="col-md-4">
           <label class="form-label" for="uploadCSV">Upload Observations CSV</label>
           <input id="uploadCSV" #fileInput type="file" accept=".csv" class="form-control" (change)="handleCsvUpload($event)"
             [disabled]="isLoading">
@@ -52,15 +52,6 @@
           simulated_duration, ...).</div>
         </div>
 
-        <div class="col-md-3">
-          <label class="form-label" for="createdBy">Created By</label>
-          <input id="createdBy" type="text" class="form-control" formControlName="createdBy" placeholder="Your name">
-          @if (generateTimetableForm.get('createdBy')?.touched && generateTimetableForm.get('createdBy')?.errors?.['required']) {
-            <div class="text-danger small mt-1"
-              >
-            Name is required.</div>
-          }
-        </div>
       </div>
       <div class="d-flex justify-content-between align-items-end w-100 flex-wrap">
 

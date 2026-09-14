@@ -10,6 +10,7 @@ import { CommonModule } from '@angular/common';
 import { NgbDropdownModule, NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { proposalToProposalModel, unavailableTimeToUnavailableTimeModel } from '../../utils';
 import { UnavailableTime } from '../../interfaces/unavailable-time';
+import { AuthService } from '../../services/auth.service';
 import { customRepeatLabel, generateRepeatedUnavailableTimes, UnavailableTimeGenerator } from '../../interfaces/unavailable-time-generator';
 
 interface CustomRepeatDraft {
@@ -61,11 +62,9 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   showProposalsList = false;
   showModelSelection = false;
   csvError: string | null = null;
-  isFlightTime = true;
 
   formChangesSub?: Subscription;
-
-  private readonly CREATED_BY_STORAGE_KEY = 'createdBy';
+  createdBy = '';
 
   // Step
   step: number = 1;
@@ -116,15 +115,15 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   constructor(
     private fb: FormBuilder,
     private timetableService: TimetableService,
+    private authService: AuthService,
     private router: Router,
-    private modalService: NgbModal
+    private modalService: NgbModal,
   ) {
     this.generateTimetableForm = this.fb.group({
       startDate: ['', [Validators.required, this.dateValidator()]],
       endDate: ['', [Validators.required, this.dateValidator()]],
       proposalCsv: [null, [Validators.required]],
       flightOn: [false],
-      createdBy: ['', [Validators.required]],
       // keep a formarray for proposals for validity
       proposals: this.fb.array([])
       // schedulingMethod control below:
@@ -137,15 +136,23 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.authService.getCurrentUser().subscribe(user => {
+      const fullName = [user.first_name, user.last_name]
+        .filter(Boolean)
+        .join(' ');
+
+      this.createdBy = user.name
+        || fullName
+        || user.username
+        || user.email
+        || 'Unknown user';
+    });
+
     // Recompute remainingHours whenever startDate/endDate changes
     this.formChangesSub = this.generateTimetableForm.valueChanges.subscribe(() => {
       this.recomputeRemainingHours();
     });
 
-    const savedCreatedBy = localStorage.getItem(this.CREATED_BY_STORAGE_KEY);
-    if (savedCreatedBy) {
-      this.generateTimetableForm.patchValue({ createdBy: savedCreatedBy });
-    }
   }
 
   ngOnDestroy(): void {
@@ -415,12 +422,6 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     // recompute remaining capacity
     this.recomputeRemainingHours();
   }
-
-  toggleFlight(): void{
-    this.isFlightTime = !this.isFlightTime
-  }
-
-
 
   /** Auto select sequential proposals until the next selection would make remaining negative */
   autoSelectUntilLimit(): void {
@@ -697,7 +698,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       unavailable_times: unavailableTimes.map(ut => unavailableTimeToUnavailableTimeModel(ut)),
       proposals: selectedProposals,
       scheduling_method: this.generateTimetableForm.get('schedulingMethod')?.value ?? 'genetic_algorithm',
-      created_by: this.generateTimetableForm.get('createdBy')?.value,
+      created_by: this.createdBy,
       csv_filename: this.generateTimetableForm.get('proposalCsv')?.value?.name ?? '',
       status: "pending",
     };
@@ -709,9 +710,8 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
         this.isLoading = false;
         // clear selections
         this.proposalsSelection = new Array(this.proposals.length).fill(false);
-        localStorage.setItem(this.CREATED_BY_STORAGE_KEY, timetableData.created_by ?? '');
         this.generateTimetableForm.reset();
-        this.generateTimetableForm.patchValue({ schedulingMethod: 'genetic_algorithm', createdBy: timetableData.created_by ?? '' });
+        this.generateTimetableForm.patchValue({ schedulingMethod: 'genetic_algorithm' });
         this.clearFileInput();
         this.router.navigate(['user', 'timetables']);
       },
