@@ -13,7 +13,7 @@ from datetime import datetime
 import calendar
 from starlette.middleware.sessions import SessionMiddleware
 from .auth import router as auth_router
-from .dependencies import get_current_user
+from .dependencies import RequireRole
 
 from app import db
 from app.helpers import run_timetable_generation
@@ -49,6 +49,11 @@ app.add_middleware(
 app.include_router(auth_router)
 
 router_url_prefix = "/api/v1/timetables/"
+
+TIMETABLE_READ = "timetable-read"
+TIMETABLE_CREATE = "timetable-create"
+TIMETABLE_UPDATE = "timetable-update"
+TIMETABLE_DELETE = "timetable-delete"
 
 
 # Timetable names to choose from
@@ -92,7 +97,7 @@ app.add_middleware(
 @app.get(
     router_url_prefix,
     response_model=list[TimetableModel],
-    dependencies=[Depends(get_current_user)],
+    dependencies=[Depends(RequireRole(TIMETABLE_READ))],
 )
 def get_timetables():
     """
@@ -110,7 +115,7 @@ def get_timetables():
 @app.get(
     router_url_prefix+"{timetable_id}",
     response_model=TimetableModel | None,
-    dependencies=[Depends(get_current_user)],
+    dependencies=[Depends(RequireRole(TIMETABLE_READ))],
 )
 def get_timetable(timetable_id: int):
     """
@@ -127,7 +132,7 @@ def get_timetable(timetable_id: int):
 
 @app.post(
     router_url_prefix,
-    dependencies=[Depends(get_current_user)],
+    dependencies=[Depends(RequireRole(TIMETABLE_CREATE))],
     status_code=status.HTTP_202_ACCEPTED,
 )
 async def create_timetable(create_timetable: CreateTimetableModel, background_tasks: BackgroundTasks):
@@ -165,7 +170,7 @@ async def create_timetable(create_timetable: CreateTimetableModel, background_ta
 @app.patch(
     router_url_prefix+"rename/{timetable_id}",
     response_model=TimetableModel | None,
-    dependencies=[Depends(get_current_user)],
+    dependencies=[Depends(RequireRole(TIMETABLE_UPDATE))],
 )
 def rename_timetable(timetable_id: int, request: RenameTimetableRequest):
     """
@@ -184,7 +189,7 @@ def rename_timetable(timetable_id: int, request: RenameTimetableRequest):
 @app.patch(
     router_url_prefix+"rerun/{timetable_id}",
     response_model=TimetableModel | None,
-    dependencies=[Depends(get_current_user)],
+    dependencies=[Depends(RequireRole(TIMETABLE_UPDATE))],
 )
 async def rerun_timetable(timetable_id: int, timetable: TimetableModel):
     """
@@ -213,7 +218,7 @@ async def rerun_timetable(timetable_id: int, timetable: TimetableModel):
 @app.patch(
     router_url_prefix+"{timetable_id}",
     response_model=TimetableModel | None,
-    dependencies=[Depends(get_current_user)],
+    dependencies=[Depends(RequireRole(TIMETABLE_UPDATE))],
 )
 async def add_observations_to_timetable(timetable_id: int, timetable: TimetableModel, new_create_timetable: CreateTimetableModel = None):
     """
@@ -240,7 +245,7 @@ async def add_observations_to_timetable(timetable_id: int, timetable: TimetableM
 @app.delete(
     router_url_prefix+"{timetable_id}",
     response_model=TimetableModel | None,
-    dependencies=[Depends(get_current_user)],
+    dependencies=[Depends(RequireRole(TIMETABLE_DELETE))],
 )
 def delete_timetable(timetable_id: int):
     """
@@ -258,7 +263,7 @@ def delete_timetable(timetable_id: int):
 @app.get(
     router_url_prefix + "{timetable_id}/lst_windows_utilization",
     response_model=dict[str, Any] | None,
-    dependencies=[Depends(get_current_user)],
+    dependencies=[Depends(RequireRole(TIMETABLE_READ))],
 )
 def get_lst_windows_utilization(timetable_id: int, lst_window_duration: int = 3600, group_by: Literal["Week", "Month", "Total"] | None = None):
     """

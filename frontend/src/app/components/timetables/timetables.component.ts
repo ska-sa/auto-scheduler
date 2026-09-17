@@ -8,6 +8,8 @@ import { TimetableModel } from '../../interfaces/timetable-model';
 import { proposalModelToProposal, proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseUtcDateTime } from '../../utils';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { interval, Subscription } from 'rxjs';
+import { AuthService } from '../../services/auth.service';
+import { User } from '../../interfaces/user';
 
 interface Stats{ 
   summary: string;
@@ -30,12 +32,27 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   timetableStats: Record<string, Stats>[] = [];
   isLoading: boolean = true;
   selectedTimetable: Timetable | null = null;
+  canCreate = false;
+  canUpdate = false;
+  canDelete = false;
 
   private pollSub?: Subscription;
 
-  constructor(private timetableService: TimetableService, public router: Router, private modalService: NgbModal) { }
+  constructor(
+    private timetableService: TimetableService,
+    public router: Router,
+    private modalService: NgbModal,
+    private authService: AuthService,
+  ) { }
 
   ngOnInit() {
+    this.authService.getCurrentUser().subscribe(
+      (user: User) => {
+        this.canCreate = this.authService.canCreateTimetable(user);
+        this.canUpdate = this.authService.canUpdateTimetable(user);
+        this.canDelete = this.authService.canDeleteTimetable(user);
+      }
+    );
     this.loadTimetables();
     this.startPolling();
   }

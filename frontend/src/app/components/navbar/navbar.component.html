@@ -7,9 +7,11 @@
   </button>
   <div class="collapse navbar-collapse justify-content-between px-3" id="navbarNav">
     <ul class="navbar-nav mr-auto">
-      <li class="nav-item f-flex flex-direction-column" [ngClass]="{'active': isActiveRoute('timetables')}">
-        <a class="nav-link" [routerLink]="['/user/timetables']">Timetables</a>
-      </li>
+      @if (canReadTimetables) {
+        <li class="nav-item f-flex flex-direction-column" [ngClass]="{'active': isActiveRoute('timetables')}">
+          <a class="nav-link" [routerLink]="['/user/timetables']">Timetables</a>
+        </li>
+      }
     </ul>
     <div class="d-flex align-items-center gap-3">
       @if (user) {

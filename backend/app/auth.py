@@ -1,3 +1,5 @@
+import base64
+import json
 import os
 import secrets
 from urllib.parse import urlencode
@@ -18,6 +20,56 @@ CLIENT_ID = os.getenv("CLIENT_ID")
 CLIENT_SECRET = os.getenv("CLIENT_SECRET")
 KEYCLOAK_REDIRECT_URL = os.getenv("KEYCLOAK_REDIRECT_URL")
 FRONTEND_URL = os.getenv("FRONTEND_URL").rstrip("/")
+
+
+def get_client_roles(access_token: str) -> list[str]:
+    """
+    Read this application's roles from the token returned by Keycloak.
+
+    Args:
+        access_token (str): The JWT access token from Keycloak.
+
+    Returns:
+        list[str]: A sorted list of roles associated with the client in the token.
+    """
+    try:
+        payload_part: str = access_token.split(".")[1]
+        padding: str = "=" * (-len(payload_part) % 4)
+        payload: dict = json.loads(base64.urlsafe_b64decode(payload_part + padding))
+        return payload.get("resource_access", {}).get(CLIENT_ID, {}).get("roles", [])
+    except (IndexError, TypeError, ValueError, json.JSONDecodeError) as error:
+        print(f"Error decoding access token payload: {error}")
+        return []
+
+
+def get_user_from_access_token(access_token: str) -> dict:
+    """
+    Gets the signed-in user's details using a Keycloak access token.
+
+    Args:
+        access_token (str): The access token issued by Keycloak.
+
+    Returns:
+        dict: The user's profile and client roles.
+    """
+    user_response = requests.get(
+        f"{KEYCLOAK_REALM_URL}/protocol/openid-connect/userinfo",
+        headers={"Authorization": f"Bearer {access_token}"},
+        timeout=10,
+    )
+    user_response.raise_for_status()
+    keycloak_user = user_response.json()
+
+    return {
+        "id": keycloak_user.get("sub"),
+        "username": keycloak_user.get("preferred_username"),
+        "email": keycloak_user.get("email"),
+        "first_name": keycloak_user.get("given_name"),
+        "last_name": keycloak_user.get("family_name"),
+        "name": keycloak_user.get("name"),
+        "roles": get_client_roles(access_token),
+    }
+
 
 def check_keycloak_settings() -> None:
     """
@@ -96,13 +148,7 @@ def callback(request: Request):
         token_response.raise_for_status()
 
         access_token = token_response.json()["access_token"]
-        user_response = requests.get(
-            f"{KEYCLOAK_REALM_URL}/protocol/openid-connect/userinfo",
-            headers={"Authorization": f"Bearer {access_token}"},
-            timeout=10,
-        )
-        user_response.raise_for_status()
-        keycloak_user = user_response.json()
+        user = get_user_from_access_token(access_token)
     except (requests.RequestException, KeyError, ValueError) as error:
         print(f"Error occurred while fetching user info: {error}")
         raise HTTPException(
@@ -110,14 +156,7 @@ def callback(request: Request):
             detail="Could not complete login with Keycloak",
         ) from error
 
-    request.session["user"] = {
-        "id": keycloak_user.get("sub"),
-        "username": keycloak_user.get("preferred_username"),
-        "email": keycloak_user.get("email"),
-        "first_name": keycloak_user.get("given_name"),
-        "last_name": keycloak_user.get("family_name"),
-        "name": keycloak_user.get("name"),
-    }
+    request.session["user"] = user
 
     return RedirectResponse(f"{FRONTEND_URL}/user/timetables")
 
