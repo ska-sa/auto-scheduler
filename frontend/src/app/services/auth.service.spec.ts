@@ -16,4 +16,16 @@ describe('AuthService', () => {
   it('should be created', () => {
     expect(service).toBeTruthy();
   });
+
+  it('should check timetable permissions', () => {
+    const softwareUser = {
+      id: 'software-user',
+      roles: ['timetable-read', 'timetable-create']
+    };
+
+    expect(service.canReadTimetables(softwareUser)).toBeTrue();
+    expect(service.canCreateTimetable(softwareUser)).toBeTrue();
+    expect(service.canUpdateTimetable(softwareUser)).toBeFalse();
+    expect(service.canDeleteTimetable(softwareUser)).toBeFalse();
+  });
 });

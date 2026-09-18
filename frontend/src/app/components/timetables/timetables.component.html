@@ -32,12 +32,14 @@
         Action
       </div>
     </div>
-    <div class="row justify-content-end bg-light px-1 py-2 border-bottom">
-      <button class="col-1 btn btn-sm btn-primary" (click)="router.navigate(['/user', 'timetables', 'generate'])">
-        <i class="fas fa-plus me-1"></i>
-        <span class="d-none d-lg-inline">Generate</span>
-      </button>
-    </div>
+    @if (canCreate) {
+      <div class="row justify-content-end bg-light px-1 py-2 border-bottom">
+        <button class="col-1 btn btn-sm btn-primary" (click)="router.navigate(['/user', 'timetables', 'generate'])">
+          <i class="fas fa-plus me-1"></i>
+          <span class="d-none d-lg-inline">Generate</span>
+        </button>
+      </div>
+    }
     @for (timetable of timetables; track timetable; let i = $index) {
       @if (timetable.status === 'pending') {
         <div class="row px-1 py-2 border-bottom placeholder-glow" data-toggle="tooltip" title="Timetable is still being generated, please wait...">
@@ -61,9 +63,11 @@
             <button class="btn btn-sm btn-outline-primary m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Timetable Info" (click)="openInfoDialog(infoModal, timetable)">
               <i class="fas fa-circle-info"></i>
             </button>
-            <button class="btn btn-sm btn-outline-danger m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Delete Timetable" (click)="deleteTimetable(timetable.id)">
-              <i class="fas fa-trash"></i>
-            </button>
+            @if (canDelete) {
+              <button class="btn btn-sm btn-outline-danger m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Delete Timetable" (click)="deleteTimetable(timetable.id)">
+                <i class="fas fa-trash"></i>
+              </button>
+            }
           </div>
         </div>
       } @else {
@@ -101,7 +105,7 @@
             </span>
           </div>
           <div class="col-2 text-end">
-            @if (timetable.scheduling_method === 'genetic_algorithm') {
+            @if (canUpdate && timetable.scheduling_method === 'genetic_algorithm') {
               <button class="btn btn-sm btn-outline-secondary m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Run Again" (click)="rerunTimetable(timetable.id)">
                 <i class="fas fa-rotate"></i>
               </button>
@@ -112,15 +116,19 @@
             <button class="btn btn-sm btn-outline-info m-1 px-2 align-text-center" data-toggle="tooltip" data-placement="bottom" title="View Details" (click)="router.navigate(['/user', 'timetables', timetable.id, 'details'])">
               <i class="fas fa-eye"></i>
             </button>
-            <button class="btn btn-sm btn-outline-dark m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Rename Timetable" (click)="renameTimetable(timetable.id)">
-              <i class="fas fa-pen"></i>
-            </button>
-            <button class="btn btn-sm btn-outline-success m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Add Observations" (click)="addObservationsToTimetable(timetable.id)">
-              <i class="fas fa-plus"></i>
-            </button>
-            <button class="btn btn-sm btn-outline-danger m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Delete Timetable" (click)="deleteTimetable(timetable.id)">
-              <i class="fas fa-trash"></i>
-            </button>
+            @if (canUpdate) {
+              <button class="btn btn-sm btn-outline-dark m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Rename Timetable" (click)="renameTimetable(timetable.id)">
+                <i class="fas fa-pen"></i>
+              </button>
+              <button class="btn btn-sm btn-outline-success m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Add Observations" (click)="addObservationsToTimetable(timetable.id)">
+                <i class="fas fa-plus"></i>
+              </button>
+            }
+            @if (canDelete) {
+              <button class="btn btn-sm btn-outline-danger m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Delete Timetable" (click)="deleteTimetable(timetable.id)">
+                <i class="fas fa-trash"></i>
+              </button>
+            }
           </div>
         </div>
       }

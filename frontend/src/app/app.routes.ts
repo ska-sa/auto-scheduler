@@ -3,10 +3,11 @@ import { UserComponent } from './components/user/user.component';
 import { TimetablesComponent } from './components/timetables/timetables.component';
 //import { EditTimetableComponent } from './components/edit-timetable/edit-timetable.component';
 import { GenerateTimetableComponent } from './components/generate-timetable/generate-timetable.component';
-import { timetableGuard } from './guards/timetable.guard';
+import { timetableCreateGuard, timetableGuard, timetableReadGuard } from './guards/timetable.guard';
 import { TimetableDetailsComponent } from './components/timetable-details/timetable-details.component';
 import { LandingComponent } from './components/landing/landing.component';
 import { authGuard } from './guards/auth.guard';
+import { AccessDeniedComponent } from './components/access-denied/access-denied.component';
 
 export const routes: Routes = [
     {
@@ -25,16 +26,22 @@ export const routes: Routes = [
             },
             {
                 path: 'timetables',
-                component: TimetablesComponent
+                component: TimetablesComponent,
+                canActivate: [timetableReadGuard]
             },
             {
                 path: 'timetables/:id/details',
                 component: TimetableDetailsComponent,
-                canActivate: [timetableGuard]
+                canActivate: [timetableGuard, timetableReadGuard]
             },
             {
                 path: 'timetables/generate',
-                component: GenerateTimetableComponent
+                component: GenerateTimetableComponent,
+                canActivate: [timetableCreateGuard]
+            },
+            {
+                path: 'access-denied',
+                component: AccessDeniedComponent
             },
         ]
     }

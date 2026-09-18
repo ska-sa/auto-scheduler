@@ -1,7 +1,8 @@
 import { CommonModule, NgClass } from '@angular/common';
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
-import { AuthService, User } from '../../services/auth.service';
+import { AuthService } from '../../services/auth.service';
+import { User } from '../../interfaces/user';
 
 @Component({
   selector: 'app-navbar',
@@ -17,6 +18,7 @@ import { AuthService, User } from '../../services/auth.service';
 export class NavbarComponent implements OnInit{
   id: number | null = null;
   user: User | null = null;
+  canReadTimetables = false;
 
   constructor(
     public router: Router,
@@ -35,7 +37,10 @@ export class NavbarComponent implements OnInit{
     });
 
     this.authService.getCurrentUser().subscribe({
-      next: user => this.user = user,
+      next: user => {
+        this.user = user;
+        this.canReadTimetables = this.authService.canReadTimetables(user);
+      },
       error: () => this.user = null
     });
   }
