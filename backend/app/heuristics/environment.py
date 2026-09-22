@@ -11,6 +11,8 @@ from katmlutils.utils import get_UTC_sunrise_sunset_times, lst_to_utc
 
 from .data_models import ObservationBlock, UnavailableTime, ProposalModel
 
+logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(name)s | %(message)s)"),
+
 logger = logging.getLogger(__name__)
 
 MAX_BLOCK_HOURS = 10
