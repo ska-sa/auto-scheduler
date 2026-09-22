@@ -2,6 +2,7 @@ import os
 import time
 import random
 import uvicorn
+import logging
 from dotenv import load_dotenv
 from datetime import date
 from fastapi import Depends, FastAPI, BackgroundTasks, status
@@ -31,6 +32,9 @@ from .utils.timetable_generator import (
 )
 from .utils.utilization_calculator import calculate_lst_windows_utilization
 from .heuristics.main import schedule_observations
+
+logging.basicConfig(level=logging.INFO, format="%(asctime) | %(name) | %(message)")
+logger = logging.getLogger(__name__)
 
 load_dotenv()
 
@@ -236,6 +240,7 @@ async def add_observations_to_timetable(timetable_id: int, timetable: TimetableM
     scheduling_method = timetable.scheduling_method
 
     if scheduling_method == "genetic_algorithm":
+        logger.warning(f"Im the patch for {timetable.id}")
         return timetable
     elif scheduling_method == "reinforcement_learning":
         return timetable

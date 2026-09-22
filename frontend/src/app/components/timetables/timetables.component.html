@@ -120,9 +120,15 @@
               <button class="btn btn-sm btn-outline-dark m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Rename Timetable" (click)="renameTimetable(timetable.id)">
                 <i class="fas fa-pen"></i>
               </button>
-              <button class="btn btn-sm btn-outline-success m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Add Observations" (click)="addObservationsToTimetable(timetable.id)">
+              <button class="btn btn-sm btn-outline-success m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Add Observations" (click)="additionalCsvInput.click()" [disabled]="isLoading">
                 <i class="fas fa-plus"></i>
               </button>
+              <input #additionalCsvInput type="file" accept=".csv,text/csv" hidden (change)="handleAdditionalCsv($event,timetable.id)"/>
+              @if (csvError){
+                <div class="text-danger small mt-1">
+                    {{ csvError}}
+                </div>
+              }
             }
             @if (canDelete) {
               <button class="btn btn-sm btn-outline-danger m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Delete Timetable" (click)="deleteTimetable(timetable.id)">

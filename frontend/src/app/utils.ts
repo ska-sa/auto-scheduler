@@ -2,6 +2,9 @@ import { Proposal } from './interfaces/proposal';
 import { ProposalModel } from './interfaces/proposal-model';
 import { UnavailableTime } from './interfaces/unavailable-time';
 import { UnavailableTimeModel } from './interfaces/unavailable-time-model';
+import Papa from 'papaparse';
+
+type CsvRow = Record<string, unknown>;
 
 /** Parses a "YYYY-MM-DD HH:MM:SS" timestamp (stored in UTC by the backend) into a Date. */
 export function parseUtcDateTime(value?: string): Date | null {
@@ -84,4 +87,166 @@ export function toOrdinal(n: number): string {
     const s = ["th", "st", "nd", "rd"];
     const v = n % 100;
     return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
+
+export function parseProposalCsv(file: File): Promise<Proposal[]> {
+  return new Promise((resolve, reject) => {
+    Papa.parse<CsvRow>(file, {
+      header: true,
+      skipEmptyLines: true,
+      transformHeader: header => header.trim(),
+
+      complete: result => {
+        if (result.errors.length > 0) {
+          console.error(result.errors);
+          reject(new Error('Failed to parse CSV file.'));
+          return;
+        }
+
+        const rows = result.data;
+
+        if (!rows.length) {
+          reject(new Error('CSV is empty.'));
+          return;
+        }
+
+        try {
+          validateRequiredColumns(rows[0]);
+          resolve(convertRowsToProposals(rows));
+        } catch (error) {
+          reject(
+            error instanceof Error
+              ? error
+              : new Error('Failed to process CSV file.')
+          );
+        }
+      },
+
+      error: error => {
+        console.error(error);
+        reject(new Error('Error reading CSV file.'));
+      }
+    });
+  });
+}
+
+function validateRequiredColumns(header: CsvRow): void {
+  const required: string[][] = [
+    ['id'],
+    ['description'],
+    ['proposal_id'],
+    ['owner_email'],
+    ['instrument_product'],
+    ['instrument_integration_time'],
+    ['instrument_band'],
+    ['instrument_pool_resources'],
+    ['lst_start', 'lst_start_time'],
+    ['lst_start_end', 'lst_start_end_time'],
+    ['simulated_duration'],
+    ['night_obs'],
+    ['avoid_sunrise_sunset'],
+    ['minimum_antennas'],
+    ['general_comments'],
+    ['preferred_dates_start_date'],
+    ['preferred_dates_end_date']
+  ];
+
+  const missing = required
+    .filter(group => !group.some(key => key in header))
+    .map(group => group[0]);
+
+  if (missing.length > 0) {
+    throw new Error(
+      `Missing required columns: ${missing.join(', ')}`
+    );
+  }
+}
+
+function convertRowsToProposals(rows: CsvRow[]): Proposal[] {
+  const columns = Object.keys(rows[0]);
+
+  const preferredStartColumns = columns.filter(column =>
+    column.toLowerCase().includes('preferred_dates') &&
+    column.endsWith('_start_date')
+  );
+
+  const preferredEndColumns = columns.filter(column =>
+    column.toLowerCase().includes('preferred_dates') &&
+    column.endsWith('_end_date')
+  );
+
+  return rows.map(row => {
+    const starts = extractDates(row, preferredStartColumns);
+    const ends = extractDates(row, preferredEndColumns);
+
+    return {
+      id: Number(getValue(row, ['id'])) || 0,
+      description: String(getValue(row, ['description']) ?? ''),
+      proposal_id: String(getValue(row, ['proposal_id']) ?? ''),
+      owner_email: String(getValue(row, ['owner_email']) ?? ''),
+      instrument_product: String(
+        getValue(row, ['instrument_product']) ?? ''
+      ),
+      instrument_integration_time:
+        Number(getValue(row, ['instrument_integration_time'])) || 0,
+      instrument_band: String(
+        getValue(row, ['instrument_band']) ?? ''
+      ),
+      instrument_pool_resources: String(
+        getValue(row, ['instrument_pool_resources']) ?? ''
+      ),
+      instrument_center_freq: String(
+        getValue(row, ['instrument_center_freq']) ?? ''
+      ),
+      lst_start_time: String(
+        getValue(row, ['lst_start', 'lst_start_time']) ?? ''
+      ),
+      lst_start_end_time: String(
+        getValue(row, ['lst_start_end', 'lst_start_end_time']) ?? ''
+      ),
+      simulated_duration:
+        Number(getValue(row, ['simulated_duration'])) || 0,
+
+      night_obs: toBoolean(getValue(row, ['night_obs'])),
+      avoid_sunrise_sunset: toBoolean(
+        getValue(row, ['avoid_sunrise_sunset'])
+      ),
+      minimum_antennas:
+        Number(getValue(row, ['minimum_antennas'])) || 0,
+      general_comments: String(
+        getValue(row, ['general_comments']) ?? ''
+      ),
+
+      preferred_dates_start_date: starts,
+      preferred_dates_end_date: ends,
+      avoid_dates_start_date: [],
+      avoid_dates_end_date: [],
+      score: 0,
+      scheduled_start_datetime: null,
+      build_time: 0
+    } as Proposal;
+  });
+}
+
+function getValue(row: CsvRow, keys: string[]): unknown {
+  for (const key of keys) {
+    if (key in row) {
+      return row[key];
+    }
+  }
+
+  return undefined;
+}
+
+function extractDates(row: CsvRow, columns: string[]): Date[] {
+  return columns
+    .map(column => row[column])
+    .filter(value => value && String(value).trim() !== '')
+    .map(value => new Date(String(value)));
+}
+
+function toBoolean(value: unknown): boolean {
+  return ['1', 'yes', 'true'].includes(
+    String(value).trim().toLowerCase()
+  );
 }

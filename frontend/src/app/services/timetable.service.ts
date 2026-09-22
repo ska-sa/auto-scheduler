@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { TimetableModel } from '../interfaces/timetable-model';
+import { Proposal } from '../interfaces/proposal';
 
 @Injectable({
   providedIn: 'root'
@@ -38,7 +39,7 @@ export class TimetableService {
     return this.httpClient.patch<TimetableModel>(`${this.url}rerun/${timetable.id}`, timetable, this.requestOptions);
   }
 
-  addObservationsToTimetable(timetable: TimetableModel): Observable<TimetableModel> {
+  addObservationsToTimetable(timetableId: number, proposals: Proposal[], timetable: TimetableModel): Observable<TimetableModel> {
     return this.httpClient.patch<TimetableModel>(`${this.url}${timetable.id}`, {timetable: timetable}, this.requestOptions);
   }
 
