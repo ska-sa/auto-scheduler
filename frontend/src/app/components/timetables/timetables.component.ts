@@ -119,7 +119,6 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   deleteTimetable(timetableId: number): void {
     this.timetableService.deleteTimetable(timetableId).subscribe({
       next: (timetableModel: TimetableModel) => {
-        //console.log(`Timetable ${timetableId} deleted successfully.`);
         this.loadTimetables();
       },
       error: (error: Error) => {
@@ -170,7 +169,6 @@ export class TimetablesComponent implements OnInit, OnDestroy {
 
     try {
       const proposals = await parseProposalCsv(file);
-      console.log('additional Proposals: ', proposals)
       this.addObservationsToTimetable(timetableId, proposals);
     } catch (error) {
       this.csvError =
@@ -211,9 +209,6 @@ export class TimetablesComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: (updatedTimetable: TimetableModel) => {
         console.log(`Timetable ${timetableId} updated successfully.`);
-        console.log ('Old Proposals: ', timetable)
-        console.log('New Proposals: ', proposals)
-        console.log('UpdatedTimetable: ', timetablesModel)
         this.loadTimetables();
         this.isLoading = false;
       },
