@@ -204,12 +204,12 @@ export class TimetablesComponent implements OnInit, OnDestroy {
       status: timetable.status,
     };
     this.isLoading = true;
-    this.timetableService.addObservationsToTimetable(timetableId, proposals, timetablesModel).subscribe({
-      next: (updatedTimetable: TimetableModel) => {
+    this.timetableService.addObservationsToTimetable(timetablesModel).subscribe({
+      next: () => {
         console.log(`Timetable ${timetableId} updated successfully.`);
         console.log ('Old Proposls: ', timetable)
         console.log('New Proposls: ', proposals)
-        console.log('UpdatedTimetable: ', updatedTimetable)
+        console.log('UpdatedTimetable: ', timetablesModel)
         this.loadTimetables();
         this.isLoading = false;
       },

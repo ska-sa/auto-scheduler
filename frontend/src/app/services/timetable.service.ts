@@ -39,8 +39,8 @@ export class TimetableService {
     return this.httpClient.patch<TimetableModel>(`${this.url}rerun/${timetable.id}`, timetable, this.requestOptions);
   }
 
-  addObservationsToTimetable(timetableId: number, proposals: Proposal[], timetable: TimetableModel): Observable<TimetableModel> {
-    return this.httpClient.patch<TimetableModel>(`${this.url}${timetable.id}`, {timetable: timetable}, this.requestOptions);
+  addObservationsToTimetable(timetable: TimetableModel): Observable<null> {
+    return this.httpClient.patch<null>(`${this.url}${timetable.id}`, {timetable: timetable }, this.requestOptions);
   }
 
   deleteTimetable(timetableId: number): Observable<TimetableModel> {

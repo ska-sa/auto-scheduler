@@ -224,7 +224,7 @@ async def rerun_timetable(timetable_id: int, timetable: TimetableModel):
     response_model=TimetableModel | None,
     dependencies=[Depends(RequireRole(TIMETABLE_UPDATE))],
 )
-async def add_observations_to_timetable(timetable_id: int, timetable: TimetableModel, new_create_timetable: CreateTimetableModel = None):
+async def add_observations_to_timetable(timetable: TimetableModel, background_tasks: BackgroundTasks):
     """
     Add more observations to an existing timetable.
 
@@ -237,12 +237,41 @@ async def add_observations_to_timetable(timetable_id: int, timetable: TimetableM
         If not found, None.
     """
 
+    create_timetable = CreateTimetableModel(
+        id=timetable.id,
+        name=timetable.name,
+        start_date=timetable.start_date,
+        end_date=timetable.end_date,
+        proposals=create_timetable,
+        unavailable_times=timetable.unavailable_times,
+        scheduling_method=timetable.scheduling_method,
+        created_by=timetable.created_by,
+        csv_filename=timetable.csv_filename,
+        date_created=timetable.date_created,
+        date_modified=now
+    )
     scheduling_method = timetable.scheduling_method
+    print("Timetable ID:", timetable.id)
+    print("New timetabled data:", timetable)
+    print("scheduling_method: ", scheduling_method)
 
     if scheduling_method == "genetic_algorithm":
         logger.warning(f"Im the patch for {timetable.id}")
         return timetable
     elif scheduling_method == "reinforcement_learning":
+
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        logger.warning("Running reinforcement-learning update for timetable %s",timetable.id)
+
+
+        background_tasks.add_task(
+            run_timetable_generation,
+            create_timetable=create_timetable,
+            timetable_name=timetable.name,
+            timetable_id=timetable.id,
+            current_time=now,
+        )
+
         return timetable
 
     return None
