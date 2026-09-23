@@ -236,23 +236,27 @@ async def add_observations_to_timetable(timetable: TimetableModel, background_ta
         JSON object of the updated timetable.
         If not found, None.
     """
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     create_timetable = CreateTimetableModel(
         id=timetable.id,
         name=timetable.name,
         start_date=timetable.start_date,
         end_date=timetable.end_date,
-        proposals=create_timetable,
+        proposals=timetable.proposals,
         unavailable_times=timetable.unavailable_times,
         scheduling_method=timetable.scheduling_method,
         created_by=timetable.created_by,
         csv_filename=timetable.csv_filename,
         date_created=timetable.date_created,
-        date_modified=now
+        date_modified=now,
+        status=TimetableStatus.PENDING
     )
+    timetable.status=TimetableStatus.PENDING
+    db.replace_timetable(timetable.id, timetable)
     scheduling_method = timetable.scheduling_method
     print("Timetable ID:", timetable.id)
-    print("New timetabled data:", timetable)
+    print("New timetables data:", timetable)
     print("scheduling_method: ", scheduling_method)
 
     if scheduling_method == "genetic_algorithm":
@@ -260,9 +264,7 @@ async def add_observations_to_timetable(timetable: TimetableModel, background_ta
         return timetable
     elif scheduling_method == "reinforcement_learning":
 
-        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         logger.warning("Running reinforcement-learning update for timetable %s",timetable.id)
-
 
         background_tasks.add_task(
             run_timetable_generation,

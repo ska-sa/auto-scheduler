@@ -7,7 +7,7 @@ import { Proposal } from '../../interfaces/proposal';
 import { TimetableModel } from '../../interfaces/timetable-model';
 import { proposalModelToProposal, proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseUtcDateTime, parseProposalCsv } from '../../utils';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
-import { interval, Subscription } from 'rxjs';
+import { interval, Subscription, finalize } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { User } from '../../interfaces/user';
 
@@ -204,11 +204,15 @@ export class TimetablesComponent implements OnInit, OnDestroy {
       status: timetable.status,
     };
     this.isLoading = true;
-    this.timetableService.addObservationsToTimetable(timetablesModel).subscribe({
-      next: () => {
+    this.timetableService.addObservationsToTimetable(timetablesModel).pipe(
+      finalize(() => {
+        this.isLoading = false;
+      })
+    ).subscribe({
+      next: (updatedTimetable: TimetableModel) => {
         console.log(`Timetable ${timetableId} updated successfully.`);
-        console.log ('Old Proposls: ', timetable)
-        console.log('New Proposls: ', proposals)
+        console.log ('Old Proposals: ', timetable)
+        console.log('New Proposals: ', proposals)
         console.log('UpdatedTimetable: ', timetablesModel)
         this.loadTimetables();
         this.isLoading = false;

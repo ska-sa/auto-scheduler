@@ -31,7 +31,7 @@ def run_timetable_generation(
             unavailable_times=create_timetable.unavailable_times,
             created_by=create_timetable.created_by,
             csv_filename=create_timetable.csv_filename,
-            date_created=current_time,
+            date_created=create_timetable.date_created,
             date_modified=current_time,
         )
         num_days = (end_date - start_date).days + 1

@@ -135,11 +135,10 @@ class AutoSchedulerEnv(gym.Env):
     def _init_prescheduled_observation_unavailable_times(self):
         """Initialise all of the observations that already have scheduled_datetime"""
         for block_idx, block in enumerate(self.blocks):
-            if block.proposal_model['scheduled_start_datetime']:
-                if block.proposal_model['scheduled_start_datetime'] != "None":
-                    # scheduled_start = block.proposal_model['scheduled_start_datetime']
-                    scheduled_start_datetime = datetime.datetime.fromisoformat(block.proposal_model['scheduled_start_datetime'].strip())
-                    scheduled_end_datetime = scheduled_start_datetime + datetime.timedelta(seconds=int(block.proposal_model['simulated_duration']))
+            if block.proposal_model.scheduled_start_datetime:
+                if block.proposal_model.scheduled_start_datetime != " ":
+                    scheduled_start_datetime = datetime.datetime.fromisoformat(block.proposal_model.scheduled_start_datetime)
+                    scheduled_end_datetime = scheduled_start_datetime + datetime.timedelta(seconds=int(block.proposal_model.simulated_duration))
 
                     start_day = (scheduled_start_datetime - self.start_date.replace(tzinfo=datetime.timezone.utc)).days
                     end_day = (scheduled_end_datetime - self.start_date.replace(tzinfo=datetime.timezone.utc)).days
