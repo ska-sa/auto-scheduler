@@ -163,6 +163,8 @@ async def create_timetable(create_timetable: CreateTimetableModel, background_ta
         status=TimetableStatus.PENDING
     ))
 
+    create_timetable.date_created = now
+
     background_tasks.add_task(
         run_timetable_generation,
         create_timetable=create_timetable,
