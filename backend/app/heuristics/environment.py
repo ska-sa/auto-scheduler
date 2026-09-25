@@ -10,6 +10,7 @@ import pandas as pd
 from katmlutils.utils import get_UTC_sunrise_sunset_times, lst_to_utc
 
 from .data_models import ObservationBlock, UnavailableTime, ProposalModel
+from ..utils.conversion import parse_utc_datetime, format_utc_datetime
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(name)s | %(message)s)"),
 
@@ -137,11 +138,11 @@ class AutoSchedulerEnv(gym.Env):
         for block_idx, block in enumerate(self.blocks):
             if block.proposal_model.scheduled_start_datetime:
                 if block.proposal_model.scheduled_start_datetime != " ":
-                    scheduled_start_datetime = datetime.datetime.fromisoformat(block.proposal_model.scheduled_start_datetime)
+                    scheduled_start_datetime = parse_utc_datetime(block.proposal_model.scheduled_start_datetime)
                     scheduled_end_datetime = scheduled_start_datetime + datetime.timedelta(seconds=int(block.proposal_model.simulated_duration))
 
-                    start_day = (scheduled_start_datetime - self.start_date.replace(tzinfo=datetime.timezone.utc)).days
-                    end_day = (scheduled_end_datetime - self.start_date.replace(tzinfo=datetime.timezone.utc)).days
+                    start_day = (scheduled_start_datetime - self.start_date).days
+                    end_day = (scheduled_end_datetime - self.start_date).days
 
                     self.unavailable_times.append(UnavailableTime(
                         start_time=scheduled_start_datetime.time(),
@@ -625,7 +626,7 @@ class AutoSchedulerEnv(gym.Env):
             if block_idx in self._scheduled_idxs:
                 return self.blocks[block_idx].proposal_model.scheduled_start_datetime
             else:
-                return (self.start_date + datetime.timedelta(minutes=int(np.where(self.schedule_grid[block_idx] == self.ScheduleType.OBSERVATION.value)[0][0]*self.minutes_per_slot))).strftime("%Y-%m-%d %H:%M:%S")
+                return format_utc_datetime(self.start_date + datetime.timedelta(minutes=int(np.where(self.schedule_grid[block_idx] == self.ScheduleType.OBSERVATION.value)[0][0]*self.minutes_per_slot)))
         else:
             return ""
 
