@@ -226,7 +226,7 @@ async def rerun_timetable(timetable_id: int, timetable: TimetableModel):
     response_model=TimetableModel | None,
     dependencies=[Depends(RequireRole(TIMETABLE_UPDATE))],
 )
-async def add_observations_to_timetable(timetable: TimetableModel, background_tasks: BackgroundTasks):
+async def add_observations_to_timetable(timetable_id: int, timetable: TimetableModel, background_tasks: BackgroundTasks):
     """
     Add more observations to an existing timetable.
 
@@ -241,7 +241,7 @@ async def add_observations_to_timetable(timetable: TimetableModel, background_ta
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     create_timetable = CreateTimetableModel(
-        id=timetable.id,
+        id=timetable_id,
         name=timetable.name,
         start_date=timetable.start_date,
         end_date=timetable.end_date,

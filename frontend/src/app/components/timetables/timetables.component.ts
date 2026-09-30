@@ -202,7 +202,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
       status: timetable.status,
     };
     this.isLoading = true;
-    this.timetableService.addObservationsToTimetable(timetablesModel).pipe(
+    this.timetableService.addObservationsToTimetable(timetableId, timetablesModel).pipe(
       finalize(() => {
         this.isLoading = false;
       })
