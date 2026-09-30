@@ -108,6 +108,7 @@ class AutoSchedulerEnv(gym.Env):
             'current_timestep': spaces.Discrete(self.num_slots + 1) # Represents the current time slot
         })
         self._scheduled_idxs = []
+        self.last_observation_config = None
 
         self._init_prescheduled_observation_unavailable_times()
         self._init_unavailable_times()
@@ -129,12 +130,15 @@ class AutoSchedulerEnv(gym.Env):
         self.block_durations = self._init_block_durations() 
         self.schedule_grid = np.zeros((self.num_blocks, self.num_slots), dtype=np.int8)
         self.block_schedule_statuses = np.zeros((self.num_blocks,), dtype=np.int8)
-        self.has_build_time = np.zeros((self.num_blocks,), dtype=np.int8)
+        if not hasattr(self, "has_build_time"):
+            self.has_build_time = np.zeros((self.num_blocks,), dtype=np.int8) 
         self.current_timestep = 0
         self.earliest_free_time_slot = 0
 
     def _init_prescheduled_observation_unavailable_times(self):
         """Initialise all of the observations that already have scheduled_datetime"""
+        self.has_build_time = np.zeros((self.num_blocks,), dtype=np.int8)
+
         for block_idx, block in enumerate(self.blocks):
             if block.proposal_model.scheduled_start_datetime:
                 if block.proposal_model.scheduled_start_datetime != " ":
@@ -152,6 +156,10 @@ class AutoSchedulerEnv(gym.Env):
                     ))
 
                     self._scheduled_idxs.append(block_idx)
+
+                if block.proposal_model.build_time > 0:
+                    self.has_build_time[block_idx] = 1
+
 
     def _init_preschedule_observations(self):
         for idx in self._scheduled_idxs:
