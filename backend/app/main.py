@@ -257,17 +257,29 @@ async def add_observations_to_timetable(timetable_id: int, timetable: TimetableM
     timetable.status=TimetableStatus.PENDING
     db.replace_timetable(timetable.id, timetable)
     scheduling_method = timetable.scheduling_method
-    print("Timetable ID:", timetable.id)
-    print("New timetables data:", timetable)
-    print("scheduling_method: ", scheduling_method)
 
     if scheduling_method == "genetic_algorithm":
-        logger.warning(f"Im the patch for {timetable.id}")
+        for proposal in timetable.proposals:
+            scheduled = proposal.scheduled_start_datetime
+
+            if scheduled:
+                timetable.unavailable_times = [
+                    unavailable_time
+                    for unavailable_time in timetable.unavailable_times
+                    if unavailable_time.start_datetime != scheduled
+                ]      
+            proposal.scheduled_start_datetime = ""
+
+        background_tasks.add_task(
+            run_timetable_generation,
+            create_timetable=create_timetable,
+            timetable_name=timetable.name,
+            timetable_id=timetable.id,
+            current_time=now,
+        )
+
         return timetable
     elif scheduling_method == "reinforcement_learning":
-
-        logger.warning("Running reinforcement-learning update for timetable %s",timetable.id)
-
         background_tasks.add_task(
             run_timetable_generation,
             create_timetable=create_timetable,
