@@ -144,12 +144,13 @@ class AutoSchedulerEnv(gym.Env):
                 if block.proposal_model.scheduled_start_datetime != " ":
                     scheduled_start_datetime = parse_utc_datetime(block.proposal_model.scheduled_start_datetime)
                     scheduled_end_datetime = scheduled_start_datetime + datetime.timedelta(seconds=int(block.proposal_model.simulated_duration))
+                    build_start_datetime = scheduled_start_datetime- datetime.timedelta(seconds=1800)
 
-                    start_day = (scheduled_start_datetime - self.start_date).days
+                    start_day = (build_start_datetime - self.start_date).days
                     end_day = (scheduled_end_datetime - self.start_date).days
 
                     self.unavailable_times.append(UnavailableTime(
-                        start_time=scheduled_start_datetime.time(),
+                        start_time=build_start_datetime.time(),
                         end_time=scheduled_end_datetime.time(),
                         start_day=start_day,
                         end_day=end_day,

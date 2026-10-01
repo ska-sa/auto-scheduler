@@ -305,6 +305,7 @@ async def add_observations_to_timetable(timetable_id: int, timetable: TimetableM
     except Exception as err:
         logger.exception("Failed to update timetable %s", timetable_id)
         raise HTTPException(status_code=500, detail="Failed to update timetable. Please try again." ) from err
+    return None
 
 @app.delete(
     router_url_prefix+"{timetable_id}",

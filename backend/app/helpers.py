@@ -101,15 +101,7 @@ def run_timetable_generation(
                 "Could not save FAILED status for timetable %s",
                 timetable_id,
             )
-            raise HTTPException(status_code=500, detail="Timetable generation failed.")
-
-
-        if isinstance(err, HTTPException):
-            raise
-
-        raise HTTPException(
-            status_code=500,
-            detail="Timetable generation failed.",
-        ) from err
+            
+        return None
 
 
