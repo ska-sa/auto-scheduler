@@ -5,9 +5,9 @@ import { TimetableService } from '../../services/timetable.service';
 import { CommonModule } from '@angular/common';
 import { Proposal } from '../../interfaces/proposal';
 import { TimetableModel } from '../../interfaces/timetable-model';
-import { proposalModelToProposal, proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseUtcDateTime } from '../../utils';
+import { proposalModelToProposal, proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseUtcDateTime, parseProposalCsv } from '../../utils';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
-import { interval, Subscription } from 'rxjs';
+import { interval, Subscription, finalize } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { User } from '../../interfaces/user';
 
@@ -37,6 +37,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   canDelete = false;
 
   private pollSub?: Subscription;
+  csvError: string = '';
 
   constructor(
     private timetableService: TimetableService,
@@ -118,7 +119,6 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   deleteTimetable(timetableId: number): void {
     this.timetableService.deleteTimetable(timetableId).subscribe({
       next: (timetableModel: TimetableModel) => {
-        //console.log(`Timetable ${timetableId} deleted successfully.`);
         this.loadTimetables();
       },
       error: (error: Error) => {
@@ -155,7 +155,33 @@ export class TimetablesComponent implements OnInit, OnDestroy {
     })
   }
 
-  addObservationsToTimetable(timetableId: number): void {
+  async handleAdditionalCsv(
+    event: Event,
+    timetableId: number
+  ): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+
+    if (!file) {
+      this.csvError = 'Please upload a CSV file.';
+      return;
+    }
+
+    try {
+      const proposals = await parseProposalCsv(file);
+      this.addObservationsToTimetable(timetableId, proposals);
+    } catch (error) {
+      this.csvError =
+        error instanceof Error
+          ? error.message
+          : 'Failed to process CSV file.';
+
+      input.value = '';
+    }
+  }
+
+
+  addObservationsToTimetable(timetableId: number, proposals: Proposal[]): void {
     const timetable = this.timetables.find(t => t.id == timetableId);
     if (!timetable) {
       console.error(`Timetable with ID ${timetableId} not found.`);
@@ -167,7 +193,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
       start_date: timetable.start_date.toISOString().slice(0, 10),
       end_date: timetable.end_date.toISOString().slice(0, 10),
       unavailable_times: timetable.unavailable_times.map(unavailableTimeToUnavailableTimeModel),
-      proposals: timetable.proposals.map(p => proposalToProposalModel(p)),
+      proposals: [...timetable.proposals, ...proposals].map(p => proposalToProposalModel(p)),
       scheduling_method: timetable.scheduling_method,
       created_by: timetable.created_by,
       csv_filename: timetable.csv_filename,
@@ -176,8 +202,12 @@ export class TimetablesComponent implements OnInit, OnDestroy {
       status: timetable.status,
     };
     this.isLoading = true;
-    this.timetableService.addObservationsToTimetable(timetablesModel).subscribe({
-      next: (timetableModel: TimetableModel) => {
+    this.timetableService.addObservationsToTimetable(timetableId, timetablesModel).pipe(
+      finalize(() => {
+        this.isLoading = false;
+      })
+    ).subscribe({
+      next: (updatedTimetable: TimetableModel) => {
         console.log(`Timetable ${timetableId} updated successfully.`);
         this.loadTimetables();
         this.isLoading = false;

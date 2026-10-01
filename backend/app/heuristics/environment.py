@@ -10,6 +10,9 @@ import pandas as pd
 from katmlutils.utils import get_UTC_sunrise_sunset_times, lst_to_utc
 
 from .data_models import ObservationBlock, UnavailableTime, ProposalModel
+from ..utils.conversion import parse_utc_datetime, format_utc_datetime
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(name)s | %(message)s)"),
 
 logger = logging.getLogger(__name__)
 
@@ -104,7 +107,10 @@ class AutoSchedulerEnv(gym.Env):
             'schedule': spaces.MultiDiscrete(np.full((self.num_blocks, self.num_slots), len(self.ScheduleType))), # 1st dim = block, 2nd dim when the block has been scheduled
             'current_timestep': spaces.Discrete(self.num_slots + 1) # Represents the current time slot
         })
+        self._scheduled_idxs = []
+        self.last_observation_config = None
 
+        self._init_prescheduled_observation_unavailable_times()
         self._init_unavailable_times()
         self._init_observation_space()
 
@@ -124,9 +130,41 @@ class AutoSchedulerEnv(gym.Env):
         self.block_durations = self._init_block_durations() 
         self.schedule_grid = np.zeros((self.num_blocks, self.num_slots), dtype=np.int8)
         self.block_schedule_statuses = np.zeros((self.num_blocks,), dtype=np.int8)
-        self.has_build_time = np.zeros((self.num_blocks,), dtype=np.int8)
+        if not hasattr(self, "has_build_time"):
+            self.has_build_time = np.zeros((self.num_blocks,), dtype=np.int8) 
         self.current_timestep = 0
         self.earliest_free_time_slot = 0
+
+    def _init_prescheduled_observation_unavailable_times(self):
+        """Initialise all of the observations that already have scheduled_datetime"""
+        self.has_build_time = np.zeros((self.num_blocks,), dtype=np.int8)
+
+        for block_idx, block in enumerate(self.blocks):
+            if block.proposal_model.scheduled_start_datetime:
+                if block.proposal_model.scheduled_start_datetime != " ":
+                    scheduled_start_datetime = parse_utc_datetime(block.proposal_model.scheduled_start_datetime)
+                    scheduled_end_datetime = scheduled_start_datetime + datetime.timedelta(seconds=int(block.proposal_model.simulated_duration))
+                    build_start_datetime = scheduled_start_datetime- datetime.timedelta(seconds=1800)
+
+                    start_day = (build_start_datetime - self.start_date).days
+                    end_day = (scheduled_end_datetime - self.start_date).days
+
+                    self.unavailable_times.append(UnavailableTime(
+                        start_time=build_start_datetime.time(),
+                        end_time=scheduled_end_datetime.time(),
+                        start_day=start_day,
+                        end_day=end_day,
+                    ))
+
+                    self._scheduled_idxs.append(block_idx)
+
+                if block.proposal_model.build_time > 0:
+                    self.has_build_time[block_idx] = 1
+
+
+    def _init_preschedule_observations(self):
+        for idx in self._scheduled_idxs:
+            self.block_schedule_statuses[idx] = 1
 
     def _init_block_valid_start_times(self):
         """Calculates the valid start time slots for each block based on preferences."""
@@ -363,6 +401,7 @@ class AutoSchedulerEnv(gym.Env):
         """
         super().reset(seed=seed)
         self._init_observation_space()
+        self._init_preschedule_observations() 
 
         self.last_observation_config = None
 
@@ -584,11 +623,21 @@ class AutoSchedulerEnv(gym.Env):
                 preferred_dates_start_date=block.proposal_model.preferred_dates_start_date,
                 preferred_dates_end_date=block.proposal_model.preferred_dates_end_date,
                 build_time=self.subarray_build_time * 60 if self.has_build_time[idx] else 0,
-                scheduled_start_datetime=(self.start_date + datetime.timedelta(minutes=int(np.where(self.schedule_grid[idx] == self.ScheduleType.OBSERVATION.value)[0][0]*self.minutes_per_slot))).replace(tzinfo=datetime.timezone.utc).isoformat().replace("+00:00", "Z") if self.block_schedule_statuses[idx] == 1 else "",
+                scheduled_start_datetime=self.get_scheduled_start_time(idx),
             )
             for idx, block in enumerate(self.blocks)
         ]
         return proposals
+
+    def get_scheduled_start_time(self, block_idx: int) -> str:
+        """Get the scheduled start time of a block, or empty if not scheduled."""
+        if self.block_schedule_statuses[block_idx] == 1:
+            if block_idx in self._scheduled_idxs:
+                return self.blocks[block_idx].proposal_model.scheduled_start_datetime
+            else:
+                return format_utc_datetime(self.start_date + datetime.timedelta(minutes=int(np.where(self.schedule_grid[block_idx] == self.ScheduleType.OBSERVATION.value)[0][0]*self.minutes_per_slot)))
+        else:
+            return ""
 
     gym.register(
         id='SKAScheduling-v1',
@@ -606,30 +655,143 @@ if __name__ == '__main__':
             window_end_time=datetime.time(17, 0),
             duration=120,
             night_observation=False,
-            avoid_sunrise_sunset=False
+            avoid_sunrise_sunset=False, 
+            proposal_model={
+                "id": "20241008142031",
+                "description": " Event 2: Ice, Epoch 19, s-Band",
+                "proposal_id": "SCI-20230907-AH-01",
+                "owner_email": "test1@gmail.com",
+                "instrument_product": "c856M4k",
+                "instrument_integration_time": "2",
+                "instrument_band": "l",
+                "instrument_pool_resources": "bluse,cbf,fbfuse,sdp,tuse",
+                "instrument_center_freq": "",
+                "lst_start": "12:00",
+                "lst_start_end": "15:00",
+                "simulated_duration": "1090",
+                "night_obs": "no",
+                "avoid_sunrise_sunset": "no",
+                "minimum_antennas": "58",
+                "general_comments": "None",
+                "preferred_dates_start_date": ["2025-01-15"],
+                "preferred_dates_end_date": ["2025-02-08"],
+                "scheduled_start_datetime": "2025-01-15T04:44:02Z",
+                "build_time": 1800
+            },
+            priority=0,
+            preferred_dates=None,
+            config=None,
         ),
         ObservationBlock(
             window_start_time=datetime.time(0, 0),
             window_end_time=datetime.time(23, 59),
             duration=180,
             night_observation=False,
-            avoid_sunrise_sunset=True
+            avoid_sunrise_sunset=True,
+            proposal_model={
+                "id": "20241008142032",
+                "description": "Test 2 L-Band",
+                "proposal_id": "SCI-20230907-AH-01",
+                "owner_email": "test2@gmail.com",
+                "instrument_product": "c856M4k",
+                "instrument_integration_time": "2",
+                "instrument_band": "l",
+                "instrument_pool_resources": "bluse,cbf,fbfuse,sdp,tuse",
+                "instrument_center_freq": "",
+                "lst_start": "12:00",
+                "lst_start_end": "15:00",
+                "simulated_duration": "1090",
+                "night_obs": "no",
+                "avoid_sunrise_sunset": "no",
+                "minimum_antennas": "58",
+                "general_comments": "None",
+                "preferred_dates_start_date": [
+                    "2025-01-15"
+                ],
+                "preferred_dates_end_date": [
+                    "2025-02-08"
+                ],
+                "scheduled_start_datetime": "2025-01-15T04:44:02Z",
+                "build_time": 1800
+            },
+            priority=1,
+            preferred_dates=None,
+            config=None,
         ),
         ObservationBlock(
             window_start_time=datetime.time(12, 25),
             window_end_time=datetime.time(12, 45),
             duration=60,
             night_observation=False,
-            avoid_sunrise_sunset=False
+            avoid_sunrise_sunset=False,
+            proposal_model={
+                "id": "20241008142033",
+                "description": "Test 3 L-Band",
+                "proposal_id": "SCI-20230907-AH-01",
+                "owner_email": "test3@gmail.com",
+                "instrument_product": "c856M4k",
+                "instrument_integration_time": "2",
+                "instrument_band": "l",
+                "instrument_pool_resources": "bluse,cbf,fbfuse,sdp,tuse",
+                "instrument_center_freq": "",
+                "lst_start": "12:00",
+                "lst_start_end": "15:00",
+                "simulated_duration": "1090",
+                "night_obs": "no",
+                "avoid_sunrise_sunset": "no",
+                "minimum_antennas": "58",
+                "general_comments": "None",
+                "preferred_dates_start_date": [
+                    "2025-01-15"
+                ],
+                "preferred_dates_end_date": [
+                    "2025-02-08"
+                ],
+                "scheduled_start_datetime": "2025-01-15T04:44:02Z",
+                "build_time": 1800
+            },
+            priority=0,
+            preferred_dates=None,
+            config=None,
         ),
         ObservationBlock(
             window_start_time=datetime.time(12, 0),
             window_end_time=datetime.time(8, 0),
             duration=60,
             night_observation=False,
-            avoid_sunrise_sunset=False
+            avoid_sunrise_sunset=False,
+            proposal_model={
+                "id": "20241008142034",
+                "description": "Test 4 L-Band",
+                "proposal_id": "SCI-20230907-AH-01",
+                "owner_email": "test4@gmail.com",
+                "instrument_product": "c856M4k",
+                "instrument_integration_time": "2",
+                "instrument_band": "l",
+                "instrument_pool_resources": "bluse,cbf,fbfuse,sdp,tuse",
+                "instrument_center_freq": "",
+                "lst_start": "12:00",
+                "lst_start_end": "15:00",
+                "simulated_duration": "1090",
+                "night_obs": "no",
+                "avoid_sunrise_sunset": "no",
+                "minimum_antennas": "58",
+                "general_comments": "None",
+                "preferred_dates_start_date": [
+                    "2025-01-15"
+                ],
+                "preferred_dates_end_date": [
+                    "2025-02-08"
+                ],
+                "scheduled_start_datetime": "2025-01-15T04:44:02Z",
+                "build_time": 1800
+            },
+            priority=1,
+            preferred_dates=None,
+            config=None,
         ),
     ]
+
 
     # Instantiate the environment
     env = AutoSchedulerEnv(

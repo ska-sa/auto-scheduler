@@ -4,11 +4,10 @@ import { AbstractControl, FormArray, FormBuilder, FormGroup, FormsModule, Reacti
 import { TimetableService } from '../../services/timetable.service';
 import { TimetableModel } from '../../interfaces/timetable-model';
 import { Proposal } from '../../interfaces/proposal';
-import Papa from 'papaparse';
 import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { NgbDropdownModule, NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
-import { proposalToProposalModel, unavailableTimeToUnavailableTimeModel } from '../../utils';
+import { proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseProposalCsv } from '../../utils';
 import { UnavailableTime } from '../../interfaces/unavailable-time';
 import { AuthService } from '../../services/auth.service';
 import { customRepeatLabel, generateRepeatedUnavailableTimes, UnavailableTimeGenerator } from '../../interfaces/unavailable-time-generator';
@@ -201,164 +200,41 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
      File handling (CSV)
   ------------------------- */
 
-  /** Called when file input changes */
-  handleCsvUpload(event: Event): void {
+  async handleCsvUpload(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
-    if (!input.files || input.files.length === 0) {
+    const file = input.files?.[0];
+
+    if (!file) {
       this.csvError = 'Please upload a CSV file.';
-      this.generateTimetableForm.patchValue({ proposalCsv: null });
+      this.generateTimetableForm.patchValue({
+        proposalCsv: null
+      });
       return;
     }
 
-    const file = input.files[0];
     this.csvError = null;
-    this.generateTimetableForm.patchValue({ proposalCsv: file });
 
-    Papa.parse(file, {
-      header: true,
-      skipEmptyLines: true,
-      transformHeader: h => h.trim(),
-      complete: (result) => {
-        if (result.errors.length > 0) {
-          console.error(result.errors);
-          this.csvError = 'Failed to parse CSV file.';
-          this.clearFileInput();
-          return;
-        }
-
-        const rows = result.data as any[];
-        if (!rows || rows.length === 0) {
-          this.csvError = 'CSV is empty.';
-          this.clearFileInput();
-          return;
-        }
-
-        // Header from first row
-        const header = rows[0];
-
-        // Alias helper
-        const mapKey = (r: any, keys: string[]) => {
-          for (const k of keys) if (k in r) return r[k];
-          return undefined;
-        };
-
-        // Required base columns
-        const required = [
-          ['id'], ['description'], ['proposal_id'], ['owner_email'],
-          ['instrument_product'], ['instrument_integration_time'],
-          ['instrument_band'], ['instrument_pool_resources'],
-          ['lst_start', 'lst_start_time'],
-          ['lst_start_end', 'lst_start_end_time'],
-          ['simulated_duration'],
-          ['night_obs'], ['avoid_sunrise_sunset'],
-          ['minimum_antennas'], ['general_comments'],
-          ['preferred_dates_start_date'],
-          ['preferred_dates_end_date']
-        ];
-
-        const missing: string[] = [];
-        for (const group of required) {
-          if (!group.some(k => k in header)) missing.push(group[0]);
-        }
-
-        if (missing.length > 0) {
-          this.csvError = `Missing required columns: ${missing.join(', ')}`;
-          this.clearFileInput();
-          return;
-        }
-
-        const allKeys = Object.keys(header);
-
-        // Detect start/end cols (simple)
-        const prefStartCols = allKeys.filter(k =>
-          k.toLowerCase().includes("preferred_dates") && k.endsWith("_start_date")
-        );
-
-        const prefEndCols = allKeys.filter(k =>
-          k.toLowerCase().includes("preferred_dates") && k.endsWith("_end_date")
-        );
-
-        // Extract preferred dates
-        const extractPreferredDates = (row: any) => {
-          const starts: Date[] = [];
-          const ends: Date[] = [];
-
-          for (const c of prefStartCols) {
-            const v = row[c];
-            if (v && String(v).trim() !== "") starts.push(new Date(v));
-          }
-
-          for (const c of prefEndCols) {
-            const v = row[c];
-            if (v && String(v).trim() !== "") ends.push(new Date(v));
-          }
-
-          return { starts, ends };
-        };
-
-        // Parse Proposal[]
-        this.proposals = rows.map(r => {
-          const bool = (v: any) => ['1','yes','true'].includes(String(v).toLowerCase());
-
-          const { starts, ends } = extractPreferredDates(r);
-
-          // Log proposals with preferred dates
-          if (starts.length > 0 || ends.length > 0) {
-            console.log("Proposal with preferred dates detected:", {
-              id: r.id,
-              starts,
-              ends
-            });
-          }
-
-          return {
-            id: Number(mapKey(r, ['id'])) || 0,
-            description: String(mapKey(r, ['description']) ?? ''),
-            proposal_id: String(mapKey(r, ['proposal_id']) ?? ''),
-            owner_email: String(mapKey(r, ['owner_email']) ?? ''),
-            instrument_product: String(mapKey(r, ['instrument_product']) ?? ''),
-            instrument_integration_time: Number(mapKey(r, ['instrument_integration_time'])) || 0,
-            instrument_band: String(mapKey(r, ['instrument_band']) ?? ''),
-            instrument_pool_resources: String(mapKey(r, ['instrument_pool_resources']) ?? ''),
-            instrument_center_freq: String(mapKey(r, ['instrument_center_freq']) ?? ''),
-            lst_start_time: String(mapKey(r, ['lst_start', 'lst_start_time']) ?? ''),
-            lst_start_end_time: String(mapKey(r, ['lst_start_end', 'lst_start_end_time']) ?? ''),
-            simulated_duration: Number(mapKey(r, ['simulated_duration'])) || 0,
-
-            night_obs: bool(mapKey(r, ['night_obs'])),
-            avoid_sunrise_sunset: bool(mapKey(r, ['avoid_sunrise_sunset'])),
-            minimum_antennas: Number(mapKey(r, ['minimum_antennas'])) || 0,
-            general_comments: String(mapKey(r, ['general_comments']) ?? ''),
-
-            preferred_dates_start_date: starts,
-            preferred_dates_end_date: ends,
-
-            avoid_dates_start_date: [],
-            avoid_dates_end_date: [],
-
-            score: 0,
-            scheduled_start_datetime: null,
-            build_time: 0
-          } as Proposal;
-        });
-
-        // init selection array (none selected) and set FormArray
-        this.proposalsSelection = new Array(this.proposals.length).fill(true); // TODO: temporary fix for MLOPS-129
-        this.rebuildProposalsFormArray();
-
-        // Auto-select proposals until capacity is reached (makes UI friendly)
-        // this.autoSelectUntilLimit(); // TODO: temporary fix for MLOPS-129
-
-        // ensure UI step visibility updated
-        this.showProposalsList = true;
-        this.recomputeRemainingHours();
-      },
-      error: (err) => {
-        console.error(err);
-        this.csvError = 'Error reading CSV file.';
-        this.clearFileInput();
-      }
+    this.generateTimetableForm.patchValue({
+      proposalCsv: file
     });
+
+    try {
+      this.proposals = await parseProposalCsv(file);
+
+      this.proposalsSelection =
+        new Array(this.proposals.length).fill(true);
+
+      this.rebuildProposalsFormArray();
+      this.showProposalsList = true;
+      this.recomputeRemainingHours();
+    } catch (error) {
+      this.csvError =
+        error instanceof Error
+          ? error.message
+          : 'Failed to process CSV file.';
+
+      this.clearFileInput();
+    }
   }
 
   isSchedulable(index: number) {

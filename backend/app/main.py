@@ -2,9 +2,10 @@ import os
 import time
 import random
 import uvicorn
+import logging
 from dotenv import load_dotenv
 from datetime import date
-from fastapi import Depends, FastAPI, BackgroundTasks, status
+from fastapi import Depends, FastAPI, BackgroundTasks, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Callable, Awaitable
 from fastapi import Request, Response
@@ -32,6 +33,10 @@ from .utils.timetable_generator import (
 from .utils.utilization_calculator import calculate_lst_windows_utilization
 from .heuristics.main import schedule_observations
 
+logging.basicConfig(level=logging.INFO, format="%(asctime) | %(name) | %(message)")
+logger = logging.getLogger(__name__)
+
+logger = logging.getLogger("uvicorn.error")
 load_dotenv()
 
 app = FastAPI()
@@ -159,6 +164,8 @@ async def create_timetable(create_timetable: CreateTimetableModel, background_ta
         status=TimetableStatus.PENDING
     ))
 
+    create_timetable.date_created = now
+
     background_tasks.add_task(
         run_timetable_generation,
         create_timetable=create_timetable,
@@ -220,7 +227,7 @@ async def rerun_timetable(timetable_id: int, timetable: TimetableModel):
     response_model=TimetableModel | None,
     dependencies=[Depends(RequireRole(TIMETABLE_UPDATE))],
 )
-async def add_observations_to_timetable(timetable_id: int, timetable: TimetableModel, new_create_timetable: CreateTimetableModel = None):
+async def add_observations_to_timetable(timetable_id: int, timetable: TimetableModel, background_tasks: BackgroundTasks):
     """
     Add more observations to an existing timetable.
 
@@ -233,13 +240,71 @@ async def add_observations_to_timetable(timetable_id: int, timetable: TimetableM
         If not found, None.
     """
 
-    scheduling_method = timetable.scheduling_method
+    try: 
+        if timetable.id != timetable_id:
+            raise HTTPException(
+                status_code=400,
+                detail="Timetable ID does not match the URL",
+            )
+        if not db.check_timetable_exists(timetable_id):
+            raise HTTPException(
+                status_code=404,
+                detail="Timetable not found",
+            )
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-    if scheduling_method == "genetic_algorithm":
-        return timetable
-    elif scheduling_method == "reinforcement_learning":
-        return timetable
+        create_timetable = CreateTimetableModel(
+            id=timetable_id,
+            name=timetable.name,
+            start_date=timetable.start_date,
+            end_date=timetable.end_date,
+            proposals=timetable.proposals,
+            unavailable_times=timetable.unavailable_times,
+            scheduling_method=timetable.scheduling_method,
+            created_by=timetable.created_by,
+            csv_filename=timetable.csv_filename,
+            date_created=timetable.date_created,
+            date_modified=now,
+            status=TimetableStatus.PENDING
+        )
+        timetable.status=TimetableStatus.PENDING
+        db.replace_timetable(timetable.id, timetable)
+        scheduling_method = timetable.scheduling_method
 
+        if scheduling_method == "genetic_algorithm":
+            for proposal in timetable.proposals:
+                scheduled = proposal.scheduled_start_datetime
+
+                if scheduled:
+                    timetable.unavailable_times = [
+                        unavailable_time
+                        for unavailable_time in timetable.unavailable_times
+                        if unavailable_time.start_datetime != scheduled
+                    ]      
+                proposal.scheduled_start_datetime = ""
+
+            background_tasks.add_task(
+                run_timetable_generation,
+                create_timetable=create_timetable,
+                timetable_name=timetable.name,
+                timetable_id=timetable.id,
+                current_time=now,
+            )
+
+            return timetable
+        elif scheduling_method == "reinforcement_learning":
+            background_tasks.add_task(
+                run_timetable_generation,
+                create_timetable=create_timetable,
+                timetable_name=timetable.name,
+                timetable_id=timetable.id,
+                current_time=now,
+            )
+
+            return timetable
+    except Exception as err:
+        logger.exception("Failed to update timetable %s", timetable_id)
+        raise HTTPException(status_code=500, detail="Failed to update timetable. Please try again." ) from err
     return None
 
 @app.delete(
