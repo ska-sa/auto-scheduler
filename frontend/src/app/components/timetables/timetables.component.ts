@@ -157,7 +157,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   }
 
   toggleVisibility(timetable: Timetable): void {
-    const isPublic = timetable.is_public === 'yes' ? 'no' : 'yes';
+    const isPublic = timetable.is_public === 'Yes' ? 'No' : 'Yes';
 
     this.timetableService.updateTimetableVisibility(timetable.id, isPublic).subscribe({
       next: (updatedTimetable: TimetableModel) => {

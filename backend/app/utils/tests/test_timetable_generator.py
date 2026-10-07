@@ -85,7 +85,7 @@ PROPOSAL_MODELS: list[ProposalModel] = [
             CreateTimetableModel(
                 start_date="2023-10-01",
                 end_date="2023-10-03",
-                is_public="yes",
+                is_public="Yes",
                 proposals=PROPOSAL_MODELS[:2],
                 created_by="tester",
                 csv_filename="sample.csv",
@@ -95,7 +95,7 @@ PROPOSAL_MODELS: list[ProposalModel] = [
                 name="Test Timetable 1",
                 start_date="2023-10-01",
                 end_date="2023-10-03",
-                is_public="yes",
+                is_public="Yes",
                 proposals=PROPOSAL_MODELS[:2],
                 created_by="tester",
                 csv_filename="sample.csv",

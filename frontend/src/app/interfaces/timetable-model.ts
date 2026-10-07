@@ -1,4 +1,5 @@
 import { ProposalModel } from './proposal-model';
+import { TimetableVisibility } from './timetable-visibility';
 import { UnavailableTimeModel } from './unavailable-time-model';
 
 export interface TimetableModel {
@@ -6,7 +7,7 @@ export interface TimetableModel {
     name: string;
     start_date: string;
     end_date: string;
-    is_public: "yes" | "no";
+    is_public: TimetableVisibility;
     unavailable_times: UnavailableTimeModel[];
     proposals: ProposalModel[];
     scheduling_method: string; // default: 'genetic_algorithm'

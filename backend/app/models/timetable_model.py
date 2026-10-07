@@ -5,6 +5,8 @@ from pydantic import BaseModel, ConfigDict
 from .proposal_model import ProposalModel
 from .unavailable_time_model import UnavailableTimeModel
 
+TimetableVisibility = Literal["Yes", "No"]
+
 
 class TimetableStatus(str, Enum):
     """Enumeration for timetable status."""
@@ -19,7 +21,7 @@ class CreateTimetableModel(BaseModel):
 
     start_date: str
     end_date: str
-    is_public: str = "no" # "yes" or "no"
+    is_public: TimetableVisibility = "No"
     proposals: list[ProposalModel]
     unavailable_times: list[UnavailableTimeModel] = []
     scheduling_method: str = (
@@ -50,4 +52,4 @@ class RenameTimetableRequest(BaseModel):
 class UpdateTimetableVisibilityRequest(BaseModel):
     """Request to make a timetable public or private."""
 
-    is_public: Literal["yes", "no"]
+    is_public: TimetableVisibility

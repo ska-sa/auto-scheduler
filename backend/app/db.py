@@ -51,7 +51,7 @@ def get_timetables(created_by: str):
         for t in timetable_collection.find(
             {
                 "$or": [
-                    {"is_public": "yes"},
+                    {"is_public": "Yes"},
                     {"created_by": created_by},
                 ]
             }
@@ -63,7 +63,7 @@ def get_timetable(timetable_id: int, created_by: str | None = None):
 
     if created_by:
         query["$or"] = [
-            {"is_public": "yes"},
+            {"is_public": "Yes"},
             {"created_by": created_by},
         ]
 
