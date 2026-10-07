@@ -207,6 +207,7 @@ def make_timetable(
         name="Test",
         start_date=create_model.start_date,
         end_date=create_model.end_date,
+        is_public=create_model.is_public,
         proposals=create_model.proposals,
         unavailable_times=create_model.unavailable_times,
         scheduling_method=create_model.scheduling_method,
@@ -256,10 +257,10 @@ def mock_db():
         return renamed
 
     with patch("app.main.db") as db_mock:
-        db_mock.get_timetables.side_effect = lambda: [
+        db_mock.get_timetables.side_effect = lambda _created_by: [
             t for t in store.values() if t is not None
         ]
-        db_mock.get_timetable.side_effect = lambda tid: store.get(tid)
+        db_mock.get_timetable.side_effect = lambda tid, _created_by=None: store.get(tid)
         db_mock.get_next_timetable_id.side_effect = get_next_timetable_id
         db_mock.check_timetable_exists.side_effect = (
             lambda tid: store.get(tid) is not None
@@ -356,6 +357,7 @@ def test_create_timetable(create_timetable_json: str):
         parsed = json.loads(create_timetable_json)
         assert data["start_date"] == parsed["start_date"]
         assert data["end_date"] == parsed["end_date"]
+        assert data["is_public"] == parsed["is_public"]
         assert data["created_by"] == parsed["created_by"]
         assert data["csv_filename"] == parsed["csv_filename"]
         assert len(data["proposals"]) == len(parsed["proposals"])

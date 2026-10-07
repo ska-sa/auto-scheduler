@@ -45,13 +45,29 @@ def timetable_model_to_document(timetable_model: TimetableModel):
 def add_timetable(timetable: TimetableModel):
     return timetable_collection.insert_one(timetable_model_to_document(timetable))
 
+def get_timetables(created_by: str):
+    return [
+        document_to_timetable_model(t)
+        for t in timetable_collection.find(
+            {
+                "$or": [
+                    {"is_public": "yes"},
+                    {"created_by": created_by},
+                ]
+            }
+        )
+    ]
 
-def get_timetables():
-    return [document_to_timetable_model(t) for t in timetable_collection.find()]
+def get_timetable(timetable_id: int, created_by: str | None = None):
+    query = {"id": timetable_id}
 
+    if created_by:
+        query["$or"] = [
+            {"is_public": "yes"},
+            {"created_by": created_by},
+        ]
 
-def get_timetable(timetable_id: int):
-    doc = timetable_collection.find_one({"id": timetable_id})
+    doc = timetable_collection.find_one(query)
     return document_to_timetable_model(doc) if doc else None
 
 
@@ -82,6 +98,14 @@ def rename_timetable(timetable_id: int, new_name: str):
     return timetable_collection.find_one_and_update(
         filter={"id": timetable_id},
         update={"$set": {"name": new_name}},
+        return_document=ReturnDocument.AFTER,
+    )
+
+
+def update_timetable_visibility(timetable_id: int, is_public: str):
+    return timetable_collection.find_one_and_update(
+        filter={"id": timetable_id},
+        update={"$set": {"is_public": is_public}},
         return_document=ReturnDocument.AFTER,
     )
 
