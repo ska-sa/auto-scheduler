@@ -175,6 +175,9 @@
       <dt class="col-5">Created By</dt>
       <dd class="col-7">{{ selectedTimetable?.created_by || '-' }}</dd>
 
+      <dt class="col-5">Is Public?</dt>
+      <dd class="col-7">{{ selectedTimetable?.is_public === 'yes' ? 'Yes' : 'No' }}</dd>
+
       <dt class="col-5">CSV Filename</dt>
       <dd class="col-7">{{ selectedTimetable?.csv_filename || '-' }}</dd>
 
