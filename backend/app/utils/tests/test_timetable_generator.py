@@ -85,6 +85,7 @@ PROPOSAL_MODELS: list[ProposalModel] = [
             CreateTimetableModel(
                 start_date="2023-10-01",
                 end_date="2023-10-03",
+                is_public="yes",
                 proposals=PROPOSAL_MODELS[:2],
                 created_by="tester",
                 csv_filename="sample.csv",
@@ -94,6 +95,7 @@ PROPOSAL_MODELS: list[ProposalModel] = [
                 name="Test Timetable 1",
                 start_date="2023-10-01",
                 end_date="2023-10-03",
+                is_public="yes",
                 proposals=PROPOSAL_MODELS[:2],
                 created_by="tester",
                 csv_filename="sample.csv",
@@ -139,10 +141,7 @@ def test_generate_timetable(
     generated_timetable = generate_timetable(
         timetable_id,
         timetable_name,
-        date.fromisoformat(create_timetable.start_date),
-        date.fromisoformat(create_timetable.end_date),
-        create_timetable.proposals,
-        create_timetable.unavailable_times,
+        create_timetable,
     )
 
     # Assertions to verify the generated timetable matches expectations
@@ -150,6 +149,7 @@ def test_generate_timetable(
     assert generated_timetable.name == timetable_name
     assert generated_timetable.start_date == create_timetable.start_date
     assert generated_timetable.end_date == create_timetable.end_date
+    assert generated_timetable.is_public == create_timetable.is_public
     assert isinstance(generated_timetable.proposals, list)
     assert len(generated_timetable.proposals) == len(expected_timetable.proposals)
 
@@ -198,14 +198,15 @@ def test_generate_timetable_returns_unavailable_times():
         ),
     ]
 
-    generated_timetable = generate_timetable(
-        1,
-        "Test Timetable",
-        date.fromisoformat("2023-10-01"),
-        date.fromisoformat("2023-10-03"),
-        PROPOSAL_MODELS,
-        unavailable_times,
+    create_timetable = CreateTimetableModel(
+        start_date="2023-10-01",
+        end_date="2023-10-03",
+        proposals=PROPOSAL_MODELS,
+        unavailable_times=unavailable_times,
+        created_by="tester",
+        csv_filename="sample.csv",
     )
+    generated_timetable = generate_timetable(1, "Test Timetable", create_timetable)
 
     assert len(generated_timetable.unavailable_times) == len(unavailable_times)
     for generated, expected in zip(
@@ -231,14 +232,15 @@ def test_generate_timetable_respects_unavailable_times():
         ),
     ]
 
-    generated_timetable = generate_timetable(
-        1,
-        "Test Timetable",
-        date.fromisoformat("2023-10-01"),
-        date.fromisoformat("2023-10-03"),
-        PROPOSAL_MODELS,
-        unavailable_times,
+    create_timetable = CreateTimetableModel(
+        start_date="2023-10-01",
+        end_date="2023-10-03",
+        proposals=PROPOSAL_MODELS,
+        unavailable_times=unavailable_times,
+        created_by="tester",
+        csv_filename="sample.csv",
     )
+    generated_timetable = generate_timetable(1, "Test Timetable", create_timetable)
 
     blocked_start = parse_utc_datetime(unavailable_times[0].start_datetime)
     blocked_end = parse_utc_datetime(unavailable_times[0].end_datetime)
@@ -314,6 +316,7 @@ def test_regenerate_timetable(timetable: TimetableModel):
     assert regenerated_timetable.name == timetable.name
     assert regenerated_timetable.start_date == timetable.start_date
     assert regenerated_timetable.end_date == timetable.end_date
+    assert regenerated_timetable.is_public == timetable.is_public
     assert isinstance(regenerated_timetable.proposals, list)
 
     # Unavailable times must survive a regeneration unchanged

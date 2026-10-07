@@ -1,4 +1,5 @@
 from enum import Enum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 from .proposal_model import ProposalModel
@@ -18,6 +19,7 @@ class CreateTimetableModel(BaseModel):
 
     start_date: str
     end_date: str
+    is_public: str = "no" # "yes" or "no"
     proposals: list[ProposalModel]
     unavailable_times: list[UnavailableTimeModel] = []
     scheduling_method: str = (
@@ -43,3 +45,9 @@ class RenameTimetableRequest(BaseModel):
     """Request to rename a timetable."""
 
     timetable_name: str
+
+
+class UpdateTimetableVisibilityRequest(BaseModel):
+    """Request to make a timetable public or private."""
+
+    is_public: Literal["yes", "no"]
