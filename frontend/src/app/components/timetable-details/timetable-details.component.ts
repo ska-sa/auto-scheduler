@@ -249,6 +249,7 @@ loadTimetable(): void {
         name: timetableModel.name,
         start_date: new Date(timetableModel.start_date),
         end_date: new Date(timetableModel.end_date),
+        is_public: timetableModel.is_public,
         unavailable_times: timetableModel.unavailable_times.map(unavailableTimeModelToUnavailableTime),
         proposals: proposals,
         scheduling_method: timetableModel.scheduling_method,

@@ -90,6 +90,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
             start_date: new Date(td.start_date),
             end_date: new Date(td.end_date),
             proposals: proposals,
+            is_public: td.is_public,
             scheduling_method: td.scheduling_method || "genetic_algorithm",
             unavailable_times: td.unavailable_times.map(ut => ({
               start_datetime: new Date(ut.start_datetime),
@@ -155,6 +156,17 @@ export class TimetablesComponent implements OnInit, OnDestroy {
     })
   }
 
+  toggleVisibility(timetable: Timetable): void {
+    const isPublic = timetable.is_public === 'yes' ? 'no' : 'yes';
+
+    this.timetableService.updateTimetableVisibility(timetable.id, isPublic).subscribe({
+      next: (updatedTimetable: TimetableModel) => {
+        timetable.is_public = updatedTimetable.is_public;
+      },
+      error: (error: Error) => console.error(error),
+    });
+  }
+
   async handleAdditionalCsv(
     event: Event,
     timetableId: number
@@ -192,6 +204,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
       name: timetable.name,
       start_date: timetable.start_date.toISOString().slice(0, 10),
       end_date: timetable.end_date.toISOString().slice(0, 10),
+      is_public: timetable.is_public,
       unavailable_times: timetable.unavailable_times.map(unavailableTimeToUnavailableTimeModel),
       proposals: [...timetable.proposals, ...proposals].map(p => proposalToProposalModel(p)),
       scheduling_method: timetable.scheduling_method,
@@ -230,6 +243,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
       name: timetable.name,
       start_date: timetable.start_date.toISOString().slice(0, 10),
       end_date: timetable.end_date.toISOString().slice(0, 10),
+      is_public: timetable.is_public,
       unavailable_times: timetable.unavailable_times.map(unavailableTimeToUnavailableTimeModel),
       proposals: timetable.proposals.map(p => proposalToProposalModel(p)),
       scheduling_method: timetable.scheduling_method,

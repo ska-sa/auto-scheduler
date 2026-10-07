@@ -35,6 +35,10 @@ export class TimetableService {
     return this.httpClient.patch<TimetableModel>( `${this.url}rename/${timetableId}`, {timetable_name: timetableName}, this.requestOptions);
   }
 
+  updateTimetableVisibility(timetableId: number, isPublic: "yes" | "no"): Observable<TimetableModel> {
+    return this.httpClient.patch<TimetableModel>(`${this.url}visibility/${timetableId}`, {is_public: isPublic}, this.requestOptions);
+  }
+
   rerunTimetable(timetable: TimetableModel): Observable<TimetableModel> {
     return this.httpClient.patch<TimetableModel>(`${this.url}rerun/${timetable.id}`, timetable, this.requestOptions);
   }

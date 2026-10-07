@@ -124,8 +124,8 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       proposalCsv: [null, [Validators.required]],
       flightOn: [false],
       // keep a formarray for proposals for validity
-      proposals: this.fb.array([])
-      // schedulingMethod control below:
+      proposals: this.fb.array([]),
+      isPublic: [false],
     }, {
       validators: [this.dateRangeValidator]
     });
@@ -571,6 +571,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       name: '',
       start_date: this.generateTimetableForm.get('startDate')?.value,
       end_date: this.generateTimetableForm.get('endDate')?.value,
+      is_public: this.generateTimetableForm.get('isPublic')?.value ? 'yes' : 'no',
       unavailable_times: unavailableTimes.map(ut => unavailableTimeToUnavailableTimeModel(ut)),
       proposals: selectedProposals,
       scheduling_method: this.generateTimetableForm.get('schedulingMethod')?.value ?? 'genetic_algorithm',

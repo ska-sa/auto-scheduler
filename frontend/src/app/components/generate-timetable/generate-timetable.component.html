@@ -7,16 +7,16 @@
 <div class="container-fluid">
   <form [formGroup]="generateTimetableForm" (ngSubmit)="generateTimetable()" class="border rounded p-3 bg-white">
 
-    <!-- STEP 1: Dates + CSV -->
+    <!-- STEP 1: Dates + Visibility + CSV -->
     <section id="dates-step" class="mb-3">
       <div class="d-flex justify-content-between align-items-center mb-2">
         <div>
-          <span class="fw-bold">Step 1 — Dates & CSV</span>
-          <div class="text-muted small">Set start/end dates and upload observation CSV (required).</div>
+          <span class="fw-bold">Step 1 — Dates, Visibility, & CSV</span>
+          <div class="text-muted small">Set start/end dates, visibility, and upload observation CSV (required).</div>
         </div>
       </div>
       <div class="row g-3">
-        <div class="col-md-4">
+        <div class="col-md-3">
           <label class="form-label" for="startDate">Start Date</label>
           <input id="startDate" type="date" class="form-control" formControlName="startDate" >
           @if (generateTimetableForm.get('startDate')?.touched && generateTimetableForm.get('startDate')?.errors?.['required']) {
@@ -31,7 +31,7 @@
           }
         </div>
 
-        <div class="col-md-4">
+        <div class="col-md-3">
           <label class="form-label" for="endDate">End Date</label>
           <input id="endDate" type="date" class="form-control" formControlName="endDate" >
           @if (generateTimetableForm.get('endDate')?.touched && generateTimetableForm.get('endDate')?.errors?.['required']) {
@@ -41,7 +41,15 @@
           }
         </div>
 
-        <div class="col-md-4">
+        <div class="col-md-3">
+          <label class="form-label" for="isPublic">Timetable Visibility</label>
+          <select id="isPublic" class="form-select" formControlName="isPublic">
+            <option [ngValue]="false">Private</option>
+            <option [ngValue]="true">Public</option>
+          </select>
+        </div>
+
+        <div class="col-md-3">
           <label class="form-label" for="uploadCSV">Upload Observations CSV</label>
           <input id="uploadCSV" #fileInput type="file" accept=".csv" class="form-control" (change)="handleCsvUpload($event)"
             [disabled]="isLoading">

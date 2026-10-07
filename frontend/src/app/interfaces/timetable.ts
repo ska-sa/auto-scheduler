@@ -6,6 +6,7 @@ export interface Timetable {
     name: string;
     start_date: Date;
     end_date: Date;
+    is_public: "yes" | "no";
     unavailable_times: UnavailableTime[];
     proposals: Proposal[];
     scheduling_method: string;

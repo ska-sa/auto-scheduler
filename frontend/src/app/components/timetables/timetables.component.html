@@ -42,7 +42,7 @@
     }
     @for (timetable of timetables; track timetable.id; let i = $index) {
       @if (timetable.status === 'pending') {
-        <div class="row px-1 py-2 border-bottom placeholder-glow" data-toggle="tooltip" title="Timetable is still being generated, please wait...">
+        <div class="row px-1 py-2 border-bottom placeholder-glow" [class.bg-secondary-subtle]="timetable.is_public === 'no'" [class.text-secondary]="timetable.is_public === 'no'" data-toggle="tooltip" title="Timetable is still being generated, please wait...">
           <div class="col-1 col-md-1">
             {{ timetable.id }}
           </div>
@@ -71,7 +71,7 @@
           </div>
         </div>
       } @else {
-        <div class="row px-1 py-2 border-bottom">
+        <div class="row px-1 py-2 border-bottom" [class.bg-secondary-subtle]="timetable.is_public === 'no'" [class.text-secondary]="timetable.is_public === 'no'">
           <div class="col-1 col-md-1">
             {{ timetable.id }}
           </div>
@@ -118,6 +118,10 @@
             </button>
             
             @if (canUpdate) {
+              <button class="btn btn-sm btn-outline-secondary m-1 px-2" data-toggle="tooltip" data-placement="bottom" [title]="timetable.is_public === 'yes' ? 'Make Private' : 'Make Public'" (click)="toggleVisibility(timetable)">
+                <i [class]="timetable.is_public === 'yes' ? 'fas fa-globe' : 'fas fa-lock'"></i>
+              </button>
+
               <button class="btn btn-sm btn-outline-dark m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Rename Timetable" (click)="renameTimetable(timetable.id)">
                 <i class="fas fa-pen"></i>
               </button>
