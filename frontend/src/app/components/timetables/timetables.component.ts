@@ -35,6 +35,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   canCreate = false;
   canUpdate = false;
   canDelete = false;
+  fullName: string = '';
 
   private pollSub?: Subscription;
   csvError: string = '';
@@ -52,6 +53,14 @@ export class TimetablesComponent implements OnInit, OnDestroy {
         this.canCreate = this.authService.canCreateTimetable(user);
         this.canUpdate = this.authService.canUpdateTimetable(user);
         this.canDelete = this.authService.canDeleteTimetable(user);
+        const fullName = [user.first_name, user.last_name]
+          .filter(Boolean)
+          .join(' ');
+        this.fullName = user.name
+          || fullName
+          || user.username
+          || user.email
+          || '';
       }
     );
     this.loadTimetables();
@@ -78,6 +87,8 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   reloadTimetables(): void {
     this.timetableService.getTimetables().subscribe({
       next: (timetableData: TimetableModel[]) => {
+        console.log('Timetables loaded successfully:', timetableData);
+        console.log(`Logged in user full name: "${this.fullName}"`);
         this.timetables = []; 
         this.timetableStats = [];
 
@@ -165,6 +176,10 @@ export class TimetablesComponent implements OnInit, OnDestroy {
       },
       error: (error: Error) => console.error(error),
     });
+  }
+
+  isCreator(createdBy?: string): boolean {
+    return createdBy?.replace(/\s/g, '') === this.fullName.replace(/\s/g, '');
   }
 
   async handleAdditionalCsv(

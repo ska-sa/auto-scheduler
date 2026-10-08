@@ -28,6 +28,9 @@ timetable_collection = database.get_collection("timetables")
 def document_to_timetable_model(document: dict):
 
     # backwards compatibility
+    if isinstance(document.get("is_public"), str):
+        document["is_public"] = document["is_public"].capitalize()
+
     for property in ["created_by", "csv_filename", "created_at", "modified_at"]:
         if property not in document:
             document[property] = ""
@@ -51,19 +54,22 @@ def get_timetables(created_by: str):
         for t in timetable_collection.find(
             {
                 "$or": [
-                    {"is_public": "Yes"},
+                    {"is_public": {"$in": ["Yes", "yes"]}},
                     {"created_by": created_by},
                 ]
             }
         )
     ]
 
-def get_timetable(timetable_id: int, created_by: str | None = None):
+def get_timetable(
+    timetable_id: int,
+    created_by: str | None = None,
+):
     query = {"id": timetable_id}
 
     if created_by:
         query["$or"] = [
-            {"is_public": "Yes"},
+            {"is_public": {"$in": ["Yes", "yes"]}},
             {"created_by": created_by},
         ]
 
@@ -86,7 +92,7 @@ def insert_placeholder_timetable(placeholder_timetable: TimetableModel):
 
     cursor = timetable_collection.find().sort("id", -1).limit(1)
     if timetables := list(cursor):
-        next_id = document_to_timetable_model(timetables[0]).id + 1
+        next_id = timetables[0]["id"] + 1
         timetable_collection.insert_one({"id": next_id, **timetable_doc})
         return next_id
     else:

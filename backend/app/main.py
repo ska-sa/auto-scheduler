@@ -77,6 +77,10 @@ def get_user_display_name(user: dict) -> str:
     return display_name
 
 
+def normalize_name(name: str) -> str:
+    return "".join(name.split())
+
+
 # Timetable names to choose from
 names: list[str] = [
     "Alpha", "Bravo", "Charlie", "Delta", "Echo", 
@@ -218,19 +222,22 @@ def rename_timetable(timetable_id: int, request: RenameTimetableRequest):
 @app.patch(
     router_url_prefix+"visibility/{timetable_id}",
     response_model=TimetableModel | None,
-    dependencies=[Depends(RequireRole(TIMETABLE_UPDATE))],
 )
 def update_timetable_visibility(
     timetable_id: int,
     request: UpdateTimetableVisibilityRequest,
+    user: dict = Depends(get_current_user),
 ):
     """Make an existing timetable public or private."""
-    timetable = db.update_timetable_visibility(timetable_id, request.is_public)
+    timetable = db.get_timetable(timetable_id)
 
     if not timetable:
         raise HTTPException(status_code=404, detail="Timetable not found")
 
-    return timetable
+    if normalize_name(timetable.created_by) != normalize_name(get_user_display_name(user)):
+        raise HTTPException(status_code=403, detail="Only the creator can change visibility")
+
+    return db.update_timetable_visibility(timetable_id, request.is_public)
 
 
 @app.patch(
