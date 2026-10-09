@@ -14,7 +14,7 @@ from datetime import datetime
 import calendar
 from starlette.middleware.sessions import SessionMiddleware
 from .auth import router as auth_router
-from .dependencies import RequireRole
+from .dependencies import RequireRole, get_current_user
 
 from app import db
 from app.helpers import run_timetable_generation
@@ -25,6 +25,7 @@ from .models.timetable_model import (
     TimetableModel,
     RenameTimetableRequest,
     TimetableStatus,
+    UpdateTimetableVisibilityRequest,
 )
 from .utils.timetable_generator import (
     generate_timetable,
@@ -59,6 +60,25 @@ TIMETABLE_READ = "timetable-read"
 TIMETABLE_CREATE = "timetable-create"
 TIMETABLE_UPDATE = "timetable-update"
 TIMETABLE_DELETE = "timetable-delete"
+
+
+def get_user_display_name(user: dict) -> str:
+    """Return the same user name stored as the timetable creator."""
+    full_name = " ".join(
+        part for part in [user.get("first_name"), user.get("last_name")] if part
+    )
+    display_name = (
+        user.get("name") or full_name or user.get("username") or user.get("email")
+    )
+
+    if not display_name:
+        raise HTTPException(status_code=401, detail="User name not found")
+
+    return display_name
+
+
+def normalize_name(name: str) -> str:
+    return "".join(name.split())
 
 
 # Timetable names to choose from
@@ -104,36 +124,40 @@ app.add_middleware(
     response_model=list[TimetableModel],
     dependencies=[Depends(RequireRole(TIMETABLE_READ))],
 )
-def get_timetables():
+def get_timetables(user: dict = Depends(get_current_user)):
     """
-    Gets a list of all timetables.
-
-    Args:
-        None
-    
-    Returns:
-        JSON list of all timetables.
-        If no timetables exist, returns an empty list.
+    Gets timetables that are either public or owned by the
+    currently signed-in user.
     """
-    return db.get_timetables()
+    return db.get_timetables(get_user_display_name(user))
 
 @app.get(
     router_url_prefix+"{timetable_id}",
     response_model=TimetableModel | None,
     dependencies=[Depends(RequireRole(TIMETABLE_READ))],
 )
-def get_timetable(timetable_id: int):
+def get_timetable(
+    timetable_id: int,
+    user: dict = Depends(get_current_user),
+):
     """
     Gets a timetable of a specific id.
 
     Args:
-        proposal_id (int): ID of the timetable to be retrieved.
+        timetable_id (int): ID of the timetable to be retrieved.
 
     Returns:
         JSON object of the timetable with the specified ID.
-        If not found, returns None.
+
+    Raises:
+        HTTPException: If the timetable does not exist or is private.
     """
-    return db.get_timetable(timetable_id)
+    timetable = db.get_timetable(timetable_id, get_user_display_name(user))
+
+    if not timetable:
+        raise HTTPException(status_code=404, detail="Timetable not found")
+
+    return timetable
 
 @app.post(
     router_url_prefix,
@@ -154,6 +178,7 @@ async def create_timetable(create_timetable: CreateTimetableModel, background_ta
         name=timetable_name,
         start_date=create_timetable.start_date,
         end_date=create_timetable.end_date,
+        is_public=create_timetable.is_public,
         proposals=create_timetable.proposals,
         unavailable_times=create_timetable.unavailable_times,
         scheduling_method=create_timetable.scheduling_method,
@@ -192,6 +217,28 @@ def rename_timetable(timetable_id: int, request: RenameTimetableRequest):
     """
 
     return db.rename_timetable(timetable_id, request.timetable_name)
+
+
+@app.patch(
+    router_url_prefix+"visibility/{timetable_id}",
+    response_model=TimetableModel | None,
+)
+def update_timetable_visibility(
+    timetable_id: int,
+    request: UpdateTimetableVisibilityRequest,
+    user: dict = Depends(get_current_user),
+):
+    """Make an existing timetable public or private."""
+    timetable = db.get_timetable(timetable_id)
+
+    if not timetable:
+        raise HTTPException(status_code=404, detail="Timetable not found")
+
+    if normalize_name(timetable.created_by) != normalize_name(get_user_display_name(user)):
+        raise HTTPException(status_code=403, detail="Only the creator can change visibility")
+
+    return db.update_timetable_visibility(timetable_id, request.is_public)
+
 
 @app.patch(
     router_url_prefix+"rerun/{timetable_id}",
@@ -258,6 +305,7 @@ async def add_observations_to_timetable(timetable_id: int, timetable: TimetableM
             name=timetable.name,
             start_date=timetable.start_date,
             end_date=timetable.end_date,
+            is_public=timetable.is_public,
             proposals=timetable.proposals,
             unavailable_times=timetable.unavailable_times,
             scheduling_method=timetable.scheduling_method,
@@ -330,7 +378,12 @@ def delete_timetable(timetable_id: int):
     response_model=dict[str, Any] | None,
     dependencies=[Depends(RequireRole(TIMETABLE_READ))],
 )
-def get_lst_windows_utilization(timetable_id: int, lst_window_duration: int = 3600, group_by: Literal["Week", "Month", "Total"] | None = None):
+def get_lst_windows_utilization(
+    timetable_id: int,
+    lst_window_duration: int = 3600,
+    group_by: Literal["Week", "Month", "Total"] | None = None,
+    user: dict = Depends(get_current_user),
+):
     """
     Gets a timetable's LST windows utilization for a given window size.
 
@@ -342,9 +395,9 @@ def get_lst_windows_utilization(timetable_id: int, lst_window_duration: int = 36
     Returns:
         List of LSTWindowUtilization objects, one per LST window, with scheduled and total duration. If timetable not found, returns None.
     """
-    timetable = db.get_timetable(timetable_id)
+    timetable = db.get_timetable(timetable_id, get_user_display_name(user))
     if timetable is None:
-        return None
+        raise HTTPException(status_code=404, detail="Timetable not found")
     
     group_by = group_by.casefold()
 

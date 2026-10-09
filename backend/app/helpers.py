@@ -32,6 +32,7 @@ def run_timetable_generation(
                 name=timetable_name,
                 start_date=create_timetable.start_date,
                 end_date=create_timetable.end_date,
+                is_public=create_timetable.is_public,
                 proposals=create_timetable.proposals,
                 unavailable_times=create_timetable.unavailable_times,
                 created_by=create_timetable.created_by,
@@ -61,12 +62,7 @@ def run_timetable_generation(
             generated_timetable = generate_timetable(
                 timetable_id,
                 timetable_name,
-                start_date,
-                end_date,
-                create_timetable.proposals,
-                create_timetable.unavailable_times,
-                create_timetable.created_by,
-                create_timetable.csv_filename,
+                create_timetable,
                 current_time,
             )
             generated_timetable.scheduling_method = "genetic_algorithm"
@@ -84,6 +80,7 @@ def run_timetable_generation(
                 name=timetable_name,
                 start_date=create_timetable.start_date,
                 end_date=create_timetable.end_date,
+                is_public=create_timetable.is_public,
                 proposals=create_timetable.proposals,
                 unavailable_times=create_timetable.unavailable_times,
                 scheduling_method=create_timetable.scheduling_method,
@@ -103,5 +100,4 @@ def run_timetable_generation(
             )
             
         return None
-
 

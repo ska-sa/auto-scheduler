@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { TimetableModel } from '../interfaces/timetable-model';
+import { TimetableVisibility } from '../interfaces/timetable-visibility';
 import { Proposal } from '../interfaces/proposal';
 
 @Injectable({
@@ -33,6 +34,10 @@ export class TimetableService {
 
   renameTimetable(timetableId: number, timetableName: string): Observable<TimetableModel> {
     return this.httpClient.patch<TimetableModel>( `${this.url}rename/${timetableId}`, {timetable_name: timetableName}, this.requestOptions);
+  }
+
+  updateTimetableVisibility(timetableId: number, isPublic: TimetableVisibility): Observable<TimetableModel> {
+    return this.httpClient.patch<TimetableModel>(`${this.url}visibility/${timetableId}`, {is_public: isPublic}, this.requestOptions);
   }
 
   rerunTimetable(timetable: TimetableModel): Observable<TimetableModel> {

@@ -1,4 +1,5 @@
 import { Proposal } from "./proposal";
+import { TimetableVisibility } from "./timetable-visibility";
 import { UnavailableTime } from "./unavailable-time";
 
 export interface Timetable {
@@ -6,6 +7,7 @@ export interface Timetable {
     name: string;
     start_date: Date;
     end_date: Date;
+    is_public: TimetableVisibility;
     unavailable_times: UnavailableTime[];
     proposals: Proposal[];
     scheduling_method: string;
