@@ -87,7 +87,7 @@ def run_timetable_generation(
                 created_by=create_timetable.created_by,
                 csv_filename=create_timetable.csv_filename,
                 date_created=create_timetable.date_created,
-                date_modified=datetime.date(datetime.now()),
+                date_modified=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                 status=TimetableStatus.FAILED,
             )
 
