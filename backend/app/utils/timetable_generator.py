@@ -1,4 +1,6 @@
+import logging
 from datetime import date
+
 from ..models.proposal import Proposal
 from ..models.proposal_model import ProposalModel
 from ..models.timetable_model import CreateTimetableModel, TimetableModel
@@ -10,6 +12,9 @@ from ..utils.conversion import (
 from ..ga.main import Individual, Timetable, Genetic_Algorithm
 from katmlutils.utils import parse_time, update_global_vars
 
+logger = logging.getLogger(__name__)
+
+
 def proposal_model_to_proposal(proposal_model: ProposalModel) -> Proposal:
     """Converts a ProposalModel instance to a Proposal instance."""
     return Proposal(
@@ -18,7 +23,7 @@ def proposal_model_to_proposal(proposal_model: ProposalModel) -> Proposal:
         proposal_id=proposal_model.proposal_id,
         owner_email=proposal_model.owner_email,
         instrument_product=proposal_model.instrument_product,
-        instrument_integration_time=int(proposal_model.instrument_integration_time),
+        instrument_integration_time=float(proposal_model.instrument_integration_time),
         instrument_band=proposal_model.instrument_band,
         instrument_pool_resources=proposal_model.instrument_pool_resources,
         instrument_center_freq=proposal_model.instrument_center_freq,
@@ -34,6 +39,7 @@ def proposal_model_to_proposal(proposal_model: ProposalModel) -> Proposal:
         scheduled_start_datetime=None if proposal_model.scheduled_start_datetime == "" else parse_utc_datetime(proposal_model.scheduled_start_datetime),
         build_time=int(proposal_model.build_time),
     )
+
 
 def proposal_to_proposal_model(proposal: Proposal) -> ProposalModel:
     """Converts a Proposal instance to a ProposalModel instance."""
@@ -82,8 +88,8 @@ def generate_timetable(
         try:
             p = proposal_model_to_proposal(p_model)
             proposals.append(p)
-        except Exception as e:
-            print(f"Error parsing proposal ID {p_model.id}: {e}")
+        except Exception:
+            logger.exception("Failed to parse proposal ID %s; skipping it", p_model.id)
 
     # TODO: Remove this function by passing data to the GA directly instead of using global variables
     start_date = date.fromisoformat(create_timetable.start_date)
