@@ -71,11 +71,14 @@
           </div>
         </div>
       } @else {
-        <div class="row px-1 py-2 border-bottom" [class.bg-secondary-subtle]="timetable.is_public === 'No'" [class.text-secondary]="timetable.is_public === 'No'">
+        <div class="row px-1 py-2 border-bottom" [class.bg-secondary-subtle]="timetable.is_public === 'No' && timetable.status !== 'failed'" [class.text-secondary]="timetable.is_public === 'No' && timetable.status !== 'failed'" [class.bg-warning]="timetable.status === 'failed'" [class.text-danger]="timetable.status === 'failed'">
           <div class="col-1 col-md-1">
             {{ timetable.id }}
           </div>
           <div class="col-3">
+            @if (timetable.status == 'failed') {
+              <i class="fa fa-exclamation-triangle" aria-hidden="true"></i>
+            }
             {{ timetable.name }}
           </div>
           <div class="col-1">
@@ -105,7 +108,7 @@
             </span>
           </div>
           <div class="col-2 text-end">
-            @if (canUpdate && timetable.scheduling_method === 'genetic_algorithm') {
+            @if (canUpdate && timetable.scheduling_method === 'genetic_algorithm' && timetable.status !== 'failed') {
               <button class="btn btn-sm btn-outline-secondary m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Run Again" (click)="rerunTimetable(timetable.id)">
                 <i class="fas fa-rotate"></i>
               </button>
@@ -117,13 +120,13 @@
               <i class="fas fa-eye"></i>
             </button>
             
-            @if (isCreator(timetable.created_by)) {
+            @if (isCreator(timetable.created_by) && timetable.status !== 'failed') {
               <button class="btn btn-sm btn-outline-secondary m-1 px-2" data-toggle="tooltip" data-placement="bottom" [title]="timetable.is_public === 'Yes' ? 'Make Private' : 'Make Public'" (click)="toggleVisibility(timetable)">
                 <i [class]="timetable.is_public === 'Yes' ? 'fas fa-globe' : 'fas fa-lock'"></i>
               </button>
             }
 
-            @if (canUpdate) {
+            @if (canUpdate && timetable.status !== 'failed') {
               <button class="btn btn-sm btn-outline-dark m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Rename Timetable" (click)="renameTimetable(timetable.id)">
                 <i class="fas fa-pen"></i>
               </button>
