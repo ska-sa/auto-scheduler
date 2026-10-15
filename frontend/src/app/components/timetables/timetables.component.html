@@ -194,21 +194,24 @@
       <dd class="col-7">{{ formatDateTime($safeNavigationMigration(selectedTimetable?.date_modified)) }}</dd>
     </dl>
 
-    <hr>
+    <!-- Show extra information if timetable failed -->
+    @if (selectedTimetable?.status === 'failed') {
+      <hr>
+      Timetable failed with the following reason: 
+      <div class="row m-2 px-1 py-2 bg-secondary-subtle rounded align-items-center">
+        <code class="col-11">
+          {{ selectedTimetable?.info || 'No additional information provided' }}
+        </code>
+        <div class="col-1 d-flex align-items-center justify-content-end">
+          @if (selectedTimetable?.info) {
+            <button class="btn btn-sm btn-outline-secondary align" data-toggle="tooltip" title="Copy to clipboard" (click)="copyToClipboard(selectedTimetable?.info)">
+              <i class="fas fa-clipboard"></i>
+            </button>
+          }
+          </div>
+      </div>
+    }
 
-    Timetable failed with the following reason: 
-    <div class="row m-2 px-1 py-2 bg-secondary-subtle rounded align-items-center">
-      <code class="col-11">
-        {{ selectedTimetable?.info || 'No additional information provided' }}
-      </code>
-      <div class="col-1 d-flex align-items-center justify-content-end">
-        @if (selectedTimetable?.info) {
-          <button class="btn btn-sm btn-outline-secondary align" data-toggle="tooltip" title="Copy to clipboard" (click)="copyToClipboard(selectedTimetable?.info)">
-            <i class="fas fa-clipboard"></i>
-          </button>
-        }
-        </div>
-    </div>
   </div>
   <div class="modal-footer">
     <button type="button" class="btn btn-secondary" (click)="modal.close()">Close</button>
