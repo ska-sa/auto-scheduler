@@ -71,6 +71,11 @@ export class TimetablesComponent implements OnInit, OnDestroy {
     this.pollSub?.unsubscribe();
   }
 
+  copyToClipboard(text?: string): void {
+    navigator.clipboard.writeText(text || 'No additional information provided');
+    alert('Copied to clipboard!');
+  }
+
   private startPolling(): void {
     this.pollSub = interval(4000).subscribe(() => {
       if (this.timetables.some(t => t.status === 'pending')) {

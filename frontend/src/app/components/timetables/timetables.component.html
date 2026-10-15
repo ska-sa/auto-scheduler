@@ -197,10 +197,17 @@
     <hr>
 
     Timetable failed with the following reason: 
-    <div class="m-2 p-1 bg-secondary-subtle rounded">
-      <code>
+    <div class="row m-2 px-1 py-2 bg-secondary-subtle rounded align-items-center">
+      <code class="col-11">
         {{ selectedTimetable?.info || 'No additional information provided' }}
       </code>
+      <div class="col-1 d-flex align-items-center justify-content-end">
+        @if (selectedTimetable?.info) {
+          <button class="btn btn-sm btn-outline-secondary align" data-toggle="tooltip" title="Copy to clipboard" (click)="copyToClipboard(selectedTimetable?.info)">
+            <i class="fas fa-clipboard"></i>
+          </button>
+        }
+        </div>
     </div>
   </div>
   <div class="modal-footer">
