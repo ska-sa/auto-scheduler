@@ -113,6 +113,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
             date_created: td.date_created,
             date_modified: td.date_modified,
             status: td.status || "pending",
+            info: td.info,
           };
 
           this.timetables.push(newTimetable);

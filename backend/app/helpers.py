@@ -89,6 +89,7 @@ def run_timetable_generation(
                 date_created=create_timetable.date_created,
                 date_modified=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                 status=TimetableStatus.FAILED,
+                info=str(err),
             )
 
             db.replace_timetable(timetable_id, failed_timetable)

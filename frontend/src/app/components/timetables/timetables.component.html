@@ -76,10 +76,7 @@
             {{ timetable.id }}
           </div>
           <div class="col-3">
-            @if (timetable.status == 'failed') {
-              <i class="fa fa-exclamation-triangle" aria-hidden="true"></i>
-            }
-            {{ timetable.name }}
+            {{ timetable.name }} <i>{{ timetable.status === 'failed' ? '(Failed)' : '' }}</i>
           </div>
           <div class="col-1">
             {{ timetable.start_date | date:'yyyy-MM-dd' }}
@@ -113,10 +110,14 @@
                 <i class="fas fa-rotate"></i>
               </button>
             }
-            <button class="btn btn-sm btn-outline-primary m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Timetable Info" (click)="openInfoDialog(infoModal, timetable)">
-              <i class="fas fa-circle-info"></i>
+            <button class="btn btn-sm btn-outline-primary m-1 px-2" [class.btn-outline-danger]="timetable.status === 'failed'" [class.btn-outline-primary]="timetable.status !== 'failed'" data-toggle="tooltip" data-placement="bottom" title="Timetable Info" (click)="openInfoDialog(infoModal, timetable)">
+              @if (timetable.status === 'failed') {
+                <i class="fas fa-exclamation-triangle"></i>
+              } @else {
+                <i class="fas fa-circle-info"></i>
+              }
             </button>
-            <button class="btn btn-sm btn-outline-info m-1 px-2 align-text-center" data-toggle="tooltip" data-placement="bottom" title="View Details" (click)="router.navigate(['/user', 'timetables', timetable.id, 'details'])">
+            <button class="btn btn-sm btn-outline-dark m-1 px-2 align-text-center" data-toggle="tooltip" data-placement="bottom" title="View Details" (click)="router.navigate(['/user', 'timetables', timetable.id, 'details'])">
               <i class="fas fa-eye"></i>
             </button>
             
@@ -192,6 +193,15 @@
       <dt class="col-5">Date Modified</dt>
       <dd class="col-7">{{ formatDateTime($safeNavigationMigration(selectedTimetable?.date_modified)) }}</dd>
     </dl>
+
+    <hr>
+
+    Timetable failed with the following reason: 
+    <div class="m-2 p-1 bg-secondary-subtle rounded">
+      <code>
+        {{ selectedTimetable?.info || 'No additional information provided' }}
+      </code>
+    </div>
   </div>
   <div class="modal-footer">
     <button type="button" class="btn btn-secondary" (click)="modal.close()">Close</button>
