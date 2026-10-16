@@ -72,8 +72,13 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   }
 
   copyToClipboard(text?: string): void {
-    navigator.clipboard.writeText(text || 'No additional information provided');
-    alert('Copied to clipboard!');
+    navigator.clipboard.writeText(text || 'No additional information provided').then(
+      () => alert('Copied to clipboard!'),
+      (error) => {
+        console.error('Failed to copy to clipboard:', error);
+        alert('Failed to copy to clipboard');
+      }
+    );
   }
 
   private startPolling(): void {
