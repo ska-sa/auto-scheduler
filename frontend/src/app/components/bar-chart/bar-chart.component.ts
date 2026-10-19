@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { CanvasJSAngularChartsModule } from '@canvasjs/angular-charts';
 import { LSTWindowUtilization, LSTWindowUtilizationResponse } from '../../interfaces/lst-window-utilization';
 import { LSTWindowUtilizationService } from '../../services/lst-window-utilization.service';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-bar-chart',
@@ -75,7 +76,9 @@ export class BarChartComponent implements OnInit, OnChanges {
           this.isLoading = false;
         },
         error: (error: Error) => {
-          console.error('Failed to load LST window utilization', error);
+          if (!environment.production) {
+            console.error('Failed to load LST window utilization ', error);
+          }
           this.isLoading = false;
         }
       });

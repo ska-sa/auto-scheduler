@@ -92,8 +92,6 @@ def _process_observation_data(
         priority = int(obs.get("proposal_id", "SCI-20251103")[10:12])
         if priority == 7:
             priority = 1
-
-        # print(obs.get()priority)
         
         band = obs.get("instrument_band")
 

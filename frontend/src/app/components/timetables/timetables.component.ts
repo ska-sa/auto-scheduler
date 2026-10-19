@@ -10,6 +10,7 @@ import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { interval, Subscription, finalize } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { User } from '../../interfaces/user';
+import { environment } from '../../../environments/environment';
 
 interface Stats{ 
   summary: string;
@@ -71,6 +72,18 @@ export class TimetablesComponent implements OnInit, OnDestroy {
     this.pollSub?.unsubscribe();
   }
 
+  copyToClipboard(text?: string): void {
+    navigator.clipboard.writeText(text || 'No additional information provided').then(
+      () => alert('Copied to clipboard!'),
+      (error) => {
+        if (!environment.production) {
+          console.error('Failed to copy to clipboard:', error);
+        }
+        alert('Failed to copy to clipboard');
+      }
+    );
+  }
+
   private startPolling(): void {
     this.pollSub = interval(4000).subscribe(() => {
       if (this.timetables.some(t => t.status === 'pending')) {
@@ -87,8 +100,6 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   reloadTimetables(): void {
     this.timetableService.getTimetables().subscribe({
       next: (timetableData: TimetableModel[]) => {
-        console.log('Timetables loaded successfully:', timetableData);
-        console.log(`Logged in user full name: "${this.fullName}"`);
         this.timetables = []; 
         this.timetableStats = [];
 
@@ -123,7 +134,9 @@ export class TimetablesComponent implements OnInit, OnDestroy {
         this.isLoading = false;
       },
       error: (error) => {
-        console.error('Error loading timetables:', error);
+        if (!environment.production) {
+          console.error('Error loading timetables:', error);
+        }
       }
     });
   }
@@ -134,15 +147,33 @@ export class TimetablesComponent implements OnInit, OnDestroy {
         this.loadTimetables();
       },
       error: (error: Error) => {
-        console.error(error);
+        if (!environment.production) {
+          console.error(error);
+        }
+
       }
     });
   }
 
-  openInfoDialog(content: TemplateRef<any>, timetable: Timetable): void {
+  openInfoDialog(
+    content: TemplateRef<any>,
+    timetable: Timetable,
+    trigger: HTMLButtonElement
+  ): void {
     this.selectedTimetable = timetable;
-    this.modalService.open(content, { centered: true });
-  }
+
+    trigger.blur();
+
+    const modalRef = this.modalService.open(content, {
+      centered: true
+    });
+
+    modalRef.hidden.subscribe(() => {
+      if (trigger.isConnected) {
+        trigger.focus();
+      }
+    });
+}
 
   /** Formats a UTC "YYYY-MM-DD HH:MM:SS" timestamp for display in the viewer's local time. */
   formatDateTime(value?: string): string {
@@ -156,12 +187,13 @@ export class TimetablesComponent implements OnInit, OnDestroy {
       return
     this.timetableService.renameTimetable(timetableId, name).subscribe({
       next: (timetableModel: TimetableModel) => {
-        console.log(`Timetable ${timetableId} renamed successfully.`)
         this.loadTimetables();
         this.isLoading = false;
       },
       error: (error: Error) => {
-        console.error(error);
+        if (!environment.production) {
+          console.error(error);
+        }
         this.isLoading = false;
       },
     })
@@ -174,7 +206,11 @@ export class TimetablesComponent implements OnInit, OnDestroy {
       next: (updatedTimetable: TimetableModel) => {
         timetable.is_public = updatedTimetable.is_public;
       },
-      error: (error: Error) => console.error(error),
+      error: (error: Error) => {
+        if (!environment.production) {
+          console.error(error);
+        }
+      },
     });
   }
 
@@ -211,7 +247,9 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   addObservationsToTimetable(timetableId: number, proposals: Proposal[]): void {
     const timetable = this.timetables.find(t => t.id == timetableId);
     if (!timetable) {
-      console.error(`Timetable with ID ${timetableId} not found.`);
+        if (!environment.production) {
+          console.error(`Timetable with ID ${timetableId} not found.`);
+        }
       return;
     }
     const timetablesModel: TimetableModel = {
@@ -236,12 +274,13 @@ export class TimetablesComponent implements OnInit, OnDestroy {
       })
     ).subscribe({
       next: (updatedTimetable: TimetableModel) => {
-        console.log(`Timetable ${timetableId} updated successfully.`);
         this.loadTimetables();
         this.isLoading = false;
       },
       error: (error: Error) => {
-        console.error(error);
+        if (!environment.production) {
+          console.error(error);
+        }
         this.isLoading = false;
       }
     });
@@ -250,7 +289,9 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   rerunTimetable(timetableId: number): void {
     const timetable = this.timetables.find(t => t.id == timetableId);
     if (!timetable) {
-      console.error(`Timetable with ID ${timetableId} not found.`);
+      if (!environment.production) {
+        console.error(`Timetable with ID ${timetableId} not found.`);
+      }
       return;
     }
     const timetablesModel: TimetableModel = {
@@ -271,12 +312,13 @@ export class TimetablesComponent implements OnInit, OnDestroy {
     this.isLoading = true;
     this.timetableService.rerunTimetable(timetablesModel).subscribe({
       next: (timetableModel: TimetableModel) => {
-        console.log(`Timetable ${timetableId} updated successfully.`);
         this.loadTimetables();
         this.isLoading = false;
       },
       error: (error: Error) => {
-        console.error(error);
+        if (!environment.production) {
+          console.error(error);
+        }
         this.isLoading = false;
       }
     });
