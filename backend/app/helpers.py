@@ -80,7 +80,7 @@ def run_timetable_generation(
                 db.set_timetable_status(
                     timetable_id,
                     TimetableStatus.COMPLETED,
-                    info=f"Failed to add observations: {err}",
+                    info=str(err),
                 )
             except Exception:
                 logger.exception(
