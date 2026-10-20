@@ -32,6 +32,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   timetableStats: Record<string, Stats>[] = [];
   isLoading: boolean = true;
   selectedTimetable: Timetable | null = null;
+  viewedInfoKeys = this.loadViewedInfoKeys();
   canCreate = false;
   canUpdate = false;
   canDelete = false;
@@ -152,7 +153,23 @@ export class TimetablesComponent implements OnInit, OnDestroy {
 
   openInfoDialog(content: TemplateRef<any>, timetable: Timetable): void {
     this.selectedTimetable = timetable;
+    this.viewedInfoKeys.add(this.infoKey(timetable));
+    try {
+      localStorage.setItem('viewedTimetableInfo', JSON.stringify([...this.viewedInfoKeys]));
+    } catch {}
     this.modalService.open(content, { centered: true });
+  }
+
+  infoKey(timetable: Timetable): string {
+    return `${timetable.id}:${timetable.info ?? ''}`;
+  }
+
+  private loadViewedInfoKeys(): Set<string> {
+    try {
+      return new Set(JSON.parse(localStorage.getItem('viewedTimetableInfo') ?? '[]'));
+    } catch {
+      return new Set();
+    }
   }
 
   /** Formats a UTC "YYYY-MM-DD HH:MM:SS" timestamp for display in the viewer's local time. */

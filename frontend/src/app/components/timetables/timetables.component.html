@@ -112,7 +112,7 @@
             }
             <button class="btn btn-sm btn-outline-primary m-1 px-2" [class.btn-outline-danger]="timetable.status === 'failed'" [class.btn-outline-primary]="timetable.status !== 'failed'" data-toggle="tooltip" data-placement="bottom" title="Timetable Info" (click)="openInfoDialog(infoModal, timetable)">
               @if (timetable.status === 'failed' || timetable.info) {
-                <i class="fas fa-exclamation-triangle fa-beat-fade" style="--fa-beat-fade-opacity: 0.67; --fa-beat-fade-scale: 1.175;"></i>
+                <i class="fas fa-exclamation-triangle" [class.fa-beat-fade]="!viewedInfoKeys.has(infoKey(timetable))" style="--fa-beat-fade-opacity: 0.5; --fa-beat-fade-scale: 1.375;"></i>
               } @else {
                 <i class="fas fa-circle-info"></i>
               }
