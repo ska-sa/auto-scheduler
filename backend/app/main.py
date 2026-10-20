@@ -316,7 +316,7 @@ async def add_observations_to_timetable(timetable_id: int, timetable: TimetableM
             status=TimetableStatus.PENDING
         )
         timetable.status=TimetableStatus.PENDING
-        db.replace_timetable(timetable.id, timetable)
+        db.set_timetable_status(timetable_id, TimetableStatus.PENDING)
         scheduling_method = timetable.scheduling_method
 
         if scheduling_method == "genetic_algorithm":
