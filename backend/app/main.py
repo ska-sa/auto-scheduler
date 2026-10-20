@@ -337,6 +337,7 @@ async def add_observations_to_timetable(timetable_id: int, timetable: TimetableM
                 timetable_name=timetable.name,
                 timetable_id=timetable.id,
                 current_time=now,
+                rollback_on_failure=True,
             )
 
             return timetable
@@ -347,6 +348,7 @@ async def add_observations_to_timetable(timetable_id: int, timetable: TimetableM
                 timetable_name=timetable.name,
                 timetable_id=timetable.id,
                 current_time=now,
+                rollback_on_failure=True,
             )
 
             return timetable
