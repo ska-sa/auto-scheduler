@@ -111,8 +111,8 @@
               </button>
             }
             <button class="btn btn-sm btn-outline-primary m-1 px-2" [class.btn-outline-danger]="timetable.status === 'failed'" [class.btn-outline-primary]="timetable.status !== 'failed'" data-toggle="tooltip" data-placement="bottom" title="Timetable Info" (click)="openInfoDialog(infoModal, timetable)">
-              @if (timetable.status === 'failed') {
-                <i class="fas fa-exclamation-triangle"></i>
+              @if (timetable.status === 'failed' || timetable.info) {
+                <i class="fas fa-exclamation-triangle fa-beat-fade" style="--fa-beat-fade-opacity: 0.67; --fa-beat-fade-scale: 1.175;"></i>
               } @else {
                 <i class="fas fa-circle-info"></i>
               }
@@ -194,10 +194,14 @@
       <dd class="col-7">{{ formatDateTime($safeNavigationMigration(selectedTimetable?.date_modified)) }}</dd>
     </dl>
 
-    <!-- Show extra information if timetable failed -->
-    @if (selectedTimetable?.status === 'failed') {
+    <!-- Show extra information if timetable or the last update failed -->
+    @if (selectedTimetable?.status === 'failed' || selectedTimetable?.info) {
       <hr>
-      Timetable failed with the following reason: 
+      @if (selectedTimetable?.status === 'failed') {
+        Timetable failed with the following reason:
+      } @else {
+        Last attempt to add observations failed with the following reason:
+      }
       <div class="row m-2 px-1 py-2 bg-secondary-subtle rounded align-items-center">
         <code class="col-11">
           {{ selectedTimetable?.info || 'No additional information provided' }}
