@@ -274,13 +274,14 @@ async def rerun_timetable(timetable_id: int, timetable: TimetableModel):
     response_model=TimetableModel | None,
     dependencies=[Depends(RequireRole(TIMETABLE_UPDATE))],
 )
-async def add_observations_to_timetable(timetable_id: int, timetable: TimetableModel, background_tasks: BackgroundTasks):
+async def add_observations_to_timetable(timetable_id: int, timetable: TimetableModel, background_tasks: BackgroundTasks, added_csv_filename: str = ""):
     """
     Add more observations to an existing timetable.
 
     Args:
         timetable_id (int): ID of the timetable to be updated.
         timetable (TimetableModel): Updated timetable data.
+        added_csv_filename (str): Name of the CSV file the new observations came from.
 
     Returns:
         JSON object of the updated timetable.
@@ -338,6 +339,7 @@ async def add_observations_to_timetable(timetable_id: int, timetable: TimetableM
                 timetable_id=timetable.id,
                 current_time=now,
                 rollback_on_failure=True,
+                added_csv_filename=added_csv_filename,
             )
 
             return timetable
@@ -349,6 +351,7 @@ async def add_observations_to_timetable(timetable_id: int, timetable: TimetableM
                 timetable_id=timetable.id,
                 current_time=now,
                 rollback_on_failure=True,
+                added_csv_filename=added_csv_filename,
             )
 
             return timetable

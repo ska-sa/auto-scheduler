@@ -22,6 +22,7 @@ def run_timetable_generation(
     timetable_id: int,
     current_time: str,
     rollback_on_failure: bool = False,
+    added_csv_filename: str = "",
 ):
     try:
         start_date = date.fromisoformat(create_timetable.start_date)
@@ -80,7 +81,7 @@ def run_timetable_generation(
                 db.set_timetable_status(
                     timetable_id,
                     TimetableStatus.COMPLETED,
-                    info=str(err),
+                    info=f"{added_csv_filename}: {err}" if added_csv_filename else str(err),
                 )
             except Exception:
                 logger.exception(

@@ -224,19 +224,19 @@ export class TimetablesComponent implements OnInit, OnDestroy {
 
     try {
       const proposals = await parseProposalCsv(file);
-      this.addObservationsToTimetable(timetableId, proposals);
+      this.addObservationsToTimetable(timetableId, proposals, file.name);
     } catch (error) {
-      this.csvError =
+      this.csvError = `${file.name}: ${
         error instanceof Error
           ? error.message
-          : 'Failed to process CSV file.';
+          : 'Failed to process CSV file.'}`;
 
       input.value = '';
     }
   }
 
 
-  addObservationsToTimetable(timetableId: number, proposals: Proposal[]): void {
+  addObservationsToTimetable(timetableId: number, proposals: Proposal[], csvFilename: string): void {
     const timetable = this.timetables.find(t => t.id == timetableId);
     if (!timetable) {
       console.error(`Timetable with ID ${timetableId} not found.`);
@@ -258,7 +258,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
       status: timetable.status,
     };
     this.isLoading = true;
-    this.timetableService.addObservationsToTimetable(timetableId, timetablesModel).pipe(
+    this.timetableService.addObservationsToTimetable(timetableId, timetablesModel, csvFilename).pipe(
       finalize(() => {
         this.isLoading = false;
       })
