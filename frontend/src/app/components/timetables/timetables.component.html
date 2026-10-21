@@ -71,12 +71,12 @@
           </div>
         </div>
       } @else {
-        <div class="row px-1 py-2 border-bottom" [class.bg-secondary-subtle]="timetable.is_public === 'No'" [class.text-secondary]="timetable.is_public === 'No'">
+        <div class="row px-1 py-2 border-bottom" [class.bg-secondary-subtle]="timetable.is_public === 'No' && timetable.status !== 'failed'" [class.text-secondary]="timetable.is_public === 'No' && timetable.status !== 'failed'" [class.bg-warning]="timetable.status === 'failed'" [class.text-danger]="timetable.status === 'failed'">
           <div class="col-1 col-md-1">
             {{ timetable.id }}
           </div>
           <div class="col-3">
-            {{ timetable.name }}
+            {{ timetable.name }} <i>{{ timetable.status === 'failed' ? '(Failed)' : '' }}</i>
           </div>
           <div class="col-1">
             {{ timetable.start_date | date:'yyyy-MM-dd' }}
@@ -105,25 +105,29 @@
             </span>
           </div>
           <div class="col-2 text-end">
-            @if (canUpdate && timetable.scheduling_method === 'genetic_algorithm') {
+            @if (canUpdate && timetable.scheduling_method === 'genetic_algorithm' && timetable.status !== 'failed') {
               <button class="btn btn-sm btn-outline-secondary m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Run Again" (click)="rerunTimetable(timetable.id)">
                 <i class="fas fa-rotate"></i>
               </button>
             }
-            <button class="btn btn-sm btn-outline-primary m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Timetable Info" (click)="openInfoDialog(infoModal, timetable)">
-              <i class="fas fa-circle-info"></i>
+            <button class="btn btn-sm btn-outline-primary m-1 px-2" [class.btn-outline-danger]="timetable.status === 'failed'" [class.btn-outline-primary]="timetable.status !== 'failed'" data-toggle="tooltip" data-placement="bottom" title="Timetable Info" (click)="openInfoDialog(infoModal, timetable)">
+              @if (timetable.status === 'failed' || timetable.info) {
+                <i class="fas fa-exclamation-triangle" [class.fa-beat-fade]="!viewedInfoKeys.has(infoKey(timetable))" style="--fa-beat-fade-opacity: 0.5; --fa-beat-fade-scale: 1.375;"></i>
+              } @else {
+                <i class="fas fa-circle-info"></i>
+              }
             </button>
-            <button class="btn btn-sm btn-outline-info m-1 px-2 align-text-center" data-toggle="tooltip" data-placement="bottom" title="View Details" (click)="router.navigate(['/user', 'timetables', timetable.id, 'details'])">
+            <button class="btn btn-sm btn-outline-dark m-1 px-2 align-text-center" data-toggle="tooltip" data-placement="bottom" title="View Details" (click)="router.navigate(['/user', 'timetables', timetable.id, 'details'])">
               <i class="fas fa-eye"></i>
             </button>
             
-            @if (isCreator(timetable.created_by)) {
+            @if (isCreator(timetable.created_by) && timetable.status !== 'failed') {
               <button class="btn btn-sm btn-outline-secondary m-1 px-2" data-toggle="tooltip" data-placement="bottom" [title]="timetable.is_public === 'Yes' ? 'Make Private' : 'Make Public'" (click)="toggleVisibility(timetable)">
                 <i [class]="timetable.is_public === 'Yes' ? 'fas fa-globe' : 'fas fa-lock'"></i>
               </button>
             }
 
-            @if (canUpdate) {
+            @if (canUpdate && timetable.status !== 'failed') {
               <button class="btn btn-sm btn-outline-dark m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Rename Timetable" (click)="renameTimetable(timetable.id)">
                 <i class="fas fa-pen"></i>
               </button>
@@ -189,6 +193,29 @@
       <dt class="col-5">Date Modified</dt>
       <dd class="col-7">{{ formatDateTime($safeNavigationMigration(selectedTimetable?.date_modified)) }}</dd>
     </dl>
+
+    <!-- Show extra information if timetable or the last update failed -->
+    @if (selectedTimetable?.status === 'failed' || selectedTimetable?.info) {
+      <hr>
+      @if (selectedTimetable?.status === 'failed') {
+        Timetable failed with the following reason:
+      } @else {
+        Last attempt to add observations failed with the following reason:
+      }
+      <div class="row m-2 px-1 py-2 bg-secondary-subtle rounded align-items-center">
+        <code class="col-11">
+          {{ selectedTimetable?.info || 'No additional information provided' }}
+        </code>
+        <div class="col-1 d-flex align-items-center justify-content-end">
+          @if (selectedTimetable?.info) {
+            <button class="btn btn-sm btn-outline-secondary align" data-toggle="tooltip" title="Copy to clipboard" (click)="copyToClipboard(selectedTimetable?.info)">
+              <i class="fas fa-clipboard"></i>
+            </button>
+          }
+          </div>
+      </div>
+    }
+
   </div>
   <div class="modal-footer">
     <button type="button" class="btn btn-secondary" (click)="modal.close()">Close</button>
