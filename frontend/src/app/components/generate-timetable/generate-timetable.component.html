@@ -312,8 +312,7 @@
 
     <!-- Full-screen loading overlay while generating -->
     @if (isLoading) {
-      <div class="position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center"
-        style="background: rgba(0,0,0,0.45); z-index: 2000;">
+      <div class="loading-overlay">
         <div class="text-center text-white">
           <div class="spinner-border" role="status" aria-hidden="true"></div>
           <div class="mt-3"><strong>Generating timetable — please wait...</strong></div>
