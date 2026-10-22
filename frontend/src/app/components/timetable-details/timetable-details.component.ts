@@ -1,6 +1,6 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CalendarComponent } from '../calendar/calendar.component';
-import { ActivatedRoute, ParamMap } from '@angular/router';
+import { ActivatedRoute, ParamMap, RouterLink } from '@angular/router';
 import { Timetable } from '../../interfaces/timetable';
 import { TimetableService } from '../../services/timetable.service';
 import { TimetableModel } from '../../interfaces/timetable-model';
@@ -17,6 +17,7 @@ import { environment } from '../../../environments/environment';
     CommonModule,
     BarChartComponent,
     CalendarComponent,
+    RouterLink,
   ],
   templateUrl: './timetable-details.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
