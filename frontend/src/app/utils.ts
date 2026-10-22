@@ -1,3 +1,4 @@
+import { environment } from '../environments/environment';
 import { Proposal } from './interfaces/proposal';
 import { ProposalModel } from './interfaces/proposal-model';
 import { UnavailableTime } from './interfaces/unavailable-time';
@@ -98,7 +99,9 @@ export function parseProposalCsv(file: File): Promise<Proposal[]> {
 
       complete: result => {
         if (result.errors.length > 0) {
-          console.error(result.errors);
+          if (!environment.production) {
+            console.error('Failed to parse CSV file ', result.errors);
+          }
           reject(new Error('Failed to parse CSV file.'));
           return;
         }
@@ -123,7 +126,9 @@ export function parseProposalCsv(file: File): Promise<Proposal[]> {
       },
 
       error: error => {
-        console.error(error);
+        if (!environment.production) {
+          console.error('Error reading CSV file. ', error);
+        }
         reject(new Error('Error reading CSV file.'));
       }
     });

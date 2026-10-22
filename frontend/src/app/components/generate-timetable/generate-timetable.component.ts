@@ -11,6 +11,7 @@ import { proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parsePr
 import { UnavailableTime } from '../../interfaces/unavailable-time';
 import { AuthService } from '../../services/auth.service';
 import { customRepeatLabel, generateRepeatedUnavailableTimes, UnavailableTimeGenerator } from '../../interfaces/unavailable-time-generator';
+import { environment } from '../../../environments/environment';
 
 interface CustomRepeatDraft {
   index: number;
@@ -593,7 +594,9 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
         this.router.navigate(['user', 'timetables']);
       },
       error: (err) => {
-        console.error('Generate error:', err);
+        if (!environment.production) {
+          console.error('Generate error:', err);
+        }
         alert('Failed to generate timetable. See console for details.');
         this.isLoading = false;
       }

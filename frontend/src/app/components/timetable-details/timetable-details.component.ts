@@ -9,6 +9,7 @@ import { ProposalModel } from '../../interfaces/proposal-model';
 import { CommonModule } from '@angular/common';
 import { proposalModelToProposal, unavailableTimeModelToUnavailableTime } from '../../utils';
 import { BarChartComponent } from '../bar-chart/bar-chart.component';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-timetable-details',
@@ -272,7 +273,9 @@ loadTimetable(): void {
 
     },
     error: (error: Error) => {
-      console.error(error);
+      if (!environment.production) {
+        console.error( error);
+      }
     }
   });
   }
