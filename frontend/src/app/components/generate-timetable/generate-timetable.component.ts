@@ -7,7 +7,7 @@ import { Proposal } from '../../interfaces/proposal';
 import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { NgbDropdownModule, NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
-import { proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseProposalCsv } from '../../utils';
+import { getProposalSchedulability, proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseProposalCsv } from '../../utils';
 import { UnavailableTime } from '../../interfaces/unavailable-time';
 import { AuthService } from '../../services/auth.service';
 import { customRepeatLabel, generateRepeatedUnavailableTimes, UnavailableTimeGenerator } from '../../interfaces/unavailable-time-generator';
@@ -67,49 +67,6 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
 
   // Step
   step: number = 1;
-
-  // Define schedulability rules as functions that return error messages or null if schedulable
-  schedulabilityRules: Record<string, (p: any) => string | null> = {
-    ZERO_DURATION: (p: Proposal) =>
-      p.simulated_duration <= 0
-        ? 'Simulated duration cannot be zero or negative. Value: ' + p.simulated_duration
-        : null,
-
-    PREFERRED_OUTSIDE_RANGE: (p: Proposal) => {
-      const starts = p.preferred_dates_start_date || [];
-      const ends = p.preferred_dates_end_date || [];
-
-      const startDate = this.generateTimetableForm.get('startDate')?.value;
-      const endDate = this.generateTimetableForm.get('endDate')?.value;
-
-      if (!startDate || !endDate) return null;
-
-      const sd = new Date(startDate);
-      const ed = new Date(endDate);
-
-      let hasOverlap = false;
-      const preferredRanges: string[] = [];
-
-      for (let i = 0; i < starts.length; i++) {
-        const ps = starts[i];
-        const pe = ends[i];
-        if (!ps || !pe) continue;
-
-        preferredRanges.push(
-          `${ps.toISOString().split('T')[0]} - ${pe.toISOString().split('T')[0]}`
-        );
-
-        if (ps <= ed && pe >= sd) {
-          hasOverlap = true;
-          break;
-        }
-      }
-
-      return hasOverlap || preferredRanges.length === 0
-        ? null
-        : `No preferred date range overlaps with timetable range. Timetable: ${sd.toISOString().split('T')[0]} - ${ed.toISOString().split('T')[0]}. Preferred: ${preferredRanges.join(", ")}`;
-    },
-  };
 
   constructor(
     private fb: FormBuilder,
@@ -238,26 +195,11 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   }
 
   isSchedulable(index: number) {
-    const p = this.proposals[index];
-    const reasons: any = {};
-
-    if (!p) {
-      return { schedulable: true, reasons };
-    }
-
-    Object.entries(this.schedulabilityRules).forEach(
-      ([key, ruleFn]) => {
-        const reason = ruleFn(p);
-        if (reason) {
-          reasons[key] = reason;
-        }
-      }
+    return getProposalSchedulability(
+      this.proposals[index],
+      this.generateTimetableForm.get('startDate')?.value,
+      this.generateTimetableForm.get('endDate')?.value,
     );
-
-    return {
-      schedulable: Object.keys(reasons).length === 0,
-      reasons,
-    };
   }
 
   isHighlighted(index: number): boolean {
@@ -576,7 +518,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       proposals: selectedProposals,
       scheduling_method: this.generateTimetableForm.get('schedulingMethod')?.value ?? 'genetic_algorithm',
       created_by: this.createdBy,
-      csv_filename: this.generateTimetableForm.get('proposalCsv')?.value?.name ?? '',
+      csv_filenames: [this.generateTimetableForm.get('proposalCsv')?.value?.name].filter(Boolean),
       status: "pending",
     };
 

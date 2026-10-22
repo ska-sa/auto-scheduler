@@ -5,7 +5,7 @@ import { TimetableService } from '../../services/timetable.service';
 import { CommonModule } from '@angular/common';
 import { Proposal } from '../../interfaces/proposal';
 import { TimetableModel } from '../../interfaces/timetable-model';
-import { proposalModelToProposal, proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseUtcDateTime, parseProposalCsv } from '../../utils';
+import { getProposalSchedulability, proposalModelToProposal, proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseUtcDateTime, parseProposalCsv } from '../../utils';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { interval, Subscription, finalize } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
@@ -109,7 +109,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
               label: ut.label || ''
             })),
             created_by: td.created_by,
-            csv_filename: td.csv_filename,
+            csv_filenames: td.csv_filenames,
             date_created: td.date_created,
             date_modified: td.date_modified,
             status: td.status || "pending",
@@ -196,7 +196,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
 
     try {
       const proposals = await parseProposalCsv(file);
-      this.addObservationsToTimetable(timetableId, proposals);
+      this.addObservationsToTimetable(timetableId, proposals, file.name);
     } catch (error) {
       this.csvError =
         error instanceof Error
@@ -208,12 +208,25 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   }
 
 
-  addObservationsToTimetable(timetableId: number, proposals: Proposal[]): void {
+  addObservationsToTimetable(
+    timetableId: number,
+    proposals: Proposal[],
+    csvFilename: string,
+  ): void {
     const timetable = this.timetables.find(t => t.id == timetableId);
     if (!timetable) {
       console.error(`Timetable with ID ${timetableId} not found.`);
       return;
     }
+    const schedulableProposals = proposals.filter(proposal =>
+      getProposalSchedulability(
+        proposal,
+        timetable.start_date,
+        timetable.end_date,
+      ).schedulable
+    );
+    if (schedulableProposals.length === 0) return;
+
     const timetablesModel: TimetableModel = {
       id: timetable.id,
       name: timetable.name,
@@ -221,10 +234,10 @@ export class TimetablesComponent implements OnInit, OnDestroy {
       end_date: timetable.end_date.toISOString().slice(0, 10),
       is_public: timetable.is_public,
       unavailable_times: timetable.unavailable_times.map(unavailableTimeToUnavailableTimeModel),
-      proposals: [...timetable.proposals, ...proposals].map(p => proposalToProposalModel(p)),
+      proposals: [...timetable.proposals, ...schedulableProposals].map(p => proposalToProposalModel(p)),
       scheduling_method: timetable.scheduling_method,
       created_by: timetable.created_by,
-      csv_filename: timetable.csv_filename,
+      csv_filenames: [...(timetable.csv_filenames ?? []), csvFilename],
       date_created: timetable.date_created,
       date_modified: timetable.date_modified,
       status: timetable.status,
@@ -263,7 +276,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
       proposals: timetable.proposals.map(p => proposalToProposalModel(p)),
       scheduling_method: timetable.scheduling_method,
       created_by: timetable.created_by,
-      csv_filename: timetable.csv_filename,
+      csv_filenames: timetable.csv_filenames,
       date_created: timetable.date_created,
       date_modified: timetable.date_modified,
       status: timetable.status,
