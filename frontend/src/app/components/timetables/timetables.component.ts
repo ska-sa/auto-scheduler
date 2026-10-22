@@ -33,6 +33,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   timetableStats: Record<string, Stats>[] = [];
   isLoading: boolean = true;
   selectedTimetable: Timetable | null = null;
+  viewedInfoKeys = this.loadViewedInfoKeys();
   canCreate = false;
   canUpdate = false;
   canDelete = false;
@@ -124,6 +125,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
             date_created: td.date_created,
             date_modified: td.date_modified,
             status: td.status || "pending",
+            info: td.info,
           };
 
           this.timetables.push(newTimetable);
@@ -161,6 +163,10 @@ export class TimetablesComponent implements OnInit, OnDestroy {
     trigger: HTMLButtonElement
   ): void {
     this.selectedTimetable = timetable;
+    this.viewedInfoKeys.add(this.infoKey(timetable));
+    try {
+      localStorage.setItem('viewedTimetableInfo', JSON.stringify([...this.viewedInfoKeys]));
+    } catch {}
 
     trigger.blur();
 
@@ -174,6 +180,18 @@ export class TimetablesComponent implements OnInit, OnDestroy {
       }
     });
 }
+
+  infoKey(timetable: Timetable): string {
+    return `${timetable.id}:${timetable.info ?? ''}`;
+  }
+
+  private loadViewedInfoKeys(): Set<string> {
+    try {
+      return new Set(JSON.parse(localStorage.getItem('viewedTimetableInfo') ?? '[]'));
+    } catch {
+      return new Set();
+    }
+  }
 
   /** Formats a UTC "YYYY-MM-DD HH:MM:SS" timestamp for display in the viewer's local time. */
   formatDateTime(value?: string): string {
@@ -232,19 +250,19 @@ export class TimetablesComponent implements OnInit, OnDestroy {
 
     try {
       const proposals = await parseProposalCsv(file);
-      this.addObservationsToTimetable(timetableId, proposals);
+      this.addObservationsToTimetable(timetableId, proposals, file.name);
     } catch (error) {
-      this.csvError =
+      this.csvError = `${file.name}: ${
         error instanceof Error
           ? error.message
-          : 'Failed to process CSV file.';
+          : 'Failed to process CSV file.'}`;
 
       input.value = '';
     }
   }
 
 
-  addObservationsToTimetable(timetableId: number, proposals: Proposal[]): void {
+  addObservationsToTimetable(timetableId: number, proposals: Proposal[], csvFilename: string): void {
     const timetable = this.timetables.find(t => t.id == timetableId);
     if (!timetable) {
         if (!environment.production) {
@@ -268,7 +286,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
       status: timetable.status,
     };
     this.isLoading = true;
-    this.timetableService.addObservationsToTimetable(timetableId, timetablesModel).pipe(
+    this.timetableService.addObservationsToTimetable(timetableId, timetablesModel, csvFilename).pipe(
       finalize(() => {
         this.isLoading = false;
       })

@@ -16,4 +16,5 @@ export interface Timetable {
     csv_filename?: string;
     date_created?: string;
     date_modified?: string;
+    info?: string;
 }

@@ -116,6 +116,14 @@ def update_timetable_visibility(timetable_id: int, is_public: str):
     )
 
 
+def set_timetable_status(timetable_id: int, status: TimetableStatus, info: str = ""):
+    return timetable_collection.find_one_and_update(
+        filter={"id": timetable_id},
+        update={"$set": {"status": status, "info": info}},
+        return_document=ReturnDocument.AFTER,
+    )
+
+
 def delete_timetable(timetable_id: int):
     return timetable_collection.find_one_and_delete({"id": timetable_id})
 
