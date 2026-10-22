@@ -13,7 +13,7 @@ export interface Timetable {
     scheduling_method: string;
     status: "pending" | "completed" | "failed";
     created_by?: string;
-    csv_filenames?: string[];
+    csv_filename?: string;
     date_created?: string;
     date_modified?: string;
 }

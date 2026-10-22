@@ -36,7 +36,7 @@ def run_timetable_generation(
                 proposals=create_timetable.proposals,
                 unavailable_times=create_timetable.unavailable_times,
                 created_by=create_timetable.created_by,
-                csv_filenames=create_timetable.csv_filenames,
+                csv_filename=create_timetable.csv_filename,
                 date_created=create_timetable.date_created,
                 date_modified=current_time,
             )
@@ -85,7 +85,7 @@ def run_timetable_generation(
                 unavailable_times=create_timetable.unavailable_times,
                 scheduling_method=create_timetable.scheduling_method,
                 created_by=create_timetable.created_by,
-                csv_filenames=create_timetable.csv_filenames,
+                csv_filename=create_timetable.csv_filename,
                 date_created=create_timetable.date_created,
                 date_modified=datetime.date(datetime.now()),
                 status=TimetableStatus.FAILED,

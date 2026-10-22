@@ -1,7 +1,7 @@
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict
 from .proposal_model import ProposalModel
 from .unavailable_time_model import UnavailableTimeModel
 
@@ -28,17 +28,9 @@ class CreateTimetableModel(BaseModel):
         "genetic_algorithm"  # "genetic_algorithm" or "reinforcement_learning"
     )
     created_by: str
-    csv_filenames: list[str] = Field(default_factory=list)
+    csv_filename: str
     date_created: str = ""
     date_modified: str = ""
-
-    @field_validator("csv_filenames", mode="before")
-    @classmethod
-    def convert_csv_filenames_to_list(cls, value):
-        """Convert filenames stored by older timetables to a list."""
-        if isinstance(value, str):
-            return [value] if value else []
-        return value or []
 
 
 class TimetableModel(CreateTimetableModel):
