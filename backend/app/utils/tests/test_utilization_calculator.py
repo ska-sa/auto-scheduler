@@ -116,7 +116,7 @@ def make_timetable(
         unavailable_times=unavailable_times or [],
         scheduling_method="genetic_algorithm",
         created_by="tester",
-        csv_filename="sample.csv",
+        csv_filenames=["sample.csv"],
         date_created="2023-01-01T00:00:00",
         date_modified="2023-01-01T00:00:00",
     )

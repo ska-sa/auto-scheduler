@@ -180,8 +180,8 @@
       <dt class="col-5">Is Public?</dt>
       <dd class="col-7">{{ selectedTimetable?.is_public }}</dd>
 
-      <dt class="col-5">CSV Filename</dt>
-      <dd class="col-7">{{ selectedTimetable?.csv_filename || '-' }}</dd>
+      <dt class="col-5">CSV Files</dt>
+      <dd class="col-7">{{ selectedTimetable?.csv_filenames?.join(', ') || '-' }}</dd>
 
       <dt class="col-5">Date Created</dt>
       <dd class="col-7">{{ formatDateTime($safeNavigationMigration(selectedTimetable?.date_created)) }}</dd>

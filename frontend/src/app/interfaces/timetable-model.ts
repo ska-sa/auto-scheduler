@@ -13,7 +13,7 @@ export interface TimetableModel {
     scheduling_method: string; // default: 'genetic_algorithm'
     status: "pending" | "completed" | "failed";
     created_by?: string;
-    csv_filename?: string;
+    csv_filenames?: string[];
     date_created?: string;
     date_modified?: string;
 }

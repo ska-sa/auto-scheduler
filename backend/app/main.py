@@ -183,7 +183,7 @@ async def create_timetable(create_timetable: CreateTimetableModel, background_ta
         unavailable_times=create_timetable.unavailable_times,
         scheduling_method=create_timetable.scheduling_method,
         created_by=create_timetable.created_by,
-        csv_filename=create_timetable.csv_filename,
+        csv_filenames=create_timetable.csv_filenames,
         date_created=now,
         date_modified=now,
         status=TimetableStatus.PENDING
@@ -310,7 +310,7 @@ async def add_observations_to_timetable(timetable_id: int, timetable: TimetableM
             unavailable_times=timetable.unavailable_times,
             scheduling_method=timetable.scheduling_method,
             created_by=timetable.created_by,
-            csv_filename=timetable.csv_filename,
+            csv_filenames=timetable.csv_filenames,
             date_created=timetable.date_created,
             date_modified=now,
             status=TimetableStatus.PENDING

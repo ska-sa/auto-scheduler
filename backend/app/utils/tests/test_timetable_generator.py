@@ -88,7 +88,7 @@ PROPOSAL_MODELS: list[ProposalModel] = [
                 is_public="Yes",
                 proposals=PROPOSAL_MODELS[:2],
                 created_by="tester",
-                csv_filename="sample.csv",
+                csv_filenames=["sample.csv"],
             ),
             TimetableModel(
                 id=1,
@@ -98,7 +98,7 @@ PROPOSAL_MODELS: list[ProposalModel] = [
                 is_public="Yes",
                 proposals=PROPOSAL_MODELS[:2],
                 created_by="tester",
-                csv_filename="sample.csv",
+                csv_filenames=["sample.csv"],
                 date_created="2023-01-01T00:00:00",
                 date_modified="2023-01-01T00:00:00",
             ),
@@ -109,7 +109,7 @@ PROPOSAL_MODELS: list[ProposalModel] = [
                 end_date="2023-09-05",
                 proposals=[],
                 created_by="tester",
-                csv_filename="sample2.csv",
+                csv_filenames=["sample2.csv"],
             ),
             TimetableModel(
                 id=1,
@@ -118,7 +118,7 @@ PROPOSAL_MODELS: list[ProposalModel] = [
                 end_date="2023-09-05",
                 proposals=[],
                 created_by="tester",
-                csv_filename="sample2.csv",
+                csv_filenames=["sample2.csv"],
                 date_created="2023-01-01T00:00:00",
                 date_modified="2023-01-01T00:00:00",
             ),
@@ -204,7 +204,7 @@ def test_generate_timetable_returns_unavailable_times():
         proposals=PROPOSAL_MODELS,
         unavailable_times=unavailable_times,
         created_by="tester",
-        csv_filename="sample.csv",
+        csv_filenames=["sample.csv"],
     )
     generated_timetable = generate_timetable(1, "Test Timetable", create_timetable)
 
@@ -238,7 +238,7 @@ def test_generate_timetable_respects_unavailable_times():
         proposals=PROPOSAL_MODELS,
         unavailable_times=unavailable_times,
         created_by="tester",
-        csv_filename="sample.csv",
+        csv_filenames=["sample.csv"],
     )
     generated_timetable = generate_timetable(1, "Test Timetable", create_timetable)
 
@@ -268,7 +268,7 @@ def test_generate_timetable_respects_unavailable_times():
             end_date="2023-10-31",
             proposals=PROPOSAL_MODELS[1:],
             created_by="tester",
-            csv_filename="sample.csv",
+            csv_filenames=["sample.csv"],
             date_created="2023-01-01T00:00:00",
             date_modified="2023-01-01T00:00:00",
         ),
@@ -286,7 +286,7 @@ def test_generate_timetable_respects_unavailable_times():
                 ),
             ],
             created_by="tester",
-            csv_filename="sample2.csv",
+            csv_filenames=["sample2.csv"],
             date_created="2023-01-01T00:00:00",
             date_modified="2023-01-01T00:00:00",
         ),
@@ -297,7 +297,7 @@ def test_generate_timetable_respects_unavailable_times():
             end_date="2023-12-15",
             proposals=[],
             created_by="tester",
-            csv_filename="sample3.csv",
+            csv_filenames=["sample3.csv"],
             date_created="2023-01-01T00:00:00",
             date_modified="2023-01-01T00:00:00",
         ),

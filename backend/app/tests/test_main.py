@@ -212,7 +212,7 @@ def make_timetable(
         unavailable_times=create_model.unavailable_times,
         scheduling_method=create_model.scheduling_method,
         created_by=create_model.created_by,
-        csv_filename=create_model.csv_filename,
+        csv_filenames=create_model.csv_filenames,
         date_created="2023-01-01T00:00:00",
         date_modified="2023-01-01T00:00:00",
     )
@@ -297,7 +297,7 @@ def mock_authenticated_user():
                 "end_date": "2023-10-31",
                 "scheduling_method": "genetic_algorithm",
                 "created_by": "tester",
-                "csv_filename": "sample.csv",
+                "csv_filenames": ["sample.csv"],
                 "proposals": jsonable_encoder(PROPOSAL_MODELS[:2]),
                 "unavailable_times": [],
             }
@@ -308,7 +308,7 @@ def mock_authenticated_user():
                 "end_date": "2024-11-30",
                 "scheduling_method": "genetic_algorithm",
                 "created_by": "tester",
-                "csv_filename": "sample2.csv",
+                "csv_filenames": ["sample2.csv"],
                 "proposals": jsonable_encoder(PROPOSAL_MODELS),
                 "unavailable_times": [],
             }
@@ -319,7 +319,7 @@ def mock_authenticated_user():
                 "end_date": "2023-12-15",
                 "scheduling_method": "genetic_algorithm",
                 "created_by": "tester",
-                "csv_filename": "sample3.csv",
+                "csv_filenames": ["sample3.csv"],
                 "proposals": jsonable_encoder([]),
                 "unavailable_times": [],
             }
@@ -331,7 +331,7 @@ def mock_authenticated_user():
                 "end_date": "2023-10-03",
                 "scheduling_method": "genetic_algorithm",
                 "created_by": "tester",
-                "csv_filename": "sample3.csv",
+                "csv_filenames": ["sample3.csv"],
                 "proposals": jsonable_encoder(PROPOSAL_MODELS[:2]),
                 "unavailable_times": jsonable_encoder(UNAVAILABLE_TIMES),
             }
@@ -359,7 +359,7 @@ def test_create_timetable(create_timetable_json: str):
         assert data["end_date"] == parsed["end_date"]
         assert data["is_public"] == parsed["is_public"]
         assert data["created_by"] == parsed["created_by"]
-        assert data["csv_filename"] == parsed["csv_filename"]
+        assert data["csv_filenames"] == parsed["csv_filenames"]
         assert len(data["proposals"]) == len(parsed["proposals"])
         assert len(data["unavailable_times"]) == len(parsed["unavailable_times"])
 
@@ -372,7 +372,7 @@ def test_get_timetables():
             end_date="2023-10-31",
             proposals=PROPOSAL_MODELS[:2],
             created_by="tester",
-            csv_filename="sample.csv",
+            csv_filenames=["sample.csv"],
         ),
         CreateTimetableModel(
             start_date="2024-11-01",
@@ -380,14 +380,14 @@ def test_get_timetables():
             proposals=PROPOSAL_MODELS,
             unavailable_times=UNAVAILABLE_TIMES,
             created_by="tester",
-            csv_filename="sample2.csv",
+            csv_filenames=["sample2.csv"],
         ),
         CreateTimetableModel(
             start_date="2023-12-01",
             end_date="2023-12-15",
             proposals=[],
             created_by="tester",
-            csv_filename="sample3.csv",
+            csv_filenames=["sample3.csv"],
         ),
     ]
 
@@ -428,21 +428,21 @@ def test_delete_timetable(timetable_id: int):
             end_date="2023-10-31",
             proposals=PROPOSAL_MODELS[:2],
             created_by="tester",
-            csv_filename="sample.csv",
+            csv_filenames=["sample.csv"],
         ),
         CreateTimetableModel(
             start_date="2024-11-01",
             end_date="2024-11-30",
             proposals=PROPOSAL_MODELS,
             created_by="tester",
-            csv_filename="sample2.csv",
+            csv_filenames=["sample2.csv"],
         ),
         CreateTimetableModel(
             start_date="2023-12-01",
             end_date="2023-12-15",
             proposals=[],
             created_by="tester",
-            csv_filename="sample3.csv",
+            csv_filenames=["sample3.csv"],
         ),
     ]
 

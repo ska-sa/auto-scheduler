@@ -116,7 +116,7 @@ def generate_timetable(
         unavailable_times=create_timetable.unavailable_times,
         scheduling_method=create_timetable.scheduling_method,
         created_by=create_timetable.created_by,
-        csv_filename=create_timetable.csv_filename,
+        csv_filenames=create_timetable.csv_filenames,
         date_created=create_timetable.date_created,
         date_modified=current_time,
     )
