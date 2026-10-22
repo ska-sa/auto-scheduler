@@ -252,8 +252,6 @@ if __name__ == '__main__':
         
         except FileNotFoundError:
             print(f"Error: File not found at '{filename}'.")
-        # except Exception as e:
-        #     print(f"An error occurred while running from file '{filename}': {e}")
 
     else:
         # No file provided. Run the default dictionary example with sorting.

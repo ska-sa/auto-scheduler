@@ -3,6 +3,7 @@ import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { User } from '../../interfaces/user';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-navbar',
@@ -32,7 +33,9 @@ export class NavbarComponent implements OnInit{
         this.id = Number(paramMap.get('id'));
       },
       error: (error: Error) => {
-        console.log(error);
+          if (!environment.production) {
+            console.error('Failed to read timetable ID:', error);
+          }
       }
     });
 

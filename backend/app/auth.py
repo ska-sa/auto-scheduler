@@ -38,7 +38,6 @@ def get_client_roles(access_token: str) -> list[str]:
         payload: dict = json.loads(base64.urlsafe_b64decode(payload_part + padding))
         return payload.get("resource_access", {}).get(CLIENT_ID, {}).get("roles", [])
     except (IndexError, TypeError, ValueError, json.JSONDecodeError) as error:
-        print(f"Error decoding access token payload: {error}")
         return []
 
 

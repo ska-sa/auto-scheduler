@@ -12,6 +12,8 @@ from app.models.timetable_model import (
 from app.utils.timetable_generator import generate_timetable
 import logging
 
+logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(name)s | %(message)s)"),
+
 logger = logging.getLogger(__name__)
 
 logger = logging.getLogger("uvicorn.error")
@@ -21,6 +23,8 @@ def run_timetable_generation(
     timetable_name: str,
     timetable_id: int,
     current_time: str,
+    rollback_on_failure: bool = False,
+    added_csv_filename: str = "",
 ):
     try:
         start_date = date.fromisoformat(create_timetable.start_date)
@@ -74,30 +78,44 @@ def run_timetable_generation(
     except Exception as err:
         logger.exception("Timetable generation failed for timetable %s", timetable_id)
 
-        try:
-            failed_timetable = TimetableModel(
-                id=timetable_id,
-                name=timetable_name,
-                start_date=create_timetable.start_date,
-                end_date=create_timetable.end_date,
-                is_public=create_timetable.is_public,
-                proposals=create_timetable.proposals,
-                unavailable_times=create_timetable.unavailable_times,
-                scheduling_method=create_timetable.scheduling_method,
-                created_by=create_timetable.created_by,
-                csv_filename=create_timetable.csv_filename,
-                date_created=create_timetable.date_created,
-                date_modified=datetime.date(datetime.now()),
-                status=TimetableStatus.FAILED,
-            )
+        if rollback_on_failure:
+            try:
+                db.set_timetable_status(
+                    timetable_id,
+                    TimetableStatus.COMPLETED,
+                    info=f"{added_csv_filename}: {err}" if added_csv_filename else str(err),
+                )
+            except Exception:
+                logger.exception(
+                    "Could not roll back timetable %s",
+                    timetable_id,
+                )
+        else:
+            try:
+                failed_timetable = TimetableModel(
+                    id=timetable_id,
+                    name=timetable_name,
+                    start_date=create_timetable.start_date,
+                    end_date=create_timetable.end_date,
+                    is_public=create_timetable.is_public,
+                    proposals=create_timetable.proposals,
+                    unavailable_times=create_timetable.unavailable_times,
+                    scheduling_method=create_timetable.scheduling_method,
+                    created_by=create_timetable.created_by,
+                    csv_filename=create_timetable.csv_filename,
+                    date_created=create_timetable.date_created,
+                    date_modified=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                    status=TimetableStatus.FAILED,
+                    info=str(err),
+                )
 
-            db.replace_timetable(timetable_id, failed_timetable)
+                db.replace_timetable(timetable_id, failed_timetable)
 
-        except Exception:
-            logger.exception(
-                "Could not save FAILED status for timetable %s",
-                timetable_id,
-            )
-            
+            except Exception:
+                logger.exception(
+                    "Could not save FAILED status for timetable %s",
+                    timetable_id,
+                )
+                
         return None
 

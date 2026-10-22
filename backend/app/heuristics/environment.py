@@ -585,11 +585,6 @@ class AutoSchedulerEnv(gym.Env):
         """
         if self.render_mode == 'human':
             self.draw_usage()
-            # print("Scheduled Observations:")
-            # timetable = self.export_schedule()
-            # for proposal in timetable.proposals:
-            #     print(f"  Proposal ID: {proposal.proposal_id}, Scheduled Start: {proposal.scheduled_start_datetime}, Duration: {int(float(proposal.simulated_duration) // 60):02}:{int((float(proposal.simulated_duration) % 60) // 1):02}:{int((float(proposal.simulated_duration) % 1) * 60):02}")
-            #     # print(proposal)
 
     def export_schedule(self, id=0) -> list[ProposalModel]:
         """

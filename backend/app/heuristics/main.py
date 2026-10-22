@@ -100,11 +100,11 @@ def schedule_observations(request: ScheduleRequest) -> TimetableModel:
         observation_blocks = timetable_to_observation_blocks(request.timetable)
     except Exception as e:
         raise Exception(
-            detail=f"Error converting timetable to observation blocks: {str(e)}"
-        )
+            f"Error converting timetable to observation blocks: {str(e)}"
+        ) from e
     
     if not observation_blocks:
-        raise Exception(detail="No valid observation blocks in timetable")
+        raise Exception("No valid observation blocks in timetable")
 
     logger.debug(request.model_dump_json())
     

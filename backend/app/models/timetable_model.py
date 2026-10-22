@@ -39,6 +39,7 @@ class TimetableModel(CreateTimetableModel):
     id: int
     name: str
     status: TimetableStatus = TimetableStatus.PENDING
+    info: str = ""
 
     model_config = ConfigDict(from_attributes=True)
 
