@@ -135,6 +135,58 @@ export function parseProposalCsv(file: File): Promise<Proposal[]> {
   });
 }
 
+export function getProposalSchedulability(
+  proposal: Proposal | undefined,
+  startDate?: string | Date | null,
+  endDate?: string | Date | null,
+) {
+  const reasons: Record<string, string> = {};
+
+  if (!proposal) {
+    return { schedulable: true, reasons };
+  }
+
+  if (proposal.simulated_duration <= 0) {
+    reasons['ZERO_DURATION'] =
+      `Simulated duration cannot be zero or negative. Value: ${proposal.simulated_duration}`;
+  }
+
+  const starts = proposal.preferred_dates_start_date || [];
+  const ends = proposal.preferred_dates_end_date || [];
+
+  if (startDate && endDate && starts.length > 0) {
+    const timetableStart = new Date(startDate);
+    const timetableEnd = new Date(endDate);
+    const preferredRanges: string[] = [];
+    let hasOverlap = false;
+
+    for (let index = 0; index < starts.length; index++) {
+      const start = starts[index];
+      const end = ends[index];
+      if (!start || !end) continue;
+
+      preferredRanges.push(
+        `${start.toISOString().split('T')[0]} - ${end.toISOString().split('T')[0]}`
+      );
+
+      if (start <= timetableEnd && end >= timetableStart) {
+        hasOverlap = true;
+        break;
+      }
+    }
+
+    if (!hasOverlap && preferredRanges.length > 0) {
+      reasons['PREFERRED_OUTSIDE_RANGE'] =
+        `No preferred date range overlaps with timetable range. Timetable: ${timetableStart.toISOString().split('T')[0]} - ${timetableEnd.toISOString().split('T')[0]}. Preferred: ${preferredRanges.join(', ')}`;
+    }
+  }
+
+  return {
+    schedulable: Object.keys(reasons).length === 0,
+    reasons,
+  };
+}
+
 function validateRequiredColumns(header: CsvRow): void {
   const required: string[][] = [
     ['id'],

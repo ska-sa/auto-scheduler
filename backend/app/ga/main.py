@@ -141,7 +141,10 @@ class Individual:
                 candidate_start_datetime: datetime = start_datetime + timedelta(seconds=build_time)
                 candidate_end_datetime: datetime = candidate_start_datetime + timedelta(seconds=p.simulated_duration)
 
-                if candidate_end_datetime > end_datetime:
+                if (
+                    candidate_end_datetime > end_datetime
+                    or candidate_end_datetime.date() != candidate_start_datetime.date()
+                ):
                     continue
 
                 # Check _is_time_available using 'start_datetime' to protect the build block from overlapping blackouts
