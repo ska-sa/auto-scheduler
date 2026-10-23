@@ -34,6 +34,7 @@ interface CustomRepeatDraft {
 })
 export class GenerateTimetableComponent implements OnInit, OnDestroy {
   @ViewChild('fileInput') fileInput!: ElementRef<HTMLInputElement>;
+  @ViewChild('formErrors') formErrors?: ElementRef<HTMLDivElement>;
 
   // proposals loaded from CSV
   proposals: Proposal[] = [];
@@ -59,9 +60,11 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
 
   // UI state
   isLoading = false;
+  isReadingCsv = false;
   showProposalsList = false;
   showModelSelection = false;
   csvError: string | null = null;
+  submissionError: string | null = null;
 
   formChangesSub?: Subscription;
   createdBy = '';
@@ -142,6 +145,13 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     return ed < sd ? { dateRangeInvalid: true } : null;
   }
 
+  private focusFormErrors(): void {
+    setTimeout(() => {
+      this.formErrors?.nativeElement.focus({ preventScroll: true });
+      this.formErrors?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
+
   /* -------------------------
      Helpers for proposals FormArray
   ------------------------- */
@@ -161,28 +171,24 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   async handleCsvUpload(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
-
-    if (!file) {
-      this.csvError = 'Please upload a CSV file.';
-      this.generateTimetableForm.patchValue({
-        proposalCsv: null
-      });
-      return;
-    }
-
     this.csvError = null;
-
-    this.generateTimetableForm.patchValue({
-      proposalCsv: file
-    });
+    this.proposals = [];
+    this.proposalsSelection = [];
+    this.rebuildProposalsFormArray();
+    this.generateTimetableForm.patchValue({ proposalCsv: null });
+    this.generateTimetableForm.get('proposalCsv')?.markAsTouched();
 
     try {
+      if (!file) throw new Error('Please upload an observations CSV file.');
+      if (!file.name.toLowerCase().endsWith('.csv')) throw new Error('Please choose a .csv file.');
+      this.isReadingCsv = true;
       this.proposals = await parseProposalCsv(file);
 
       this.proposalsSelection =
         new Array(this.proposals.length).fill(true);
 
       this.rebuildProposalsFormArray();
+      this.generateTimetableForm.patchValue({ proposalCsv: file });
       this.showProposalsList = true;
       this.recomputeRemainingHours();
     } catch (error) {
@@ -192,6 +198,9 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
           : 'Failed to process CSV file.';
 
       this.clearFileInput();
+      this.focusFormErrors();
+    } finally {
+      this.isReadingCsv = false;
     }
   }
 
@@ -305,12 +314,13 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
 
   // Next from step 1 -> show proposals (keeps step1 visible but disables controls)
   step1Next(): void {
-    this.step = 2;
     // validate dates and csv presence first
     if (this.generateTimetableForm.invalid) {
       this.generateTimetableForm.markAllAsTouched();
+      this.focusFormErrors();
       return;
     }
+    this.step = 2;
     this.showProposalsList = true;
     // auto-select based on current state
     // this.autoSelectUntilLimit();
@@ -341,6 +351,11 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   }
 
   step2Next(): void {
+    this.generateTimetableForm.markAllAsTouched();
+    if (this.generateTimetableForm.invalid) {
+      this.focusFormErrors();
+      return;
+    }
     this.step = 3;
   }
 
@@ -441,12 +456,12 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
 
   // Next from proposals -> model selection
   step3Next(): void {
-    this.step = 4;
-    // require at least one selected and non-negative remainingHours
-    if (!this.proposalsSelection.includes(true)) {
-      alert('Please select at least one proposal.');
+    this.generateTimetableForm.markAllAsTouched();
+    if (this.generateTimetableForm.invalid) {
+      this.focusFormErrors();
       return;
     }
+    this.step = 4;
     // TODO: temporary fix for MLOPS-129
     // if (this.remainingHours < 0) {
     //   alert('Selected proposals exceed timetable duration. Reduce selection.');
@@ -467,6 +482,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     this.showModelSelection = false;
     this.remainingHours = 0;
     this.csvError = null;
+    this.submissionError = null;
     // clear file input
     this.clearFileInput();
   }
@@ -476,12 +492,11 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   ------------------------- */
 
   async generateTimetable(): Promise<void> {
+    if (this.isLoading || this.isReadingCsv) return;
+    this.submissionError = null;
+    this.generateTimetableForm.markAllAsTouched();
     if (this.generateTimetableForm.invalid) {
-      this.generateTimetableForm.markAllAsTouched();
-      return;
-    }
-    if (!this.proposalsSelection.includes(true)) {
-      alert('Please select at least one proposal before generating.');
+      this.focusFormErrors();
       return;
     }
     // TODO: temporary fix for MLOPS-129
@@ -539,8 +554,9 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
         if (!environment.production) {
           console.error('Generate error:', err);
         }
-        alert('Failed to generate timetable. See console for details.');
+        this.submissionError = 'Failed to generate timetable. Please try again.';
         this.isLoading = false;
+        this.focusFormErrors();
       }
     });
   }
