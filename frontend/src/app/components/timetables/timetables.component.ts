@@ -37,10 +37,11 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   canCreate = false;
   canUpdate = false;
   canDelete = false;
-  fullName: string = '';
+  fullName: string = '';  
 
   private pollSub?: Subscription;
   csvError: string = '';
+  csvErrorTimetableId: Timetable['id'] | null = null;
 
   constructor(
     private timetableService: TimetableService,
@@ -243,6 +244,8 @@ export class TimetablesComponent implements OnInit, OnDestroy {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
 
+    this.csvErrorTimetableId = null;
+
     if (!file) {
       this.csvError = 'Please upload a CSV file.';
       return;
@@ -257,7 +260,8 @@ export class TimetablesComponent implements OnInit, OnDestroy {
         error instanceof Error
           ? error.message
           : 'Failed to process CSV file.'}`;
-
+          
+      this.csvErrorTimetableId = timetableId;
       input.value = '';
     }
   }
