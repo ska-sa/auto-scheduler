@@ -102,7 +102,29 @@ export function parseProposalCsv(file: File): Promise<Proposal[]> {
           if (!environment.production) {
             console.error('Failed to parse CSV file ', result.errors);
           }
-          reject(new Error('Failed to parse CSV file.'));
+          const error = result.errors[0];
+
+          // Get the record number
+          const record =
+            error.row !== undefined
+              ? `Data record ${error.row + 1}: `
+              : '';
+
+          const messages: Record<string, string> = {
+            InvalidQuotes:
+              'Malformed quoted field. Wrap the entire value in double quotes ' +
+              'and escape internal double quotes by doubling them ("").',
+            MissingQuotes:
+              'A quoted field is missing its closing double quote.',
+            TooManyFields:
+              'More values than column headers. Check for unquoted commas.',
+            TooFewFields:
+              'Fewer values than column headers. Check for missing fields or delimiters.'
+          };
+
+          const message = messages[error.code] ?? error.message;
+
+          reject(new Error(`${record}${message}`));
           return;
         }
 
@@ -112,7 +134,7 @@ export function parseProposalCsv(file: File): Promise<Proposal[]> {
           reject(new Error('CSV is empty.'));
           return;
         }
-
+        
         try {
           validateRequiredColumns(rows[0]);
           resolve(convertRowsToProposals(rows));
@@ -134,6 +156,7 @@ export function parseProposalCsv(file: File): Promise<Proposal[]> {
     });
   });
 }
+
 
 export function getProposalSchedulability(
   proposal: Proposal | undefined,

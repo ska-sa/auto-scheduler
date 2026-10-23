@@ -56,8 +56,10 @@
           @if (csvError) {
             <div class="text-danger small mt-1">{{ csvError }}</div>
           }
-          <div class="text-muted small mt-1">CSV must contain required columns (id, proposal_id,
-          simulated_duration, ...).</div>
+          @if (!csvError) {
+            <div class="text-muted small mt-1">CSV must contain observation data (id, proposal_id,
+            simulated_duration, ...).</div>
+          }
         </div>
 
       </div>

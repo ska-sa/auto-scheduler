@@ -178,7 +178,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
 
     try {
       this.proposals = await parseProposalCsv(file);
-
+      
       this.proposalsSelection =
         new Array(this.proposals.length).fill(true);
 
