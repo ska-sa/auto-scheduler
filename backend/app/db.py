@@ -31,6 +31,9 @@ def document_to_timetable_model(document: dict):
     if isinstance(document.get("is_public"), str):
         document["is_public"] = document["is_public"].capitalize()
 
+    if "csv_filename" not in document and "csv_filenames" in document:
+        document["csv_filename"] = ", ".join(document["csv_filenames"])
+
     for property in ["created_by", "csv_filename", "created_at", "modified_at"]:
         if property not in document:
             document[property] = ""

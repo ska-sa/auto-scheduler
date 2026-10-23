@@ -5,7 +5,7 @@ import { TimetableService } from '../../services/timetable.service';
 import { CommonModule } from '@angular/common';
 import { Proposal } from '../../interfaces/proposal';
 import { TimetableModel } from '../../interfaces/timetable-model';
-import { proposalModelToProposal, proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseUtcDateTime, parseProposalCsv } from '../../utils';
+import { getProposalSchedulability, proposalModelToProposal, proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseUtcDateTime, parseProposalCsv } from '../../utils';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { interval, Subscription, finalize } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
@@ -262,7 +262,11 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   }
 
 
-  addObservationsToTimetable(timetableId: number, proposals: Proposal[], csvFilename: string): void {
+  addObservationsToTimetable(
+    timetableId: number,
+    proposals: Proposal[],
+    csvFilename: string,
+  ): void {
     const timetable = this.timetables.find(t => t.id == timetableId);
     if (!timetable) {
         if (!environment.production) {
@@ -270,6 +274,15 @@ export class TimetablesComponent implements OnInit, OnDestroy {
         }
       return;
     }
+    const schedulableProposals = proposals.filter(proposal =>
+      getProposalSchedulability(
+        proposal,
+        timetable.start_date,
+        timetable.end_date,
+      ).schedulable
+    );
+    if (schedulableProposals.length === 0) return;
+
     const timetablesModel: TimetableModel = {
       id: timetable.id,
       name: timetable.name,
@@ -277,10 +290,10 @@ export class TimetablesComponent implements OnInit, OnDestroy {
       end_date: timetable.end_date.toISOString().slice(0, 10),
       is_public: timetable.is_public,
       unavailable_times: timetable.unavailable_times.map(unavailableTimeToUnavailableTimeModel),
-      proposals: [...timetable.proposals, ...proposals].map(p => proposalToProposalModel(p)),
+      proposals: [...timetable.proposals, ...schedulableProposals].map(p => proposalToProposalModel(p)),
       scheduling_method: timetable.scheduling_method,
       created_by: timetable.created_by,
-      csv_filename: timetable.csv_filename,
+      csv_filename: [timetable.csv_filename, csvFilename].filter(Boolean).join(', '),
       date_created: timetable.date_created,
       date_modified: timetable.date_modified,
       status: timetable.status,
