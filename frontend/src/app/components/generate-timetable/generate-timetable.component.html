@@ -78,7 +78,7 @@
             class="btn btn-primary mb-2"
 
             (click)="step1Next()"
-            [disabled]="isLoading || isReadingCsv">
+            [disabled]="generateTimetableForm.invalid || isLoading || isReadingCsv">
             Next <i class="fa fa-arrow-right ms-2"></i>
           </button>
         }
