@@ -183,7 +183,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       if (!file.name.toLowerCase().endsWith('.csv')) throw new Error('Please choose a .csv file.');
       this.isReadingCsv = true;
       this.proposals = await parseProposalCsv(file);
-
+      
       this.proposalsSelection =
         new Array(this.proposals.length).fill(true);
 
