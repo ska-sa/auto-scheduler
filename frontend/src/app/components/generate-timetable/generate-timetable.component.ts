@@ -68,7 +68,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
 
   formChangesSub?: Subscription;
   createdBy = '';
-
+  
   // Step
   step: number = 1;
 
@@ -210,6 +210,17 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       this.generateTimetableForm.get('startDate')?.value,
       this.generateTimetableForm.get('endDate')?.value,
     );
+  }
+
+  showUploadOptions = false;
+  showCsvUpload = false;
+
+  observationApi(): void {
+    // Fetch observations from your first API.
+  }
+
+  schedulingApi(): void {
+    // Fetch observations from your second API.
   }
 
   isHighlighted(index: number): boolean {
