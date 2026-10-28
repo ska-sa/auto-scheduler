@@ -11,6 +11,9 @@ import { Proposal } from '../interfaces/proposal';
 })
 export class TimetableService {
   url: string = `${environment.apiBaseURL}timetables/`;
+  optObs: string = `${environment.optURL}`
+  optObsApiKey: string =`${environment.optObsApiKey}`
+  
   headers: HttpHeaders = new HttpHeaders({
       'Content-Type': 'application/json'
     });
@@ -30,6 +33,22 @@ export class TimetableService {
 
   getTimetables(): Observable<TimetableModel[]> {
     return this.httpClient.get<TimetableModel[]>(this.url, this.requestOptions);
+  }
+
+  getObservationsAPI(obsStartDate: string, obsEndDate: string, states: string[]): Observable<Proposal[]> {
+    return this.httpClient.get<Proposal[]>(
+      `${this.optObs}/general_obs`,
+      {
+        headers: {
+          Authorization: `Bearer ${environment.optObsApiKey}`
+        },
+        params: {
+          start_date: obsStartDate,
+          end_date: obsEndDate,
+          state: states
+        }
+      }
+    );
   }
 
   renameTimetable(timetableId: number, timetableName: string): Observable<TimetableModel> {
