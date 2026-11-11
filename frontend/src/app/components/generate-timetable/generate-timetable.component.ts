@@ -13,6 +13,8 @@ import { AuthService } from '../../services/auth.service';
 import { customRepeatLabel, generateRepeatedUnavailableTimes, UnavailableTimeGenerator } from '../../interfaces/unavailable-time-generator';
 import { environment } from '../../../environments/environment';
 
+const DEFAULT_SCHEDULING_METHOD = 'reinforcement_learning';
+
 interface CustomRepeatDraft {
   index: number;
   n: number;
@@ -92,7 +94,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     });
 
     // Add scheduling method control separately (not nested) so it's visible in step 3
-    this.generateTimetableForm.addControl('schedulingMethod', this.fb.control('genetic_algorithm', Validators.required));
+    this.generateTimetableForm.addControl('schedulingMethod', this.fb.control(DEFAULT_SCHEDULING_METHOD, Validators.required));
   }
 
   ngOnInit(): void {
@@ -475,7 +477,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     // reset everything
     this.generateTimetableForm.reset();
     // reset scheduling method default
-    this.generateTimetableForm.patchValue({ schedulingMethod: 'genetic_algorithm' });
+    this.generateTimetableForm.patchValue({ schedulingMethod: DEFAULT_SCHEDULING_METHOD });
     this.proposals = [];
     this.proposalsSelection = [];
     this.showProposalsList = false;
@@ -532,7 +534,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       is_public: this.generateTimetableForm.get('isPublic')?.value ? 'Yes' : 'No',
       unavailable_times: unavailableTimes.map(ut => unavailableTimeToUnavailableTimeModel(ut)),
       proposals: selectedProposals,
-      scheduling_method: this.generateTimetableForm.get('schedulingMethod')?.value ?? 'genetic_algorithm',
+      scheduling_method: this.generateTimetableForm.get('schedulingMethod')?.value ?? DEFAULT_SCHEDULING_METHOD,
       created_by: this.createdBy,
       csv_filename: this.generateTimetableForm.get('proposalCsv')?.value?.name ?? '',
       status: "pending",
@@ -546,7 +548,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
         // clear selections
         this.proposalsSelection = new Array(this.proposals.length).fill(false);
         this.generateTimetableForm.reset();
-        this.generateTimetableForm.patchValue({ schedulingMethod: 'genetic_algorithm' });
+        this.generateTimetableForm.patchValue({ schedulingMethod: DEFAULT_SCHEDULING_METHOD });
         this.clearFileInput();
         this.router.navigate(['user', 'timetables']);
       },
