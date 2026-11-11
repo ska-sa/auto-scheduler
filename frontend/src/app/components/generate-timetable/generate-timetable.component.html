@@ -285,19 +285,19 @@
             </div>
             <div [class.opacity-50]="!showModelSelection || isLoading">
               <div class="form-check">
-                <input class="form-check-input" type="radio" id="ga" formControlName="schedulingMethod"
-                  value="genetic_algorithm">
-                <label class="form-check-label ms-2" for="ga">
-                  <strong>Genetic Algorithm</strong>
-                  <div class="small text-muted">Evolutionary optimization (fast, good default)</div>
-                </label>
-              </div>
-              <div class="form-check mt-2">
                 <input class="form-check-input" type="radio" id="rl" formControlName="schedulingMethod"
                   value="reinforcement_learning">
                 <label class="form-check-label ms-2" for="rl">
                   <strong>Simple Heuristics</strong>
-                  <div class="small text-muted">Rule-based decisions</div>
+                  <div class="small text-muted">Rule-based decisions (fast, good default)</div>
+                </label>
+              </div>
+              <div class="form-check mt-2">
+                <input class="form-check-input" type="radio" id="ga" formControlName="schedulingMethod"
+                  value="genetic_algorithm">
+                <label class="form-check-label ms-2" for="ga">
+                  <strong>Genetic Algorithm</strong>
+                  <div class="small text-muted">Evolutionary optimization</div>
                 </label>
               </div>
             </div>
