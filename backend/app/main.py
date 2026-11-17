@@ -237,6 +237,12 @@ def export_timetable_to_OPT(
 
     Args:
         timetable_id (int): ID of the timetable to be exported.
+
+    Raises:
+        HTTPException: 404 if the timetable does not exist or is private.
+        HTTPException: 501 if OPT_API_URL is not configured.
+        HTTPException: 502 if OPT is unreachable or rejects the export.
+        HTTPException: 504 if OPT does not respond in time.
     """
 
     timetable = db.get_timetable(timetable_id, get_user_display_name(user))
