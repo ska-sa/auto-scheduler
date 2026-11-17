@@ -110,6 +110,11 @@
                 <i class="fas fa-rotate"></i>
               </button>
             }
+            
+            <button class="btn btn-sm btn-outline-success m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Export to OPT" (click)="exportTimetableToOPT(timetable.id)" [disabled]="isLoading">
+              <i class="fas fa-cloud-upload"></i>
+            </button>
+
             <button #infoButton class="btn btn-sm btn-outline-primary m-1 px-2" [class.btn-outline-danger]="timetable.status === 'failed'" [class.btn-outline-primary]="timetable.status !== 'failed'" data-toggle="tooltip" data-placement="bottom" title="Timetable Info" (click)="openInfoDialog(infoModal, timetable, infoButton)">
               @if (timetable.status === 'failed' || timetable.info) {
                 <i class="fas fa-exclamation-triangle" [class.fa-beat-fade]="!viewedInfoKeys.has(infoKey(timetable))" style="--fa-beat-fade-opacity: 0.5; --fa-beat-fade-scale: 1.375;"></i>

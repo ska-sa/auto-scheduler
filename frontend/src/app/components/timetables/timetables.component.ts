@@ -218,6 +218,15 @@ export class TimetablesComponent implements OnInit, OnDestroy {
     })
   }
 
+  exportTimetableToOPT(timetableId: number): void {
+    console.log(timetableId)
+    this.timetableService.exportTimetableToOPT(timetableId).subscribe({
+      error: (error: Error) => {
+        console.error("Error: ", error);
+      }
+    })
+  }
+
   toggleVisibility(timetable: Timetable): void {
     const isPublic = timetable.is_public === 'Yes' ? 'No' : 'Yes';
 
