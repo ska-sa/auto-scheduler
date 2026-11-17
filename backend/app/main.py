@@ -57,7 +57,7 @@ app.include_router(auth_router)
 
 router_url_prefix = "/api/v1/timetables/"
 
-OPT_API_URL = "https://localhost/upload"
+OPT_API_URL = os.getenv("OPT_API_URL")
 
 TIMETABLE_READ = "timetable-read"
 TIMETABLE_CREATE = "timetable-create"
@@ -242,6 +242,9 @@ def export_timetable_to_OPT(
 
     if not timetable:
         raise HTTPException(status_code=404, detail="Timetable not found")
+
+    if not OPT_API_URL:
+        raise HTTPException(status_code=501, detail="OPT export is not configured")
 
     try:
         resp = httpx.post(OPT_API_URL, json=timetable.model_dump(mode="json"), timeout=10)
