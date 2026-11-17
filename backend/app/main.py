@@ -9,6 +9,7 @@ from fastapi import Depends, FastAPI, BackgroundTasks, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Callable, Awaitable
 from fastapi import Request, Response
+import httpx
 from typing import Literal, Any
 from datetime import datetime
 import calendar
@@ -56,10 +57,13 @@ app.include_router(auth_router)
 
 router_url_prefix = "/api/v1/timetables/"
 
+OPT_API_URL = "https://localhost/upload"
+
 TIMETABLE_READ = "timetable-read"
 TIMETABLE_CREATE = "timetable-create"
 TIMETABLE_UPDATE = "timetable-update"
 TIMETABLE_DELETE = "timetable-delete"
+TIMETABLE_EXPORT = "timetable-export"
 
 
 def get_user_display_name(user: dict) -> str:
@@ -217,6 +221,35 @@ def rename_timetable(timetable_id: int, request: RenameTimetableRequest):
     """
 
     return db.rename_timetable(timetable_id, request.timetable_name)
+
+
+@app.post(
+    router_url_prefix + "optexport/{timetable_id}",
+    dependencies=[Depends(RequireRole(TIMETABLE_EXPORT))],
+)
+def export_timetable_to_OPT(
+    timetable_id: int,
+    user: dict = Depends(get_current_user),
+) -> None:
+    """
+    Export a timetable to be used in OPT. Placeholder function until we get the OPT endpoint.
+
+    Args:
+        timetable_id (int): ID of the timetable to be exported.
+    """
+
+    timetable = db.get_timetable(timetable_id, get_user_display_name(user))
+
+    if not timetable:
+        raise HTTPException(status_code=404, detail="Timetable not found")
+
+    try:
+        resp = httpx.post(OPT_API_URL, json=timetable.model_dump(mode="json"), timeout=10)
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        print(e)
+        raise HTTPException(status_code=501, detail="An error occurred")
 
 
 @app.patch(
