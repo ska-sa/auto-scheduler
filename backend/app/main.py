@@ -1,18 +1,20 @@
 import os
 import time
 import random
+import httpx
 import uvicorn
 import logging
 from dotenv import load_dotenv
 from datetime import date
-from fastapi import Depends, FastAPI, BackgroundTasks, HTTPException, status
+from fastapi import Depends, FastAPI, BackgroundTasks, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
-from typing import Callable, Awaitable
+from typing import Annotated, Callable, Awaitable
 from fastapi import Request, Response
 from typing import Literal, Any
 from datetime import datetime
 import calendar
 from starlette.middleware.sessions import SessionMiddleware
+from .models.proposal import Proposal
 from .auth import router as auth_router
 from .dependencies import RequireRole, get_current_user
 
@@ -33,6 +35,8 @@ from .utils.timetable_generator import (
 )
 from .utils.utilization_calculator import calculate_lst_windows_utilization
 from .heuristics.main import schedule_observations
+from .observation_api import get_observations
+
 
 logging.basicConfig(level=logging.INFO, format="%(asctime) | %(name) | %(message)")
 logger = logging.getLogger(__name__)
@@ -132,7 +136,7 @@ def get_timetables(user: dict = Depends(get_current_user)):
     return db.get_timetables(get_user_display_name(user))
 
 @app.get(
-    router_url_prefix+"{timetable_id}",
+    router_url_prefix+"{timetable_id:int}",
     response_model=TimetableModel | None,
     dependencies=[Depends(RequireRole(TIMETABLE_READ))],
 )
@@ -158,6 +162,38 @@ def get_timetable(
         raise HTTPException(status_code=404, detail="Timetable not found")
 
     return timetable
+
+
+@app.get(
+    f"{router_url_prefix.rstrip('/')}/observations",
+    dependencies=[Depends(RequireRole(TIMETABLE_CREATE))],
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def observations(
+    start_date: date,
+    end_date: date,
+    state: Annotated[list[str], Query(min_length=1)],
+    size: int,
+):
+    if end_date < start_date:
+        raise HTTPException(
+            status_code=400,
+            detail="End date must be on or after the start date.",
+        )
+
+    try:
+        return await get_observations(start_date, end_date, state, size)
+    except httpx.RequestError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="Could not connect to OPT.",
+        ) from exc
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="OPT returned an error.",
+        ) from exc
+
 
 @app.post(
     router_url_prefix,
