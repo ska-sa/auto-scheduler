@@ -48,4 +48,8 @@ export class AuthService {
   canDeleteTimetable(user?: User): boolean {
     return this.hasRole('timetable-delete', user);
   }
+
+  canExportTimetable(user?: User): boolean {
+    return this.hasRole('timetable-export', user);
+  }
 }

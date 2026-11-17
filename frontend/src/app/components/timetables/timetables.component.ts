@@ -37,6 +37,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   canCreate = false;
   canUpdate = false;
   canDelete = false;
+  canExport = false;
   fullName: string = '';  
 
   private pollSub?: Subscription;
@@ -56,6 +57,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
         this.canCreate = this.authService.canCreateTimetable(user);
         this.canUpdate = this.authService.canUpdateTimetable(user);
         this.canDelete = this.authService.canDeleteTimetable(user);
+        this.canExport = this.authService.canExportTimetable(user);
         const fullName = [user.first_name, user.last_name]
           .filter(Boolean)
           .join(' ');
