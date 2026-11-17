@@ -1,5 +1,6 @@
 import { Component, OnDestroy, OnInit, TemplateRef, ChangeDetectionStrategy } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Timetable } from '../../interfaces/timetable';
 import { TimetableService } from '../../services/timetable.service';
 import { CommonModule } from '@angular/common';
@@ -221,10 +222,11 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   }
 
   exportTimetableToOPT(timetableId: number): void {
-    console.log(timetableId)
     this.timetableService.exportTimetableToOPT(timetableId).subscribe({
-      error: (error: Error) => {
-        console.error("Error: ", error);
+      next: () => alert('Timetable exported to OPT'),
+      error: (error: HttpErrorResponse) => {
+        console.error('OPT export failed: ', error);
+        alert(error.error?.detail ?? 'Failed to export timetable to OPT');
       }
     })
   }

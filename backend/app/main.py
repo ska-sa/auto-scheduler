@@ -226,6 +226,7 @@ def rename_timetable(timetable_id: int, request: RenameTimetableRequest):
 @app.post(
     router_url_prefix + "optexport/{timetable_id}",
     dependencies=[Depends(RequireRole(TIMETABLE_EXPORT))],
+    status_code=status.HTTP_204_NO_CONTENT,
 )
 def export_timetable_to_OPT(
     timetable_id: int,
@@ -248,11 +249,20 @@ def export_timetable_to_OPT(
 
     try:
         resp = httpx.post(OPT_API_URL, json=timetable.model_dump(mode="json"), timeout=10)
-    except HTTPException as e:
-        raise e
-    except Exception as e:
-        print(e)
-        raise HTTPException(status_code=501, detail="An error occurred")
+        resp.raise_for_status()
+    except httpx.TimeoutException as err:
+        logger.exception("OPT export failed for timetable %s", timetable_id)
+        raise HTTPException(status_code=504, detail="OPT did not respond in time") from err
+    except httpx.RequestError as err:
+        logger.exception("OPT export failed for timetable %s", timetable_id)
+        raise HTTPException(status_code=502, detail="Could not reach OPT") from err
+    except httpx.HTTPStatusError as err:
+        logger.exception("OPT export failed for timetable %s", timetable_id)
+        # TODO: This is a placeholder exception. Ideally this is where we would forward
+        # any errors from OPT to the frontend, but since we don't know what errors we
+        # could get or what shape they will be in I've just made this a placeholder for
+        # now.
+        raise HTTPException(status_code=502, detail="OPT rejected the export") from err
 
 
 @app.patch(
