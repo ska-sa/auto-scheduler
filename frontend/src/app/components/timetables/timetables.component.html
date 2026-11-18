@@ -110,12 +110,6 @@
                 <i class="fas fa-rotate"></i>
               </button>
             }
-
-            @if (canExport && timetable.status === 'completed') {
-              <button class="btn btn-sm btn-outline-success m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Export to OPT" (click)="exportTimetableToOPT(timetable)" [disabled]="exportingTimetableIds.has(timetable.id)">
-                <i class="fas" [class.fa-cloud-upload]="!exportingTimetableIds.has(timetable.id)" [class.fa-spinner]="exportingTimetableIds.has(timetable.id)" [class.fa-spin]="exportingTimetableIds.has(timetable.id)"></i>
-              </button>
-            }
             <button #infoButton class="btn btn-sm btn-outline-primary m-1 px-2" [class.btn-outline-danger]="timetable.status === 'failed'" [class.btn-outline-primary]="timetable.status !== 'failed'" data-toggle="tooltip" data-placement="bottom" title="Timetable Info" (click)="openInfoDialog(infoModal, timetable, infoButton)">
               @if (timetable.status === 'failed' || timetable.info) {
                 <i class="fas fa-exclamation-triangle" [class.fa-beat-fade]="!viewedInfoKeys.has(infoKey(timetable))" style="--fa-beat-fade-opacity: 0.5; --fa-beat-fade-scale: 1.375;"></i>
@@ -227,13 +221,5 @@
     <button type="button" class="btn btn-secondary" (click)="modal.close()">Close</button>
   </div>
 </ng-template>
-
-<div class="toast-container position-fixed bottom-0 end-0 p-3">
-  @for (result of exportResults; track result.id) {
-    <ngb-toast [class]="result.success ? 'text-bg-success' : 'text-bg-danger'" [autohide]="true" [delay]="5000" (hidden)="removeExportResult(result.id)">
-      {{ result.message }}
-    </ngb-toast>
-  }
-</div>
 
 <router-outlet></router-outlet>
