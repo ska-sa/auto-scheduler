@@ -63,7 +63,7 @@ TIMETABLE_READ = "timetable-read"
 TIMETABLE_CREATE = "timetable-create"
 TIMETABLE_UPDATE = "timetable-update"
 TIMETABLE_DELETE = "timetable-delete"
-TIMETABLE_EXPORT = "timetable-export"
+OBSERVATION_EXPORT = "observation-export"
 
 
 def get_user_display_name(user: dict) -> str:
@@ -225,7 +225,7 @@ def rename_timetable(timetable_id: int, request: RenameTimetableRequest):
 
 @app.post(
     router_url_prefix + "optexport/{timetable_id}/{observation_id}",
-    dependencies=[Depends(RequireRole(TIMETABLE_EXPORT))],
+    dependencies=[Depends(RequireRole(OBSERVATION_EXPORT))],
     status_code=status.HTTP_204_NO_CONTENT,
 )
 def export_observation_to_OPT(

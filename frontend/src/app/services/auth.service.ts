@@ -49,7 +49,7 @@ export class AuthService {
     return this.hasRole('timetable-delete', user);
   }
 
-  canExportTimetable(user?: User): boolean {
-    return this.hasRole('timetable-export', user);
+  canExportObservation(user?: User): boolean {
+    return this.hasRole('observation-export', user);
   }
 }

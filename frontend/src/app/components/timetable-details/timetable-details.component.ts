@@ -64,7 +64,7 @@ export class TimetableDetailsComponent implements OnInit{
 
   ngOnInit(): void {
     this.authService.getCurrentUser().subscribe(
-      (user: User) => this.canExport = this.authService.canExportTimetable(user)
+      (user: User) => this.canExport = this.authService.canExportObservation(user)
     );
 
     this.route.paramMap.subscribe({
