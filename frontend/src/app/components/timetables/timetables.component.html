@@ -112,8 +112,8 @@
             }
 
             @if (canExport && timetable.status === 'completed') {
-              <button class="btn btn-sm btn-outline-success m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Export to OPT" (click)="exportTimetableToOPT(timetable.id)" [disabled]="isLoading">
-                <i class="fas fa-cloud-upload"></i>
+              <button class="btn btn-sm btn-outline-success m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Export to OPT" (click)="exportTimetableToOPT(timetable.id)" [disabled]="exportingTimetableIds.has(timetable.id)">
+                <i class="fas" [class.fa-cloud-upload]="!exportingTimetableIds.has(timetable.id)" [class.fa-spinner]="exportingTimetableIds.has(timetable.id)" [class.fa-spin]="exportingTimetableIds.has(timetable.id)"></i>
               </button>
             }
             <button #infoButton class="btn btn-sm btn-outline-primary m-1 px-2" [class.btn-outline-danger]="timetable.status === 'failed'" [class.btn-outline-primary]="timetable.status !== 'failed'" data-toggle="tooltip" data-placement="bottom" title="Timetable Info" (click)="openInfoDialog(infoModal, timetable, infoButton)">

@@ -39,6 +39,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   canUpdate = false;
   canDelete = false;
   canExport = false;
+  exportingTimetableIds = new Set<number>();
   fullName: string = '';  
 
   private pollSub?: Subscription;
@@ -222,7 +223,14 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   }
 
   exportTimetableToOPT(timetableId: number): void {
-    this.timetableService.exportTimetableToOPT(timetableId).subscribe({
+    if (this.exportingTimetableIds.has(timetableId)) {
+      return;
+    }
+
+    this.exportingTimetableIds.add(timetableId);
+    this.timetableService.exportTimetableToOPT(timetableId).pipe(
+      finalize(() => this.exportingTimetableIds.delete(timetableId))
+    ).subscribe({
       next: () => alert('Timetable exported to OPT'),
       error: (error: HttpErrorResponse) => {
         console.error('OPT export failed: ', error);
