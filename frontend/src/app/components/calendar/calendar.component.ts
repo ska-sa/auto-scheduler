@@ -1,7 +1,7 @@
 import { Component, signal, Input, Output, EventEmitter, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FullCalendarModule } from '@fullcalendar/angular';
-import { CalendarOptions, DateSelectArg, EventClickArg, EventApi } from '@fullcalendar/core';
+import { CalendarOptions, EventClickArg, EventApi } from '@fullcalendar/core';
 import interactionPlugin from '@fullcalendar/interaction';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -45,16 +45,13 @@ export class CalendarComponent {
     initialEvents: [],
     events: this.calendarEvents,
     weekends: true,
-    editable: true,
-    selectable: true,
-    selectMirror: true,
+    editable: false,
     dayMaxEvents: true,
     height: 'auto', // prevents vertical scroll
     contentHeight: 'auto',
     expandRows: true, // for timeGrid
     handleWindowResize: true,
     windowResizeDelay: 100, // optional
-    select: this.handleDateSelect.bind(this),
     eventClick: this.handleEventClick.bind(this),
     eventsSet: this.handleEvents.bind(this),
     eventDidMount: (info) => {
@@ -87,23 +84,6 @@ export class CalendarComponent {
       ...options,
       weekends: !options.weekends,
     }));
-  }
-
-  handleDateSelect(selectInfo: DateSelectArg) {
-    const title = prompt('Please enter a new title for your event');
-    const calendarApi = selectInfo.view.calendar;
-
-    calendarApi.unselect(); // clear date selection
-
-    if (title) {
-      calendarApi.addEvent({
-        id: this.calendarEvents.length.toString(),
-        title,
-        start: selectInfo.startStr,
-        end: selectInfo.endStr,
-        allDay: selectInfo.allDay
-      });
-    }
   }
 
   handleEvents(events: EventApi[]) {
