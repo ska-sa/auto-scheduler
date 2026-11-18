@@ -7,7 +7,7 @@ import { CommonModule } from '@angular/common';
 import { Proposal } from '../../interfaces/proposal';
 import { TimetableModel } from '../../interfaces/timetable-model';
 import { getProposalSchedulability, proposalModelToProposal, proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseUtcDateTime, parseProposalCsv } from '../../utils';
-import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
+import { NgbModal, NgbToast } from '@ng-bootstrap/ng-bootstrap';
 import { interval, Subscription, finalize } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { User } from '../../interfaces/user';
@@ -23,6 +23,7 @@ interface Stats{
   imports: [
     RouterOutlet,
     CommonModule,
+    NgbToast,
   ],
   templateUrl: './timetables.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -40,6 +41,8 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   canDelete = false;
   canExport = false;
   exportingTimetableIds = new Set<number>();
+  exportResults: { id: number; message: string; success: boolean }[] = [];
+  private nextToastId = 0;
   fullName: string = '';  
 
   private pollSub?: Subscription;
@@ -222,21 +225,25 @@ export class TimetablesComponent implements OnInit, OnDestroy {
     })
   }
 
-  exportTimetableToOPT(timetableId: number): void {
-    if (this.exportingTimetableIds.has(timetableId)) {
+  exportTimetableToOPT(timetable: Timetable): void {
+    if (this.exportingTimetableIds.has(timetable.id)) {
       return;
     }
 
-    this.exportingTimetableIds.add(timetableId);
-    this.timetableService.exportTimetableToOPT(timetableId).pipe(
-      finalize(() => this.exportingTimetableIds.delete(timetableId))
+    this.exportingTimetableIds.add(timetable.id);
+    this.timetableService.exportTimetableToOPT(timetable.id).pipe(
+      finalize(() => this.exportingTimetableIds.delete(timetable.id))
     ).subscribe({
-      next: () => alert('Timetable exported to OPT'),
+      next: () => this.exportResults.push({ id: this.nextToastId++, message: `Exported "${timetable.name}" to OPT`, success: true }),
       error: (error: HttpErrorResponse) => {
         console.error('OPT export failed: ', error);
-        alert(error.error?.detail ?? 'Failed to export timetable to OPT');
+        this.exportResults.push({ id: this.nextToastId++, message: `Failed to export "${timetable.name}": ${error.error?.detail ?? 'Unknown error'}`, success: false });
       }
     })
+  }
+
+  removeExportResult(id: number): void {
+    this.exportResults = this.exportResults.filter(r => r.id !== id);
   }
 
   toggleVisibility(timetable: Timetable): void {

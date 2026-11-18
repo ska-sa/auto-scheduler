@@ -112,7 +112,7 @@
             }
 
             @if (canExport && timetable.status === 'completed') {
-              <button class="btn btn-sm btn-outline-success m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Export to OPT" (click)="exportTimetableToOPT(timetable.id)" [disabled]="exportingTimetableIds.has(timetable.id)">
+              <button class="btn btn-sm btn-outline-success m-1 px-2" data-toggle="tooltip" data-placement="bottom" title="Export to OPT" (click)="exportTimetableToOPT(timetable)" [disabled]="exportingTimetableIds.has(timetable.id)">
                 <i class="fas" [class.fa-cloud-upload]="!exportingTimetableIds.has(timetable.id)" [class.fa-spinner]="exportingTimetableIds.has(timetable.id)" [class.fa-spin]="exportingTimetableIds.has(timetable.id)"></i>
               </button>
             }
@@ -227,5 +227,13 @@
     <button type="button" class="btn btn-secondary" (click)="modal.close()">Close</button>
   </div>
 </ng-template>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+  @for (result of exportResults; track result.id) {
+    <ngb-toast [class]="result.success ? 'text-bg-success' : 'text-bg-danger'" [autohide]="true" [delay]="5000" (hidden)="removeExportResult(result.id)">
+      {{ result.message }}
+    </ngb-toast>
+  }
+</div>
 
 <router-outlet></router-outlet>
