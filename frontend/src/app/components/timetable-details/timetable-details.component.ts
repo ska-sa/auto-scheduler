@@ -1,4 +1,7 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, TemplateRef } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { NgbModal, NgbToast } from '@ng-bootstrap/ng-bootstrap';
+import { finalize } from 'rxjs';
 import { CalendarComponent } from '../calendar/calendar.component';
 import { ActivatedRoute, ParamMap, RouterLink } from '@angular/router';
 import { Timetable } from '../../interfaces/timetable';
@@ -10,6 +13,8 @@ import { CommonModule } from '@angular/common';
 import { proposalModelToProposal, unavailableTimeModelToUnavailableTime } from '../../utils';
 import { BarChartComponent } from '../bar-chart/bar-chart.component';
 import { environment } from '../../../environments/environment';
+import { AuthService } from '../../services/auth.service';
+import { User } from '../../interfaces/user';
 
 @Component({
   selector: 'app-timetable-details',
@@ -18,6 +23,7 @@ import { environment } from '../../../environments/environment';
     BarChartComponent,
     CalendarComponent,
     RouterLink,
+    NgbToast,
   ],
   templateUrl: './timetable-details.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -43,9 +49,24 @@ export class TimetableDetailsComponent implements OnInit{
 
   selectedUnscheduledProposal: string | null = null;
 
-  constructor(private route: ActivatedRoute, private timetableService: TimetableService) {}
+  canExport = false;
+  selectedObservation: Proposal | null = null;
+  exportingObservationIds = new Set<number>();
+  exportResults: { id: number; message: string; success: boolean }[] = [];
+  private nextToastId = 0;
+
+  constructor(
+    private route: ActivatedRoute,
+    private timetableService: TimetableService,
+    private authService: AuthService,
+    private modalService: NgbModal,
+  ) {}
 
   ngOnInit(): void {
+    this.authService.getCurrentUser().subscribe(
+      (user: User) => this.canExport = this.authService.canExportTimetable(user)
+    );
+
     this.route.paramMap.subscribe({
       next: (params: ParamMap) => {
         this.id = Number(params.get('id'));
@@ -201,6 +222,7 @@ loadTimetable(): void {
             avoidSunrise,
             avoidColor: "#ff0000",
             preferredDates: proposalModel.preferred_dates_start_date?.length > 0,
+            observationId: proposal.id,
           }
         });
 
@@ -286,6 +308,37 @@ loadTimetable(): void {
       this.selectedUnscheduledProposal = null;
     else
       this.selectedUnscheduledProposal = proposalId;
+  }
+
+  openObservationModal(content: TemplateRef<any>, observationId: number): void {
+    const observation = this.proposals.find(p => p.id === observationId);
+    if (!observation) {
+      return;
+    }
+
+    this.selectedObservation = observation;
+    this.modalService.open(content, { size: 'lg', scrollable: true });
+  }
+
+  exportObservationToOPT(observation: Proposal): void {
+    if (this.exportingObservationIds.has(observation.id)) {
+      return;
+    }
+
+    this.exportingObservationIds.add(observation.id);
+    this.timetableService.exportObservationToOPT(this.id, observation.id).pipe(
+      finalize(() => this.exportingObservationIds.delete(observation.id))
+    ).subscribe({
+      next: () => this.exportResults.push({ id: this.nextToastId++, message: `Exported "${observation.id}: ${observation.description}" to OPT`, success: true }),
+      error: (error: HttpErrorResponse) => {
+        console.error('OPT export failed: ', error);
+        this.exportResults.push({ id: this.nextToastId++, message: `Failed to export "${observation.id}": ${error.error?.detail ?? 'Unknown error'}`, success: false });
+      }
+    })
+  }
+
+  removeExportResult(id: number): void {
+    this.exportResults = this.exportResults.filter(r => r.id !== id);
   }
 
 }

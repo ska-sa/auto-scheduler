@@ -59,7 +59,7 @@
       <!-- Tab Content -->
       <div class="flex-grow-1 overflow-hidden">
         @if (activeTab === 'calendar') {
-          <app-calendar [legend]="calendarLegend" [calendarEvents]="calendarEvents" class="h-100 d-block overflow-y-auto"></app-calendar>
+          <app-calendar [legend]="calendarLegend" [calendarEvents]="calendarEvents" (observationClicked)="openObservationModal(observationModal, $event)" class="h-100 d-block overflow-y-auto"></app-calendar>
         } @else {
           <app-bar-chart class="h-100 d-block" [timetableModelId]="id"></app-bar-chart>
         }
@@ -67,3 +67,94 @@
 
     </div>
   </div>
+
+<ng-template #observationModal let-modal>
+  <div class="modal-header">
+    <h5 class="modal-title">Observation - {{ selectedObservation?.proposal_id }}</h5>
+    <button type="button" ngbAutofocus class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+  </div>
+  <div class="modal-body">
+    @if (selectedObservation; as observation) {
+      <dl class="row mb-0">
+        <dt class="col-4">Scheduled Start</dt>
+        <dd class="col-8">{{ observation.scheduled_start_datetime | date:'yyyy-MM-dd HH:mm':'UTC' }} UTC</dd>
+
+        <dt class="col-4">Description</dt>
+        <dd class="col-8">{{ observation.description }}</dd>
+
+        <dt class="col-4">Owner Email</dt>
+        <dd class="col-8">{{ observation.owner_email }}</dd>
+
+        <dt class="col-4">Instrument Product</dt>
+        <dd class="col-8">{{ observation.instrument_product }}</dd>
+
+        <dt class="col-4">Integration Time</dt>
+        <dd class="col-8">{{ observation.instrument_integration_time }} seconds</dd>
+
+        <dt class="col-4">Band</dt>
+        <dd class="col-8">{{ observation.instrument_band }}</dd>
+
+        @if (observation.instrument_center_freq) {
+          <dt class="col-4">Center Frequency</dt>
+          <dd class="col-8">{{ observation.instrument_center_freq }} MHz</dd>
+        }
+
+        <dt class="col-4">Pool Resources</dt>
+        <dd class="col-8">{{ observation.instrument_pool_resources }}</dd>
+
+        <dt class="col-4">LST Start</dt>
+        <dd class="col-8">{{ observation.lst_start_time }}</dd>
+
+        <dt class="col-4">LST Start End</dt>
+        <dd class="col-8">{{ observation.lst_start_end_time }}</dd>
+
+        <dt class="col-4">Night Obs</dt>
+        <dd class="col-8">{{ observation.night_obs ? 'Yes' : 'No' }}</dd>
+
+        <dt class="col-4">Avoid Sunrise/Sunset</dt>
+        <dd class="col-8">{{ observation.avoid_sunrise_sunset ? 'Yes' : 'No' }}</dd>
+
+        <dt class="col-4">Minimum Antennas</dt>
+        <dd class="col-8">{{ observation.minimum_antennas }}</dd>
+
+        <dt class="col-4">General Comments</dt>
+        <dd class="col-8">{{ observation.general_comments || '-' }}</dd>
+
+        <dt class="col-4">Simulated Duration</dt>
+        <dd class="col-8">{{ observation.simulated_duration / 3600 | number:'1.2-2' }} hours</dd>
+
+        <dt class="col-4">Preferred Dates</dt>
+        <dd class="col-8">
+          @for (start of observation.preferred_dates_start_date; track $index) {
+            <div>{{ start | date:'yyyy-MM-dd':'UTC' }} - {{ observation.preferred_dates_end_date[$index] | date:'yyyy-MM-dd':'UTC' }}</div>
+          } @empty {
+            -
+          }
+        </dd>
+
+        <dt class="col-4">Build Time</dt>
+        <dd class="col-8">{{ observation.build_time }} seconds</dd>
+      </dl>
+    }
+  </div>
+  <div class="modal-footer">
+    @if (canExport && selectedObservation; as observation) {
+      <button type="button" class="btn btn-outline-success" (click)="exportObservationToOPT(observation)" [disabled]="exportingObservationIds.has(observation.id)">
+        @if (exportingObservationIds.has(observation.id)) {
+          <i class="fas fa-spinner fa-spin"></i> Exporting…
+        } @else {
+          <i class="fas fa-cloud-upload"></i> Export to OPT
+        }
+      </button>
+    }
+    <button type="button" class="btn btn-secondary" (click)="modal.close()">Close</button>
+  </div>
+</ng-template>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+  @for (result of exportResults; track result.id) {
+    <ngb-toast [class]="result.success ? 'text-bg-success' : 'text-bg-danger'" [autohide]="true" [delay]="5000" (hidden)="removeExportResult(result.id)">
+      {{ result.message }}
+    </ngb-toast>
+  }
+</div>

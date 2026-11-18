@@ -36,8 +36,8 @@ export class TimetableService {
     return this.httpClient.patch<TimetableModel>( `${this.url}rename/${timetableId}`, {timetable_name: timetableName}, this.requestOptions);
   }
 
-  exportTimetableToOPT(timetableId: number): Observable<void> {
-    return this.httpClient.post<void>(`${this.url}optexport/${timetableId}`, null, this.requestOptions);
+  exportObservationToOPT(timetableId: number, observationId: number): Observable<void> {
+    return this.httpClient.post<void>(`${this.url}optexport/${timetableId}/${observationId}`, null, this.requestOptions);
   }
 
   updateTimetableVisibility(timetableId: number, isPublic: TimetableVisibility): Observable<TimetableModel> {

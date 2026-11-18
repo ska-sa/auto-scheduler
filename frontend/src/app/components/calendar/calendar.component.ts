@@ -1,4 +1,4 @@
-import { Component, signal, Input, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
+import { Component, signal, Input, Output, EventEmitter, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FullCalendarModule } from '@fullcalendar/angular';
 import { CalendarOptions, DateSelectArg, EventClickArg, EventApi } from '@fullcalendar/core';
@@ -23,6 +23,7 @@ export class CalendarComponent {
   currentViewType = 'timeGridWeek';
   @Input() legend: { key: string; label: string; color?: string; borderWidth: number; backgroundImage?: string; icon?: string;}[] = [];
   @Input() calendarEvents: any[] = [];
+  @Output() observationClicked = new EventEmitter<number>();
 
   calendarOptions = signal<CalendarOptions>({
     plugins: [
@@ -61,6 +62,9 @@ export class CalendarComponent {
       info.el.style.borderWidth = borderWidth + 'px';
       info.el.style.borderStyle = 'solid';
       info.el.style.borderColor = info.event.borderColor;
+      if (info.event.extendedProps['observationId']) {
+        info.el.style.cursor = 'pointer';
+      }
     }
   });
   currentEvents = signal<EventApi[]>(this.calendarEvents);
@@ -107,8 +111,9 @@ export class CalendarComponent {
   }
 
   handleEventClick(clickInfo: EventClickArg) {
-    if (confirm(`Are you sure you want to delete the event '${clickInfo.event.title}'`)) {
-      clickInfo.event.remove();
+    const observationId = clickInfo.event.extendedProps['observationId'];
+    if (observationId) {
+      this.observationClicked.emit(observationId);
     }
   }
 
