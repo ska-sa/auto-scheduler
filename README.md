@@ -1,110 +1,246 @@
 # Auto Scheduler
 
-## Description
+1. [Project Overview](#1-project-overview)
+2. [Installation and Setup](#2-installation-and-setup)
+    - [Using Docker Compose](#using-docker-compose)
+    - [Running everything individually](#running-everything-individually)
+3. [System Design](#3-system-design)
+    - [3.1 System Architecture](#31-system-architecture)
+    - [3.2 Use Case Diagram](#32-use-case-diagram)
+    - [3.3 Frontend Design](#33-frontend-design)
+    - [3.4 Backend Design](#34-backend-design)
+4. [Scheduling Constraints](#4-scheduling-constraints)
+    - [4.1 Objective Function and Scoring](#41-objective-function-and-scoring)
+5. [Scheduling Algorithms](#5-scheduling-algorithms)
+    - [5.1 Scheduling Problem Overview](#51-scheduling-problem-overview)
+    - [5.2 Heuristic Algorithm](#52-heuristic-algorithm)
+    - [5.3 Genetic Algorithm](#53-genetic-algorithm)
+6. [Tech Stack](#6-tech-stack)
+7. [Repository Structure](#7-repository-structure)
+
+# 1. Project Overview
 
 - The current manual method of scheduling radio astronomy observations at the South African Radio Astronomy Observatory (SARAO) is erroneous, time-consuming, and labor-intensive. 
 
 - This has resulted in the underutilization of their telescopes, hence negatively impacting revenue. 
 
-- The goal of this project is to maximize the utilization of the SARAO telescopes by proposing an Auto Scheduler that uses Genetic Algorithm (GA) to schedule radio astronomy observations for the user-defined start and end dates of the timetable without compromising any constraints.
+- The goal of this project is to maximize the utilization of the SARAO telescopes by proposing an Auto Scheduler to schedule radio astronomy observations for the user-defined start and end dates of the timetable without compromising any constraints. Provided algorithms are Genetic Algorithm and Simple Heuristic.
 
-## Getting Started
+# 2. Installation and Setup
 
-### Cloning the Repository
+First, clone the repo:
+```
+git clone https://github.com/ska-sa/auto-scheduler
+```
 
-- `git clone https://github.com/ska-sa/auto-scheduler`
+Then you need set up your environment variables. Create a copy of `.env.example` and rename it to `.env`, and then fill in all of the variables:
+
+```
+cp .env.example .env
+```
+
+There are two ways to run the app locally:
+- Run everything with **Docker Compose**
+- Run everything individually
+
+## Using Docker Compose
+
+There are two docker compose files, one is used for development and one is used for production.
+
+### Development
+
+The development compose file uses docker volumes to ensure changes you make reflect live on the website without rebuilding the images. The development compose file is `dev.docker-compose.yaml`.
+
+**To run the development compose:**
+```
+docker compose -f dev.docker-compose.yaml up
+```
+
+### Production
+
+The production compose file is `prod.docker-compose.yaml`. This compose does not use volumes, so the images must be rebuilt for any code changes to apply.
+
+**To run the production compose:**
+```
+docker-compose -f prod.docker-compose.yaml up --build
+```
+
+## Running everything individually
+
+### Starting the mongodb:
+
+The MongoDB instance is started with docker:
+
+```sh
+docker compose -f dev.docker-compose.yaml up mongodb -d
+```
 
 ### Running the Backend:
 
-- Open new terminal, and `cd backend`.
+In a **new terminal**:
 
-- Create Virtual Environment `virtualenv .venv`.
+- Navigate to the `cd backend`.
+- Create Virtual Environment `python -m venv .venv`.
+- Activate Virtual Environment `source .venv/bin/activate`
 
-- Activate Virtual Environment `. .venv/bin/activate`.
+> On **Windows**, the command to activate a virtual environment is `.venv\Scripts\Activate`
 
-- Install dependencies `pip install -r requirements.txt`.
+- Install python dependencies `pip install -r requirements.txt`
+- Start the development server with `fastapi dev`
 
-- Install backend as executable `pip install -e .`
-
-- Run backend script `python -m app.main`.
+```sh
+cd backend
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+fastapi dev
+```
 
 ### Running the Frontend:
 
+> Ensure you have `nodejs`, and `angular 22` on your machine using this [guide](https://angular.dev/installation).
+
 - Open new terminal, and `cd frontend`.
-
-- Ensure you have `nodejs`, and `angular 19` on your mechine if use this [guide](https://angular.dev/installation).
-
 - Install dependecies `npm install`.
-
 - Run the frontend angular app `ng serve`.
 
-### Running entire Application with Docker Compose
+```sh
+cd frontend
+npm install
+ng serve
+```
 
-- Open new terminal.
+# 3. System Design
 
-- Build and start app containers `docker-compose up --build`.
+## 3.1 System Architecture
 
-## File Structure
+## 3.2 Use Case Diagram
 
-- **backend/**: For the backend files including the FASTAPI for Timetables, GA, RL module etc.
+<div align="center">
+    <img src="res/use-case.png" alt="Use Case" />
+</div>
 
-- **frontend/**: For the frontend angular application for generating Timetables.
+## 3.3 Frontend Design
 
-- **res**: Contains images used in the README.md.
+<div align="center">
+    <img src="res/decomposition.png" alt="Decomposition" />
+</div>
 
-- **.gitignore**: Specifies files to ignore in version control.
+## 3.4 Backend Design
 
-- **docker-compose.yaml**: Defines Docker container configuration.
+### 3.4.1 Backend Architecture
 
-- **README.md**: This project description file.
+### 3.4.2 Database Design (ERD)
 
-## Working Principles
+All data lives in the `timetables` collection of the `autoscheduler` MongoDB database. Proposals and unavailable times are embedded in each timetable document rather than stored in their own collections.
 
-The used approachs inclules genetic algorithm and heuristics
+```mermaid
+erDiagram
+    TIMETABLE ||--o{ PROPOSAL : "embeds (proposals)"
+    TIMETABLE ||--o{ UNAVAILABLE_TIME : "embeds (unavailable_times)"
 
-## Working Principles
+    TIMETABLE {
+        ObjectId _id PK "MongoDB document id"
+        int id UK "Sequential id used by the API"
+        string name
+        string start_date
+        string end_date
+        string is_public "Yes | No"
+        string scheduling_method "genetic_algorithm | reinforcement_learning"
+        string status "pending | completed | failed"
+        string info "Failure or status message"
+        string created_by "Creator display name"
+        string csv_filename
+        string date_created
+        string date_modified
+    }
 
-The used approaches includes Genetic Algorithm (GA) and Heuristics.
+    PROPOSAL {
+        string id
+        string proposal_id
+        string description
+        string owner_email
+        string instrument_product
+        string instrument_integration_time
+        string instrument_band
+        string instrument_pool_resources
+        string instrument_center_freq
+        string lst_start
+        string lst_start_end
+        string simulated_duration
+        string night_obs
+        string avoid_sunrise_sunset
+        string minimum_antennas
+        string general_comments
+        string[] preferred_dates_start_date
+        string[] preferred_dates_end_date
+        string scheduled_start_datetime
+        int build_time
+    }
 
-### Genetic Algorithm?
+    UNAVAILABLE_TIME {
+        string start_datetime
+        string end_datetime
+        string label
+    }
+```
 
-- Genetic Algorithm is a search and optimization technique inspired by natural selection.
+### 3.4.3 API Endpoints
 
-**Genetic Operations:**
+Timetable endpoints are protected by Keycloak client roles. The visibility endpoint only requires a logged-in user, but only the timetable's creator can change it.
 
-- Encoding a timetable solution as an Individual.
+| Method | Endpoint | Description | Access |
+| --- | --- | --- | --- |
+| GET | `/auth/login` | Redirect to Keycloak to log in | Public |
+| GET | `/auth/callback` | Keycloak redirect target; creates the session | Public |
+| GET | `/auth/me` | Get the logged-in user | Logged in |
+| GET | `/auth/logout` | Clear the session and log out of Keycloak | Public |
+| GET | `/api/v1/timetables/` | List public timetables and the user's own | `timetable-read` |
+| GET | `/api/v1/timetables/{timetable_id}` | Get one timetable | `timetable-read` |
+| GET | `/api/v1/timetables/{timetable_id}/lst_windows_utilization` | LST window utilisation (query: `lst_window_duration`, `group_by`) | `timetable-read` |
+| POST | `/api/v1/timetables/` | Generate a timetable (returns 202, runs in background) | `timetable-create` |
+| PATCH | `/api/v1/timetables/{timetable_id}` | Add observations to a timetable | `timetable-update` |
+| PATCH | `/api/v1/timetables/rename/{timetable_id}` | Rename a timetable | `timetable-update` |
+| PATCH | `/api/v1/timetables/rerun/{timetable_id}` | Regenerate a timetable | `timetable-update` |
+| PATCH | `/api/v1/timetables/visibility/{timetable_id}` | Make a timetable public or private | Creator only |
+| DELETE | `/api/v1/timetables/{timetable_id}` | Delete a timetable | `timetable-delete` |
+| GET | `/api/v1/health` | Health check | Public |
 
-- Generating a Population of timetable Individuals.
+### 3.4.4 Authentication and Authorisation
 
-- Evolving the Population over N Generations, which includes:
+# 4. Scheduling Constraints
 
-  - Computing fitness using constraints such as `clash time`, `schedule ratio`, and resource usage.
+- Observation's priority
 
-  - Selecting the fittest Individuals as Parents.
+- Observation's lst start, and lst start end
 
-  - Crossover or Mating, which combines timetable blocks from Parents.
+- Whether an observation must be done at night
 
-  - Mutation, which randomly changes timetable blocks or usable times.
+- Whether an observation must avoid sunrise and sunset
 
-- Decoding the fittest Individual after N Generations to produce the best timetable.
+- Plane arrival and departure timeslots
 
-**Advantages of GA:**
+- Maintenance time of the telescopes
 
-- Explores a large solution space and avoids local optima.
+- Observation's build time
 
-- Flexible for different scheduling constraints and objectives.
+- Observation's phase-up time*
 
-- Works well for complex optimization problems.
+- Observation's required number of antennas*
 
-**Disadvantages of GA:**
+- Observation's required resouces*
 
-- Computationally expensive for large timetables.
+# 5. Scheduling Algorithms
 
-- Requires parameter tuning such as mutation rate and population size.
+## 5.1 Scheduling Problem Overview
 
-- No guarantee of finding the global optimum.
+<div align="center">
+    <img src="res/working-principles.png" alt="" />
+</div>
 
-### Heuristics?
+## 5.2 Heuristic Algorithm
+
+### 5.2.1 Algorithm Description
 
 - Heuristics uses predefined usable time ranges to build a timetable sequentially.
 
@@ -144,85 +280,68 @@ The used approaches includes Genetic Algorithm (GA) and Heuristics.
 
 - Less flexible than GA for global optimization.
 
-## Constraints
+### 5.2.2 Algorithm Flowchart
 
-- Observation's priority or score.
+## 5.3 Genetic Algorithm
 
-- Observation's lst start, and lst start end.
+### 5.3.1 Algorithm Description
 
-- Whether an observation must be done at night.
+- Genetic Algorithm is a search and optimization technique inspired by natural selection.
 
-- Whether an observation must avoid sunrise and sunset.
+**Genetic Operations:**
 
-- Plane arrival and departure timeslots.
+- Encoding a timetable solution as an Individual.
 
-- Maintenance time of the telescopes.
+- Generating a Population of timetable Individuals.
 
-- Observation's build time*.
+- Evolving the Population over N Generations, which includes:
 
-- Observation's required number of antennas*.
+  - Computing fitness using constraints such as `clash time`, `schedule ratio`, and resource usage.
 
-- Observation's required resouces*.
+  - Selecting the fittest Individuals as Parents.
 
-## Objectives
+  - Crossover or Mating, which combines timetable blocks from Parents.
 
-- The goal of this project is to implement an algorithm that takes user-defined start and end dates for a timetable, along with a CSV file of radio astronomy observations to be scheduled within that duration. The algorithm will generate PNG images for each week in that timeframe, effectively visualizing the scheduled observations.
+  - Mutation, which randomly changes timetable blocks or usable times.
 
-## System Design
+- Decoding the fittest Individual after N Generations to produce the best timetable.
 
-### Decomposition
+**Advantages of GA:**
 
-<div align="center">
-    <img src="res/decomposition.png" alt="Decomposition" />
-</div>
+- Explores a large solution space and avoids local optima.
 
-### Use Case
+- Flexible for different scheduling constraints and objectives.
 
-<div align="center">
-    <img src="res/use-case.png" alt="Use Case" />
-</div>
+- Works well for complex optimization problems.
 
-### User Interfaces
+**Disadvantages of GA:**
 
-#### Timetables Page
+- Computationally expensive for large timetables.
 
-<div align="center">
-    <img src="res/timetables-page-ui.png" alt="Timetables Page User Interface" />
-</div>
+- Requires parameter tuning such as mutation rate and population size.
 
-#### Generate Timetable Page
+- No guarantee of finding the global optimum.
 
-<div align="center">
-    <img src="res/generate-timetable-page-ui.png" alt="Generate Timetable Page User Interface" />
-</div>
-
-#### View Timetable Page
-
-<div align="center">
-    <img src="res/view-timetable-page-ui.png" alt="View Timetable Page User Interface" />
-</div>
-
-
-### Genetic Algorithm Flow Chart
+### 5.3.2 Algorithm Flowchart
 
 <div align="center">
     <img src="res/ga-flow-chart.png" alt="Genetic Algorithim Flow Chart" />
 </div>
 
-### Working Principles
+# 6. Tech Stack
 
-<div align="center">
-    <img src="res/working-principles.png" alt="" />
-</div>
+# 7. Repository Structure
 
-### Contributing
+- **backend/**: For the backend files including the FASTAPI for Timetables, GA, SH module etc.
 
-- Contributions are welcome! Please feel free to submit a pull request or open an issue.
+- **frontend/**: For the frontend angular application for generating Timetables.
 
-### License
+- **res**: Contains images used in the README.md.
 
-- You can use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the software.
+- **.gitignore**: Specifies files to ignore in version control.
 
-- Attribution is required when using or distributing the code.
+- **dev.docker-compose.yaml**: Defines development Docker container configuration.
 
-- This software is provided 'as is without any express or implied warranty. Use at your own risk.
+- **prod.docker-compose.yaml**: Defines production Docker container configuration.
+
+- **README.md**: This project description file.
