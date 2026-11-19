@@ -210,19 +210,32 @@ export function getProposalSchedulability(
   if (startDate && endDate && starts.length > 0) {
     const timetableStart = new Date(startDate);
     const timetableEnd = new Date(endDate);
+    const timetableStartDate = new Date(timetableStart);
+    const timetableEndDate = new Date(timetableEnd);
     const preferredRanges: string[] = [];
     let hasOverlap = false;
 
     for (let index = 0; index < starts.length; index++) {
-      const start = starts[index];
-      const end = ends[index];
-      if (!start || !end) continue;
+      const startValue = starts[index];
+      const endValue = ends[index];
+
+      if (startValue == null || endValue == null) continue;
+
+      const start = new Date(startValue);
+      const end = new Date(endValue);
+
+      if (
+        Number.isNaN(start.getTime()) ||
+        Number.isNaN(end.getTime())
+      ) continue;
 
       preferredRanges.push(
-        `${start.toISOString().split('T')[0]} - ${end.toISOString().split('T')[0]}`
+        `${start.toISOString().split('T')[0]} - ${
+          end.toISOString().split('T')[0]
+        }`
       );
 
-      if (start <= timetableEnd && end >= timetableStart) {
+      if (start <= timetableEndDate && end >= timetableStartDate) {
         hasOverlap = true;
         break;
       }
@@ -336,6 +349,129 @@ function convertRowsToProposals(rows: CsvRow[]): Proposal[] {
       build_time: 0
     } as Proposal;
   });
+}
+
+export function convertJsonToProposals(data: unknown): Proposal[] {
+      if (typeof data === 'string') {
+        try {
+          data = JSON.parse(data);
+        } catch {
+          throw new Error('Invalid JSON.');
+        }
+      }
+
+      if (!Array.isArray(data)) {
+        throw new Error('Expected a JSON array of proposals.');
+      }
+
+      const toBooleanValue = (value: unknown): boolean =>
+        typeof value === 'boolean'
+          ? value
+          : ['true', '1', 'yes'].includes(
+              String(value ?? '').trim().toLowerCase()
+            );
+
+      const parseDate = (value: unknown): Date | null => {
+        if (value == null || value === '') return null;
+
+        const date =
+          value instanceof Date
+            ? new Date(value.getTime())
+            : typeof value === 'string'
+              ? new Date(value)
+              : null;
+
+        return date && !Number.isNaN(date.getTime()) ? date : null;
+      };
+
+      const parseRanges = (
+        startValues: unknown,
+        endValues: unknown,
+      ): { starts: Date[]; ends: Date[] } => {
+        const starts: Date[] = [];
+        const ends: Date[] = [];
+
+        const rawStarts = Array.isArray(startValues) ? startValues : [];
+        const rawEnds = Array.isArray(endValues) ? endValues : [];
+
+        for (let index = 0; index < rawStarts.length; index++) {
+          const start = parseDate(rawStarts[index]);
+          const end = parseDate(rawEnds[index]);
+
+          // Skip incomplete or invalid pairs together.
+          if (!start || !end || end < start) continue;
+
+          starts.push(start);
+          ends.push(end);
+        }
+
+        return { starts, ends };
+      };
+
+      return data.map((item, index) => {
+        if (
+          item === null ||
+          typeof item !== 'object' ||
+          Array.isArray(item)
+        ) {
+          throw new Error(`Proposal ${index + 1}: Expected an object.`);
+        }
+
+        const row = item as Record<string, unknown>;
+
+        validateRequiredColumns(row);
+
+        const preferred = parseRanges(
+          row['preferred_dates_start_date'],
+          row['preferred_dates_end_date'],
+        );
+
+        const avoided = parseRanges(
+          row['avoid_dates_start_date'],
+          row['avoid_dates_end_date'],
+        );
+
+        return {
+          id: Number(row['id']) || 0,
+          description: String(row['description'] ?? ''),
+          proposal_id: String(row['proposal_id'] ?? ''),
+          owner_email: String(row['owner_email'] ?? ''),
+
+          instrument_product: String(row['instrument_product'] ?? ''),
+          instrument_integration_time:
+            Number(row['instrument_integration_time']) || 0,
+          instrument_band: String(row['instrument_band'] ?? ''),
+          instrument_pool_resources: String(
+            row['instrument_pool_resources'] ?? ''
+          ),
+          instrument_center_freq: String(
+            row['instrument_center_freq'] ?? ''
+          ),
+
+          lst_start_time: String(
+            row['lst_start'] ?? row['lst_start_time'] ?? ''
+          ),
+          lst_start_end_time: String(
+            row['lst_start_end'] ?? row['lst_start_end_time'] ?? ''
+          ),
+          simulated_duration: Number(row['simulated_duration']) || 0,
+
+          night_obs: toBooleanValue(row['night_obs']),
+          avoid_sunrise_sunset: toBooleanValue(row['avoid_sunrise_sunset']),
+          minimum_antennas: Number(row['minimum_antennas']) || 0,
+          general_comments: String(row['general_comments'] ?? ''),
+
+          preferred_dates_start_date: preferred.starts,
+          preferred_dates_end_date: preferred.ends,
+          avoid_dates_start_date: avoided.starts,
+          avoid_dates_end_date: avoided.ends,
+
+          // Same scheduling defaults as your CSV converter.
+          score: 0,
+          scheduled_start_datetime: null,
+          build_time: 0,
+        } as Proposal;
+      });
 }
 
 function getValue(row: CsvRow, keys: string[]): unknown {

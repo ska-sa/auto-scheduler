@@ -4,10 +4,10 @@ import { AbstractControl, FormArray, FormBuilder, FormGroup, FormsModule, Reacti
 import { TimetableService } from '../../services/timetable.service';
 import { TimetableModel } from '../../interfaces/timetable-model';
 import { Proposal } from '../../interfaces/proposal';
-import { Subscription } from 'rxjs';
+import { finalize, Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { NgbDropdownModule, NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
-import { getProposalSchedulability, proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseProposalCsv } from '../../utils';
+import { getProposalSchedulability, proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseProposalCsv, convertJsonToProposals} from '../../utils';
 import { UnavailableTime } from '../../interfaces/unavailable-time';
 import { AuthService } from '../../services/auth.service';
 import { customRepeatLabel, generateRepeatedUnavailableTimes, UnavailableTimeGenerator } from '../../interfaces/unavailable-time-generator';
@@ -58,6 +58,9 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   // reactive form
   generateTimetableForm: FormGroup;
 
+  observationApiForm: FormGroup;
+
+
   // UI state
   isLoading = false;
   isReadingCsv = false;
@@ -65,6 +68,12 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   showModelSelection = false;
   csvError: string | null = null;
   submissionError: string | null = null;
+
+  showObservationApi = false;
+  isLoadingObservations = false;
+  observationApiError = '';
+  observationsLoaded = false;
+  observationStates = ['SUBMITTED', 'QUEUED', 'COMPLETED', 'ACCEPTED'];
 
   formChangesSub?: Subscription;
   createdBy = '';
@@ -79,6 +88,33 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     private router: Router,
     private modalService: NgbModal,
   ) {
+
+    this.observationApiForm = this.fb.nonNullable.group(
+      {
+        obsStartDate: ['', Validators.required],
+        obsEndDate: ['', Validators.required],
+        states: this.fb.nonNullable.control<string[]>(
+          [],
+          Validators.required
+        ),
+        size: [10, [
+          Validators.required,
+          Validators.min(1),
+          Validators.pattern(/^\d+$/),
+        ]],
+      },
+      {
+        validators: control => {
+          const start = control.get('obsStartDate')?.value;
+          const end = control.get('obsEndDate')?.value;
+
+          return start && end && end < start
+            ? { dateRange: true }
+            : null;
+        },
+      }
+    );
+
     this.generateTimetableForm = this.fb.group({
       startDate: ['', [Validators.required, this.dateValidator()]],
       endDate: ['', [Validators.required, this.dateValidator()]],
@@ -164,6 +200,28 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     this.generateTimetableForm.setControl('proposals', this.fb.array(ctrls));
   }
 
+  selectObservationApi(): void {
+    this.showObservationApi = true;
+    this.showCsvUpload = false;
+    this.showUploadOptions = false;
+    this.observationApiError = '';
+
+    const csvControl = this.generateTimetableForm.get('proposalCsv');
+    csvControl?.removeValidators(Validators.required);
+    csvControl?.updateValueAndValidity();
+  }
+
+  selectCsvUpload(): void {
+    this.showObservationApi = false;
+    this.showCsvUpload = true;
+    this.showUploadOptions = false;
+    this.observationApiError = '';
+
+    const csvControl = this.generateTimetableForm.get('proposalCsv');
+    csvControl?.addValidators(Validators.required);
+    csvControl?.updateValueAndValidity();
+  }
+
   /* -------------------------
      File handling (CSV)
   ------------------------- */
@@ -215,12 +273,55 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   showUploadOptions = false;
   showCsvUpload = false;
 
+  /* -------------------------
+    OPT API Handling
+  ------------------------- */
   observationApi(): void {
-    // Fetch observations from your first API.
-  }
+    if (
+      this.observationApiForm.invalid ||
+      this.isLoadingObservations ||
+      this.isLoading ||
+      this.isReadingCsv
+    ) {
+      this.observationApiForm.markAllAsTouched();
+      return;
+    }
 
-  schedulingApi(): void {
-    // Fetch observations from your second API.
+    const { obsStartDate, obsEndDate, states, size } =
+      this.observationApiForm.getRawValue();
+
+    this.isLoadingObservations = true;
+    this.observationApiError = '';
+
+    this.timetableService
+      .getObservationsAPI(obsStartDate, obsEndDate, states, size)
+      .pipe(
+        finalize(() => {
+          this.isLoadingObservations = false;
+        }),
+      )
+      .subscribe({
+        next: observations => {
+          this.proposals = convertJsonToProposals(observations);
+          this.proposalsSelection =
+            new Array(this.proposals.length).fill(true);
+
+          this.rebuildProposalsFormArray();
+          this.showProposalsList = true;
+          this.recomputeRemainingHours();
+          console.log('Observations received:', observations);
+          this.observationsLoaded = true;
+          this.isLoadingObservations = false;
+        },
+        error: error => {
+          const detail = error.error?.detail;
+
+          this.observationApiError =
+            typeof detail === 'string'
+              ? detail
+              : 'Could not load observations.';
+        },
+      });
   }
 
   isHighlighted(index: number): boolean {
@@ -572,3 +673,6 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     });
   }
 }
+
+
+

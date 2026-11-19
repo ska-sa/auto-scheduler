@@ -22,6 +22,7 @@ from app import db
 from app.helpers import run_timetable_generation
 from .models.lst_window_utilization import LSTWindowUtilization
 from .models.schedule_request import ScheduleRequest
+from .models.proposal_model import ProposalModel
 from .models.timetable_model import (
     CreateTimetableModel,
     TimetableModel,
@@ -167,7 +168,7 @@ def get_timetable(
 @app.get(
     f"{router_url_prefix.rstrip('/')}/observations",
     dependencies=[Depends(RequireRole(TIMETABLE_CREATE))],
-    status_code=status.HTTP_202_ACCEPTED,
+    status_code=status.HTTP_200_OK,
 )
 async def observations(
     start_date: date,
@@ -193,7 +194,6 @@ async def observations(
             status_code=502,
             detail="OPT returned an error.",
         ) from exc
-
 
 @app.post(
     router_url_prefix,

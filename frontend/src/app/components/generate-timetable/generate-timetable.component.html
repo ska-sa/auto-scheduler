@@ -69,8 +69,7 @@
                   class="dropdown-item"
                   type="button"
                   [disabled]="isLoading || isReadingCsv"
-                  (click)="showCsvUpload = true; showUploadOptions = false; fileInput.click()"
-                >
+                  (click)="selectCsvUpload(); fileInput.click()"                >
                   Upload CSV file
                 </button>
               </li>
@@ -79,19 +78,10 @@
                 <button
                   class="dropdown-item"
                   type="button"
-                  (click)="showCsvUpload = false; showUploadOptions = false; observationApi()"
+                  [disabled]="isLoading || isReadingCsv || isLoadingObservations"
+                  (click)="selectObservationApi()"
                 >
                   Observations API
-                </button>
-              </li>
-
-              <li>
-                <button
-                  class="dropdown-item"
-                  type="button"
-                  (click)="showCsvUpload = false; showUploadOptions = false; schedulingApi()"
-                >
-                  Scheduling API
                 </button>
               </li>
             </ul>
@@ -133,6 +123,89 @@
               ) {
                 <div class="alert alert-success small mt-2 p-2" role="status">
                   CSV uploaded successfully.
+                </div>
+              }
+            </div>
+          }
+          @if (showObservationApi) {
+            <div class="mt-3" [formGroup]="observationApiForm">
+              <div class="mb-2">
+                <label for="obsStartDate" class="form-label">Observations from</label>
+                <input
+                  id="obsStartDate"
+                  type="date"
+                  class="form-control"
+                  formControlName="obsStartDate"
+                />
+              </div>
+
+              <div class="mb-2">
+                <label for="obsEndDate" class="form-label">Observations to</label>
+                <input
+                  id="obsEndDate"
+                  type="date"
+                  class="form-control"
+                  formControlName="obsEndDate"
+                />
+              </div>
+
+              <div class="mb-2">
+                <label for="obsStates" class="form-label">States</label>
+                <select
+                  id="obsStates"
+                  class="form-select"
+                  formControlName="states"
+                  multiple
+                >
+                  @for (state of observationStates; track state) {
+                    <option [value]="state">{{ state }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="mb-2">
+                <label for="obsSize" class="form-label">Number of observations </label>
+                <input
+                  id="obsSize"
+                  type="number"
+                  class="form-control"
+                  formControlName="size"
+                  min="1"
+                  step="1"
+                />
+              </div>
+
+              @if (observationApiForm.hasError('dateRange')) {
+                <div class="text-danger small mb-2">
+                  End date must be on or after start date.
+                </div>
+              }
+
+              <button
+                type="button"
+                class="btn btn-success"
+                [class.btn-success]="!observationsLoaded"
+                [class.btn-secondary]="observationsLoaded"
+                [disabled]="
+                  observationApiForm.invalid ||
+                  isLoadingObservations ||
+                  isLoading ||
+                  isReadingCsv
+                "
+                (click)="observationApi()"
+              >
+                  {{
+                    isLoadingObservations
+                      ? 'Loading...'
+                      : observationsLoaded
+                        ? 'Observations loaded'
+                        : 'Load observations'
+                  }}
+              </button>
+
+              @if (observationApiError) {
+                <div class="alert alert-danger small mt-2" role="alert">
+                  {{ observationApiError }}
                 </div>
               }
             </div>
@@ -343,7 +416,7 @@
           </div>
           @if (step === 3) {
             <div class="text-end">
-              <button type="button" class="btn btn-outline-secondary me-2" (click)="back()" [disabled]="isLoading">
+              <button type="button" class="btn btn-outline-secondary me-2" (click)="back()" [disabled]="isLoading ">
                 <i class="fa fa-arrow-left"></i> Back
               </button>
               <button type="button" class="btn btn-primary" (click)="step3Next()"
@@ -365,7 +438,7 @@
                 <div class="text-muted small">Pick algorithm to use for scheduling.</div>
               </div>
             </div>
-            <div [class.opacity-50]="!showModelSelection || isLoading">
+            <div [class.opacity-50]="!showModelSelection || isLoading ">
               <div class="form-check">
                 <input class="form-check-input" type="radio" id="ga" formControlName="schedulingMethod"
                   value="genetic_algorithm">
@@ -389,7 +462,7 @@
                   <i class="fa fa-arrow-left"></i> Back
                 </button>
                 <button type="submit" class="btn btn-success"
-                  [disabled]="isLoading || isReadingCsv">
+                  [disabled]="isLoading|| isReadingCsv">
                   <i class="fa-solid fa-wand-magic-sparkles"></i> Generate
                 </button>
               </div>

@@ -1,15 +1,18 @@
 import os
-from fastapi import logger
+import logging
 import httpx
 from datetime import date
 
+from .models.proposal import Proposal
+
+logger = logging.getLogger(__name__)
 
 async def get_observations(
     start_date: date,
     end_date: date,
     state: list[str],
     size: int,
-):
+) -> list[Proposal]:
     base_url = os.environ["OPT_API"].rstrip("/")
     token = os.environ["OPT_API_SECRET"]
 
@@ -26,5 +29,11 @@ async def get_observations(
             params=params,
             headers={"Authorization": f"Bearer {token}"},
         )
+        if response.is_error:
+            logger.warning(
+                "OPT error: status=%s body=%s",
+                response.status_code,
+                response.text[:2000],
+            )
         response.raise_for_status()
         return response.json()

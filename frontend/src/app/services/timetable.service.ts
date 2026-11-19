@@ -5,6 +5,7 @@ import { environment } from '../../environments/environment';
 import { TimetableModel } from '../interfaces/timetable-model';
 import { TimetableVisibility } from '../interfaces/timetable-visibility';
 import { Proposal } from '../interfaces/proposal';
+import { ProposalModel } from '../interfaces/proposal-model';
 
 @Injectable({
   providedIn: 'root'
@@ -35,18 +36,16 @@ export class TimetableService {
     return this.httpClient.get<TimetableModel[]>(this.url, this.requestOptions);
   }
 
-  getObservationsAPI(obsStartDate: string, obsEndDate: string, states: string[]): Observable<Proposal[]> {
+  getObservationsAPI(obsStartDate: string, obsEndDate: string, states: string[], size: string): Observable<Proposal[]> {
     return this.httpClient.get<Proposal[]>(
-      `${this.optObs}/general_obs`,
-      {
-        headers: {
-          Authorization: `Bearer ${environment.optObsApiKey}`
-        },
+     `${this.url}observations`, {
+        withCredentials: true,
         params: {
           start_date: obsStartDate,
           end_date: obsEndDate,
-          state: states
-        }
+          state: states,
+          size,
+        },
       }
     );
   }
