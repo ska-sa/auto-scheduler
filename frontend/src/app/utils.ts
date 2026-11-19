@@ -352,126 +352,131 @@ function convertRowsToProposals(rows: CsvRow[]): Proposal[] {
 }
 
 export function convertJsonToProposals(data: unknown): Proposal[] {
-      if (typeof data === 'string') {
-        try {
-          data = JSON.parse(data);
-        } catch {
-          throw new Error('Invalid JSON.');
-        }
-      }
+  if (typeof data === 'string') {
+    try {
+      data = JSON.parse(data);
+    } catch {
+      throw new Error('Invalid JSON.');
+    }
+  }
 
-      if (!Array.isArray(data)) {
-        throw new Error('Expected a JSON array of proposals.');
-      }
+  if (!Array.isArray(data)) {
+    throw new Error('Expected a JSON array of proposals.');
+  }
 
-      const toBooleanValue = (value: unknown): boolean =>
-        typeof value === 'boolean'
-          ? value
-          : ['true', '1', 'yes'].includes(
-              String(value ?? '').trim().toLowerCase()
-            );
-
-      const parseDate = (value: unknown): Date | null => {
-        if (value == null || value === '') return null;
-
-        const date =
-          value instanceof Date
-            ? new Date(value.getTime())
-            : typeof value === 'string'
-              ? new Date(value)
-              : null;
-
-        return date && !Number.isNaN(date.getTime()) ? date : null;
-      };
-
-      const parseRanges = (
-        startValues: unknown,
-        endValues: unknown,
-      ): { starts: Date[]; ends: Date[] } => {
-        const starts: Date[] = [];
-        const ends: Date[] = [];
-
-        const rawStarts = Array.isArray(startValues) ? startValues : [];
-        const rawEnds = Array.isArray(endValues) ? endValues : [];
-
-        for (let index = 0; index < rawStarts.length; index++) {
-          const start = parseDate(rawStarts[index]);
-          const end = parseDate(rawEnds[index]);
-
-          // Skip incomplete or invalid pairs together.
-          if (!start || !end || end < start) continue;
-
-          starts.push(start);
-          ends.push(end);
-        }
-
-        return { starts, ends };
-      };
-
-      return data.map((item, index) => {
-        if (
-          item === null ||
-          typeof item !== 'object' ||
-          Array.isArray(item)
-        ) {
-          throw new Error(`Proposal ${index + 1}: Expected an object.`);
-        }
-
-        const row = item as Record<string, unknown>;
-
-        validateRequiredColumns(row);
-
-        const preferred = parseRanges(
-          row['preferred_dates_start_date'],
-          row['preferred_dates_end_date'],
+  const toBooleanValue = (value: unknown): boolean =>
+    typeof value === 'boolean'
+      ? value
+      : ['true', '1', 'yes'].includes(
+          String(value ?? '').trim().toLowerCase()
         );
 
-        const avoided = parseRanges(
-          row['avoid_dates_start_date'],
-          row['avoid_dates_end_date'],
-        );
+  const parseDate = (value: unknown): Date | null => {
+    if (value == null || value === '') return null;
 
-        return {
-          id: Number(row['id']) || 0,
-          description: String(row['description'] ?? ''),
-          proposal_id: String(row['proposal_id'] ?? ''),
-          owner_email: String(row['owner_email'] ?? ''),
+    const date =
+      value instanceof Date
+        ? new Date(value.getTime())
+        : typeof value === 'string'
+          ? new Date(value)
+          : null;
 
-          instrument_product: String(row['instrument_product'] ?? ''),
-          instrument_integration_time:
-            Number(row['instrument_integration_time']) || 0,
-          instrument_band: String(row['instrument_band'] ?? ''),
-          instrument_pool_resources: String(
-            row['instrument_pool_resources'] ?? ''
-          ),
-          instrument_center_freq: String(
-            row['instrument_center_freq'] ?? ''
-          ),
+    return date && !Number.isNaN(date.getTime()) ? date : null;
+  };
 
-          lst_start_time: String(
-            row['lst_start'] ?? row['lst_start_time'] ?? ''
-          ),
-          lst_start_end_time: String(
-            row['lst_start_end'] ?? row['lst_start_end_time'] ?? ''
-          ),
-          simulated_duration: Number(row['simulated_duration']) || 0,
+  const extractJsonDates = (
+    row: Record<string, unknown>,
+    columns: string[],
+  ): Date[] =>
+    columns.flatMap(column => {
+      const value = row[column];
+      const values = Array.isArray(value) ? value : [value];
 
-          night_obs: toBooleanValue(row['night_obs']),
-          avoid_sunrise_sunset: toBooleanValue(row['avoid_sunrise_sunset']),
-          minimum_antennas: Number(row['minimum_antennas']) || 0,
-          general_comments: String(row['general_comments'] ?? ''),
+      return values
+        .map(parseDate)
+        .filter((date): date is Date => date !== null);
+    });
 
-          preferred_dates_start_date: preferred.starts,
-          preferred_dates_end_date: preferred.ends,
-          avoid_dates_start_date: avoided.starts,
-          avoid_dates_end_date: avoided.ends,
+  return data.map((item, index) => {
+    if (
+      item === null ||
+      typeof item !== 'object' ||
+      Array.isArray(item)
+    ) {
+      throw new Error(`Proposal ${index + 1}: Expected an object.`);
+    }
 
-          // Same scheduling defaults as your CSV converter.
-          score: 0,
-          scheduled_start_datetime: null,
-          build_time: 0,
-        } as Proposal;
-      });
+    const row = item as Record<string, unknown>;
+
+    validateRequiredColumns(row);
+
+    const columns = Object.keys(row);
+
+    const preferredStartColumns = columns.filter(column =>
+      column.toLowerCase().includes('preferred_dates') &&
+      column.endsWith('_start_date')
+    );
+
+    const preferredEndColumns = columns.filter(column =>
+      column.toLowerCase().includes('preferred_dates') &&
+      column.endsWith('_end_date')
+    );
+
+    const avoidStartColumns = columns.filter(column =>
+      column.toLowerCase().includes('avoid_dates') &&
+      column.endsWith('_start_date')
+    );
+
+    const avoidEndColumns = columns.filter(column =>
+      column.toLowerCase().includes('avoid_dates') &&
+      column.endsWith('_end_date')
+    );
+
+    const starts = extractJsonDates(row, preferredStartColumns);
+    const ends = extractJsonDates(row, preferredEndColumns);
+    const avoidStarts = extractJsonDates(row, avoidStartColumns);
+    const avoidEnds = extractJsonDates(row, avoidEndColumns);
+
+    return {
+      id: Number(row['id']) || 0,
+      description: String(row['description'] ?? ''),
+      proposal_id: String(row['proposal_id'] ?? ''),
+      owner_email: String(row['owner_email'] ?? ''),
+
+      instrument_product: String(row['instrument_product'] ?? ''),
+      instrument_integration_time:
+        Number(row['instrument_integration_time']) || 0,
+      instrument_band: String(row['instrument_band'] ?? ''),
+      instrument_pool_resources: String(
+        row['instrument_pool_resources'] ?? ''
+      ),
+      instrument_center_freq: String(
+        row['instrument_center_freq'] ?? ''
+      ),
+
+      lst_start_time: String(
+        row['lst_start'] ?? row['lst_start_time'] ?? ''
+      ),
+      lst_start_end_time: String(
+        row['lst_start_end'] ?? row['lst_start_end_time'] ?? ''
+      ),
+      simulated_duration: Number(row['simulated_duration']) || 0,
+
+      night_obs: toBooleanValue(row['night_obs']),
+      avoid_sunrise_sunset: toBooleanValue(row['avoid_sunrise_sunset']),
+      minimum_antennas: Number(row['minimum_antennas']) || 0,
+      general_comments: String(row['general_comments'] ?? ''),
+
+      preferred_dates_start_date: starts,
+      preferred_dates_end_date: ends,
+      avoid_dates_start_date: avoidStarts,
+      avoid_dates_end_date: avoidEnds,
+
+      score: 0,
+      scheduled_start_datetime: null,
+      build_time: 0,
+    } as Proposal;
+  });
 }
 
 function getValue(row: CsvRow, keys: string[]): unknown {
