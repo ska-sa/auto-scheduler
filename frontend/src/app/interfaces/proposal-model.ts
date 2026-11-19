@@ -19,4 +19,5 @@ export interface ProposalModel {
     preferred_dates_end_date: string[];
     scheduled_start_datetime: string;
     build_time?: number;
+    phase_up_time?: number;
 }

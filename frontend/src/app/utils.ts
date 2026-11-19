@@ -35,7 +35,8 @@ export function proposalToProposalModel(proposal: Proposal): ProposalModel {
         preferred_dates_start_date: proposal.preferred_dates_start_date == null ? [] : proposal.preferred_dates_start_date.map(date => date.toISOString().split('T')[0]),
         preferred_dates_end_date: proposal.preferred_dates_end_date == null ? [] : proposal.preferred_dates_end_date.map(date => date.toISOString().split('T')[0]),
         scheduled_start_datetime: proposal.scheduled_start_datetime ? proposal.scheduled_start_datetime.toISOString() : '',
-        build_time: Number(proposal.build_time ?? 0)
+        build_time: Number(proposal.build_time ?? 0),
+        phase_up_time: Number(proposal.phase_up_time ?? 0)
     };
 }
 
@@ -64,7 +65,8 @@ export function proposalModelToProposal(proposalModel: ProposalModel): Proposal 
         avoid_dates_end_date: [],
         score: Number(1),
         scheduled_start_datetime: proposalModel.scheduled_start_datetime ? new Date(proposalModel.scheduled_start_datetime) : null,
-        build_time: Number(proposalModel.build_time ?? 0)
+        build_time: Number(proposalModel.build_time ?? 0),
+        phase_up_time: Number(proposalModel.phase_up_time ?? 0)
     };
 }
 
@@ -333,7 +335,8 @@ function convertRowsToProposals(rows: CsvRow[]): Proposal[] {
       avoid_dates_end_date: [],
       score: 0,
       scheduled_start_datetime: null,
-      build_time: 0
+      build_time: 0,
+      phase_up_time: 0
     } as Proposal;
   });
 }
