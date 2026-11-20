@@ -112,7 +112,7 @@ def calculate_lst_windows_utilization(
                 proposal_model.scheduled_start_datetime
             )
             block_start: datetime = obs_start - timedelta(
-                seconds=int(proposal_model.build_time)
+                seconds=int(proposal_model.build_time) + proposal_model.phase_up_time
             )
             block_end: datetime = obs_start + timedelta(
                 seconds=int(proposal_model.simulated_duration)
