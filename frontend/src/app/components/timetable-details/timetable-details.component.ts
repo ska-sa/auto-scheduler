@@ -129,18 +129,21 @@ loadTimetable(): void {
 
         const borderColor = avoidSunrise ? "#ff0000" : backgroundColor;
 
+        // Preparation order: build -> phase-up -> observation.
+        const phaseUpDuration = proposal.phase_up_time;
+        const phaseUpStart = new Date(scheduledStart.getTime() - phaseUpDuration * 1000);
+
         // ---------- BUILD BLOCK ----------
         if (proposalModel.build_time && Number(proposalModel.build_time) > 0) {
 
           const buildDuration = Number(proposalModel.build_time);
-          const buildStart = new Date(scheduledStart);
-          buildStart.setSeconds(buildStart.getSeconds() - buildDuration);
+          const buildStart = new Date(phaseUpStart.getTime() - buildDuration * 1000);
 
           events.push({
             id: `build-${proposalModel.id}`,   // ✅ unique ID
             title: `Build Block for ${proposalModel.proposal_id}`,
             start: buildStart.toISOString(),
-            end: scheduledStart.toISOString(),
+            end: phaseUpStart.toISOString(),
             backgroundColor: "#808080",
             borderColor: "#808080",
             textColor: "#ffffff",
@@ -148,6 +151,25 @@ loadTimetable(): void {
             extendedProps: {
               isBuildBlock: true,
               buildColor: "#808080"
+            }
+          });
+        }
+
+        // ---------- PHASE-UP BLOCK ----------
+        if (phaseUpDuration > 0) {
+          events.push({
+            id: `phase-up-${proposalModel.id}`,
+            title: `Phase-up Block for ${proposalModel.proposal_id}`,
+            start: phaseUpStart.toISOString(),
+            end: scheduledStart.toISOString(),
+            backgroundColor: "#198754",
+            borderColor: "#198754",
+            textColor: "#ffffff",
+            allDay: false,
+            extendedProps: {
+              legendKey: "phase-up",
+              legendLabel: "Phase-up Block",
+              labelColor: "#198754"
             }
           });
         }
@@ -189,6 +211,7 @@ loadTimetable(): void {
             `Simulated Duration: ${(Number(proposalModel.simulated_duration) / 3600).toFixed(2)} hours`,
             `Preferred Dates: ${preferredDates.join("\n")}`,
             `Build Time: ${proposalModel.build_time}`,
+            `Phase-up Time: ${phaseUpDuration} seconds`,
           ]),
           backgroundColor,
           borderColor,
