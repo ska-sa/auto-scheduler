@@ -34,19 +34,19 @@ export class TimetableService {
     return this.httpClient.get<TimetableModel[]>(this.url, this.requestOptions);
   }
 
-  getObservationsAPI(obsStartDate: string, obsEndDate: string, states: string[], size: string): Observable<Proposal[]> {
-    return this.httpClient.get<Proposal[]>(
-     `${this.url}observations`, {
-        withCredentials: true,
-        params: {
-          start_date: obsStartDate,
-          end_date: obsEndDate,
-          state: states,
-          size,
-        },
-      }
-    );
-  }
+getObservationsAPI(obsStartDate: string, obsEndDate: string, states: string[], size?: number | null): Observable<Proposal[]> {
+  const params = {
+    start_date: obsStartDate,
+    end_date: obsEndDate,
+    state: states,
+    size: size ?? '',
+  };
+
+  return this.httpClient.get<Proposal[]>(`${this.url}observations`, {
+    withCredentials: true,
+    params,
+  });
+}
 
   renameTimetable(timetableId: number, timetableName: string): Observable<TimetableModel> {
     return this.httpClient.patch<TimetableModel>( `${this.url}rename/${timetableId}`, {timetable_name: timetableName}, this.requestOptions);

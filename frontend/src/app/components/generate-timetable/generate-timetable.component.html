@@ -130,7 +130,7 @@
           @if (showObservationApi) {
             <div class="mt-3" [formGroup]="observationApiForm">
               <div class="mb-2">
-                <label for="obsStartDate" class="form-label">Observations from</label>
+                <label for="obsStartDate" class="form-label">Observations from  <span class="text-danger" aria-hidden="true">*</span></label>
                 <input
                   id="obsStartDate"
                   type="date"
@@ -140,7 +140,7 @@
               </div>
 
               <div class="mb-2">
-                <label for="obsEndDate" class="form-label">Observations to</label>
+                <label for="obsEndDate" class="form-label">Observations to  <span class="text-danger" aria-hidden="true">*</span>  </label>
                 <input
                   id="obsEndDate"
                   type="date"
@@ -149,27 +149,49 @@
                 />
               </div>
 
-              <div class="mb-2">
-                <label for="obsStates" class="form-label">States</label>
-                <select
-                  id="obsStates"
-                  class="form-select"
-                  formControlName="states"
-                  multiple
-                >
-                  @for (state of observationStates; track state) {
-                    <option [value]="state">{{ state }}</option>
-                  }
-                </select>
-              </div>
+              <fieldset class="mb-2" aria-describedby="obsStatesHelp">
+                <legend class="form-label fs-6">States <span class="text-danger" aria-hidden="true">*</span> </legend>
+
+                <div id="obsStatesHelp" class="form-text mt-0 mb-2">
+                  At least one state must be selected.
+                </div>
+
+                @for (state of observationStates; track state) {
+                  <div class="form-check">
+                    <input
+                      #stateCheckbox
+                      type="checkbox"
+                      class="form-check-input"
+                      [id]="'obs-state-' + $index"
+                      [checked]="observationApiForm.controls['states'].value.includes(state)"
+                      [disabled]="observationApiForm.controls['states'].disabled"
+                      (change)="toggleObservationState(state, stateCheckbox.checked)"
+                    />
+                    <label class="form-check-label" [for]="'obs-state-' + $index">
+                      {{ state }}
+                    </label>
+                  </div>
+                }
+
+                @if (
+                  observationApiForm.controls['states'].touched &&
+                  observationApiForm.controls['states'].hasError('required')
+                ) {
+                  <div class="text-danger small mt-2" role="alert">
+                    Select at least one state to fetch observations.
+                  </div>
+                }
+              </fieldset>
 
               <div class="mb-2">
-                <label for="obsSize" class="form-label">Number of observations </label>
+                <label for="obsSize" class="form-label">Number of observations <span class="text-danger" aria-hidden="true">*</span></label>
                 <input 
                   id="obsSize"
                   type="number"
                   class="form-control"
                   formControlName="size"
+                  placeholder="All observations"
+                  [max]="maxObservationSize"
                   min="1"
                   step="1"
                 />

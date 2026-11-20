@@ -80,6 +80,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   
   // Step
   step: number = 1;
+  maxObservationSize: number | null = null;
 
   constructor(
     private fb: FormBuilder,
@@ -93,15 +94,13 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       {
         obsStartDate: ['', Validators.required],
         obsEndDate: ['', Validators.required],
-        states: this.fb.nonNullable.control<string[]>(
-          [],
-          Validators.required
-        ),
-        size: [10, [
-          Validators.required,
+        states: this.fb.nonNullable.control<string[]>([...this.observationStates], {
+          validators: [Validators.required],
+        }),
+        size: this.fb.control<number | null>(null, [
           Validators.min(1),
           Validators.pattern(/^\d+$/),
-        ]],
+        ]),     
       },
       {
         validators: control => {
@@ -290,11 +289,14 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     const { obsStartDate, obsEndDate, states, size } =
       this.observationApiForm.getRawValue();
 
+    const sizeControl = this.observationApiForm.controls['size'];
+    const requestedSize = sizeControl.dirty ? sizeControl.value : null;
+
     this.isLoadingObservations = true;
     this.observationApiError = '';
 
     this.timetableService
-      .getObservationsAPI(obsStartDate, obsEndDate, states, size)
+      .getObservationsAPI(obsStartDate, obsEndDate, states, requestedSize)
       .pipe(
         finalize(() => {
           this.isLoadingObservations = false;
@@ -302,6 +304,14 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: observations => {
+          if (requestedSize === null) {
+            this.maxObservationSize =
+              observations.length > 0 ? observations.length : null;
+
+            if (sizeControl.pristine) {
+              sizeControl.setValue(this.maxObservationSize);
+            }
+          }
           this.proposals = convertJsonToProposals(observations);
           this.proposalsSelection =
             new Array(this.proposals.length).fill(true);
@@ -363,6 +373,16 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     this.recomputeRemainingHours();
   }
 
+  toggleObservationState(state: string, checked: boolean): void {
+    const control = this.observationApiForm.controls['states'];
+    control.setValue(
+      checked
+        ? [...control.value, state]
+        : control.value.filter((value: string) => value !== state)
+    );
+    control.markAsDirty();
+    control.markAsTouched();
+}
   /** Auto select sequential proposals until the next selection would make remaining negative */
   autoSelectUntilLimit(): void {
     if (!this.generateTimetableForm.get('startDate')?.value || !this.generateTimetableForm.get('endDate')?.value) {

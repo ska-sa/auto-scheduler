@@ -170,7 +170,7 @@ async def observations(
     start_date: date,
     end_date: date,
     state: Annotated[list[str], Query(min_length=1)],
-    size: int,
+    size: Annotated[int, Query(ge=1)] | Literal[""] | None = None,
 ):
     if end_date < start_date:
         raise HTTPException(

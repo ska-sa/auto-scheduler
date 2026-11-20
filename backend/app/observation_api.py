@@ -36,5 +36,7 @@ async def get_observations(
                 response.text[:2000],
             )
         response.raise_for_status()
-        return response.json()
-    
+        observations = response.json()
+        selected = observations[:size] if isinstance(size, int) else observations
+        # return [ProposalModel(**item) for item in selected]
+        return selected
