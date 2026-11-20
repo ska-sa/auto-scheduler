@@ -122,7 +122,7 @@
                 generateTimetableForm.get('proposalCsv')?.valid
               ) {
                 <div class="alert alert-success small mt-2 p-2" role="status">
-                  CSV uploaded successfully.
+                  <strong>{{ generateTimetableForm.get('proposalCsv')?.value?.name }}</strong> uploaded successfully.
                 </div>
               }
             </div>
@@ -248,7 +248,15 @@
             class="btn btn-primary mb-2"
 
             (click)="step1Next()"
-            [disabled]="generateTimetableForm.invalid || isLoading || isReadingCsv">
+            [disabled]="
+              generateTimetableForm.invalid ||
+              isLoading ||
+              isReadingCsv ||
+              (showObservationApi
+                ? observationApiForm.invalid || isLoadingObservations
+                : !generateTimetableForm.get('proposalCsv')?.value ||
+                  generateTimetableForm.get('proposalCsv')?.invalid)
+            ">
             Next <i class="fa fa-arrow-right ms-2"></i>
           </button>
         }
