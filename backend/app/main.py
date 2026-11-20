@@ -14,15 +14,11 @@ from typing import Literal, Any
 from datetime import datetime
 import calendar
 from starlette.middleware.sessions import SessionMiddleware
-from .models.proposal import Proposal
 from .auth import router as auth_router
 from .dependencies import RequireRole, get_current_user
 
 from app import db
 from app.helpers import run_timetable_generation
-from .models.lst_window_utilization import LSTWindowUtilization
-from .models.schedule_request import ScheduleRequest
-from .models.proposal_model import ProposalModel
 from .models.timetable_model import (
     CreateTimetableModel,
     TimetableModel,

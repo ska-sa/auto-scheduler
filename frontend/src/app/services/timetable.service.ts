@@ -12,8 +12,6 @@ import { ProposalModel } from '../interfaces/proposal-model';
 })
 export class TimetableService {
   url: string = `${environment.apiBaseURL}timetables/`;
-  optObs: string = `${environment.optURL}`
-  optObsApiKey: string =`${environment.optObsApiKey}`
   
   headers: HttpHeaders = new HttpHeaders({
       'Content-Type': 'application/json'
