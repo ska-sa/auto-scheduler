@@ -7,7 +7,7 @@ import { Proposal } from '../../interfaces/proposal';
 import { finalize, Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { NgbDropdownModule, NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
-import { getProposalSchedulability, proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseProposalCsv, convertJsonToProposals} from '../../utils';
+import { getProposalSchedulability, proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseProposalCsv} from '../../utils';
 import { UnavailableTime } from '../../interfaces/unavailable-time';
 import { AuthService } from '../../services/auth.service';
 import { customRepeatLabel, generateRepeatedUnavailableTimes, UnavailableTimeGenerator } from '../../interfaces/unavailable-time-generator';
@@ -312,7 +312,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
               sizeControl.setValue(this.maxObservationSize);
             }
           }
-          this.proposals = convertJsonToProposals(observations);
+          this.proposals = observations;
           this.proposalsSelection =
             new Array(this.proposals.length).fill(true);
 

@@ -14,6 +14,8 @@ from typing import Literal, Any
 from datetime import datetime
 import calendar
 from starlette.middleware.sessions import SessionMiddleware
+
+from .models.proposal import Proposal
 from .auth import router as auth_router
 from .dependencies import RequireRole, get_current_user
 
