@@ -116,15 +116,67 @@ ng serve
 
 ## 3.2 Use Case Diagram
 
-<div align="center">
-    <img src="res/use-case.png" alt="Use Case" />
-</div>
+```mermaid
+flowchart LR
+    User((User))
+
+    subgraph System[" "]
+        Generate([Generate Timetable])
+        Regenerate([Re-Generate Timetable])
+        View([View Timetable])
+        Edit([Edit Timetable])
+        Delete([Delete Timetable])
+
+        Dates([<i>Enter Timetable Start and End Date</i>])
+        Read([<i>Read Observations from Obs. and<br/>Filter using Antenna API</i>])
+        GA([<i>Use GA to Find the Best Timetable</i>])
+        Remove([<i>Remove Timetable's Observations</i>])
+        EditStart([<i>Edit Timetable's Observation<br/>Start Datetime</i>])
+    end
+
+    User --> Generate & Regenerate & View & Edit & Delete
+    Generate -. "«include»" .-> Dates
+    Generate -. "«include»" .-> Read
+    Generate -. "«include»" .-> GA
+    Regenerate -. "«include»" .-> GA
+    Edit -. "«extend»" .-> Remove
+    Edit -. "«extend»" .-> EditStart
+```
 
 ## 3.3 Frontend Design
 
-<div align="center">
-    <img src="res/decomposition.png" alt="Decomposition" />
-</div>
+```mermaid
+flowchart TD
+    Root[<b>Timetable Scheduler</b>]
+
+    subgraph Timetables
+        direction TB
+        T1[<i>Display a List of<br/>Generated Timetables</i>]
+        T2[<i>Allow user to Generate, Re-Generate,<br/>and Delete Timetable</i>]
+        T3[<i>Allow the user to Navigate<br/>to Timetable Details</i>]
+        T1 ~~~ T2 ~~~ T3
+    end
+
+    subgraph Details[Timetable Details]
+        direction TB
+        D1[<i>Display Selected Timetable<br/>in a Calendar</i>]
+        D2[<i>Display Selected Timetable's<br/>List of Observations</i>]
+        D3[<i>Display Observation Attribute<br/>Values on Hover</i>]
+        D4[<i>Allow user to Edit Observation's<br/>Start Datetime</i>]
+        D5[<i>Allow user to Remove Observation<br/>from the Timetable</i>]
+        D1 ~~~ D2 ~~~ D3 ~~~ D4 ~~~ D5
+    end
+
+    subgraph Generate[Generate Timetables]
+        direction TB
+        G1[<i>Prompt user to Insert Timetable<br/>Start and End Date</i>]
+        G2[<i>Prompt user to Filter a<br/>List of Observations</i>]
+        G3[<i>Navigate to Timetable Details</i>]
+        G1 ~~~ G2 ~~~ G3
+    end
+
+    Root --> Timetables & Details & Generate
+```
 
 ## 3.4 Backend Design
 
@@ -236,9 +288,63 @@ Timetable endpoints are protected by Keycloak client roles. The visibility endpo
 
 ## 5.1 Scheduling Problem Overview
 
-<div align="center">
-    <img src="res/working-principles.png" alt="" />
-</div>
+```mermaid
+classDiagram
+    direction LR
+
+    class Input["Observation"] {
+        +id: int
+        +description: str
+        +proposal_id: str
+        +owner_email: str
+        +instrument_product: str
+        +instrument_integration_time: float
+        +instrument_band: str
+        +instrument_pool_resources: str
+        +lst_start_time: time
+        +lst_start_end_time: time
+        +simulated_duration: int
+        +night_obs: bool
+        +avoid_sunrise_sunset: bool
+        +minimum_antennas: int
+        +general_comments: str
+        +preferred_dates_start_date: list~date~
+        +preferred_dates_end_date: list~date~
+        +avoid_dates_start_date: list~date~
+        +avoid_dates_end_date: list~date~
+        +score: float
+        +scheduled_start_datetime: None
+    }
+
+    class Scheduler["Auto Scheduler (GA or Heuristic)"]
+
+    class Output["Observation"] {
+        +id: int
+        +description: str
+        +proposal_id: str
+        +owner_email: str
+        +instrument_product: str
+        +instrument_integration_time: float
+        +instrument_band: str
+        +instrument_pool_resources: str
+        +lst_start_time: time
+        +lst_start_end_time: time
+        +simulated_duration: int
+        +night_obs: bool
+        +avoid_sunrise_sunset: bool
+        +minimum_antennas: int
+        +general_comments: str
+        +preferred_dates_start_date: list~date~
+        +preferred_dates_end_date: list~date~
+        +avoid_dates_start_date: list~date~
+        +avoid_dates_end_date: list~date~
+        +score: float
+        +scheduled_start_datetime: datetime
+    }
+
+    Input "*" --> Scheduler
+    Scheduler --> "*" Output
+```
 
 ## 5.2 Heuristic Algorithm
 
@@ -356,9 +462,19 @@ flowchart TD
 
 ### 5.3.2 Algorithm Flowchart
 
-<div align="center">
-    <img src="res/ga-flow-chart.png" alt="Genetic Algorithim Flow Chart" />
-</div>
+```mermaid
+flowchart TD
+    Start([Start]) --> Population[/Generate <b>Population</b>/]
+    Population --> Check{Is this nth<br/>Generation?}
+    Check -- No --> Sort[/<b>Sort</b> Individuals by Fitness/]
+    Sort --> Select[/<b>Select</b> best Individuals<br/>as Parents/]
+    Select --> Crossover[/<b>Crossover</b> of the Parents<br/>to get Offspring/]
+    Crossover --> Mutation[/<b>Mutation</b> of Offspring/]
+    Mutation --> NextGen[Set <b>Next Gen</b> as best fit<br/>Individuals and Offspring]
+    NextGen --> Check
+    Check -- Yes --> Fittest[Get the <b>Fittest</b> Individual]
+    Fittest --> Stop([End])
+```
 
 # 6. Tech Stack
 
@@ -368,7 +484,7 @@ flowchart TD
 
 - **frontend/**: For the frontend angular application for generating Timetables.
 
-- **res**: Contains images used in the README.md.
+- **documentation/**: Contains the draw.io design diagrams and the scripts that generate them.
 
 - **.gitignore**: Specifies files to ignore in version control.
 
