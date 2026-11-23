@@ -10,7 +10,6 @@
     - [3.3 Frontend Design](#33-frontend-design)
     - [3.4 Backend Design](#34-backend-design)
 4. [Scheduling Constraints](#4-scheduling-constraints)
-    - [4.1 Objective Function and Scoring](#41-objective-function-and-scoring)
 5. [Scheduling Algorithms](#5-scheduling-algorithms)
     - [5.1 Scheduling Problem Overview](#51-scheduling-problem-overview)
     - [5.2 Heuristic Algorithm](#52-heuristic-algorithm)
@@ -406,7 +405,7 @@ The heuristic is a deterministic, greedy scheduler. It walks through the schedul
 
 - Heuristics makes a single deterministic pass, committing to the best-ranked valid observation at each point in time.
 
-- GA randomly selects observations or timetable blocks, then randomly selects usable times during evolution.
+- GA builds many random timetables and evolves them with crossover and mutation, keeping the one with the best fitness.
 
 **Advantages of Heuristics:**
 
@@ -444,37 +443,76 @@ flowchart TD
 
 ### 5.3.1 Algorithm Description
 
-- Genetic Algorithm is a search and optimization technique inspired by natural selection.
+The genetic algorithm (GA) evolves a population of complete timetables and returns the best one it finds. Each individual is a full timetable: every observation either has a start time or is left unscheduled. It is selected with the `genetic_algorithm` scheduling method and is implemented in [`backend/app/ga/main.py`](backend/app/ga/main.py).
+
+The GA always builds a timetable from scratch. Existing start times are discarded when a timetable is run again or when observations are added to it. Because the GA is random, each run gives a different result, which is why only GA timetables can be run again.
+
+**Packing a timetable:**
+
+Individuals are built by packing observations chronologically, which guarantees that no two observations clash. Packing walks from a start time to the end of the period:
+
+1. Skip over any unavailable time.
+2. With a 15% chance, insert a random gap of 1–60 minutes. This keeps the population diverse.
+3. Otherwise, try up to 5 random unscheduled observations and schedule the first one that:
+   - finishes before the end of the period, without crossing midnight
+   - starts inside its LST window
+   - meets its night-only and avoid sunrise/sunset constraints
+   - falls within one of its preferred date ranges, if it has any
+   - doesn't overlap unavailable time, including its build time.
+
+   A 30-minute subarray build is added before the observation if its instrument configuration (product, centre frequency, integration time, band and pool resources) differs from the previous observation, or if it follows an unavailable period.
+4. If nothing fits, advance by 1 minute and try again.
+
+**Fitness:**
+
+```
+fitness = time utilisation × schedule ratio
+
+time utilisation = (observation time + build time) / total time in the period
+schedule ratio   = scheduled observations / total observations
+```
+
+Both terms range from 0 to 1, so the GA favours timetables that schedule more observations and leave fewer gaps. Observation priority is not part of the fitness.
 
 **Genetic Operations:**
 
-- Encoding a timetable solution as an Individual.
+1. **Initial population.** 10 individuals are each packed from the start of the period. Randomness in packing gives each one a different timetable.
+2. **Evolve for up to 250 generations.** Each generation:
+   - **Sort** the individuals by fitness. Stop early if the best fitness reaches 1.0, meaning every observation is scheduled with no idle time.
+   - **Elitism.** The top 25% survive unchanged, except that the second-best is replaced with a mutated copy of the best.
+   - **Selection.** For each remaining slot, two parents are picked at random from the top half.
+   - **Crossover.** A random pivot time is chosen. The child takes the first parent's observations that finish before the pivot and the second parent's observations that start (including build time) after it. Everything else is unscheduled.
+   - **Mutation.** With a 10% chance, a random pivot time is chosen, every observation ending after it is unscheduled, and the timeline is packed again from the pivot.
+3. **Return the fittest individual.** Its start times and build times are saved to the timetable.
 
-- Generating a Population of timetable Individuals.
+**Parameters:**
 
-- Evolving the Population over N Generations, which includes:
-
-  - Computing fitness using constraints such as `clash time`, `schedule ratio`, and resource usage.
-
-  - Selecting the fittest Individuals as Parents.
-
-  - Crossover or Mating, which combines timetable blocks from Parents.
-
-  - Mutation, which randomly changes timetable blocks or usable times.
-
-- Decoding the fittest Individual after N Generations to produce the best timetable.
+| Parameter | Value |
+| --- | --- |
+| Population size | 10 |
+| Generations | 250 (stops early at fitness 1.0) |
+| Surviving elite | Top 25% |
+| Parent pool | Top 50% |
+| Mutation rate | 10% for children, 30% for the copy of the best |
+| Random gap | 15% chance, 1–60 minutes |
+| Observations tried per step | 5 |
+| Build time | 30 minutes |
 
 **Advantages of GA:**
 
-- Explores a large solution space and avoids local optima.
+- Optimises the timetable as a whole for utilisation and number of observations scheduled.
 
-- Flexible for different scheduling constraints and objectives.
+- Explores a large solution space and can escape local optima.
 
-- Works well for complex optimization problems.
+- Packing guarantees timetables without clashes.
 
 **Disadvantages of GA:**
 
-- Computationally expensive for large timetables.
+- Computationally expensive, so best suited to short periods with fewer observations (up to about a week or 500 observations).
+
+- Non-deterministic: each run gives a different timetable.
+
+- Ignores observation priority.
 
 - Requires parameter tuning such as mutation rate and population size.
 
