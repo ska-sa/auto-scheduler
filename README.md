@@ -121,61 +121,76 @@ flowchart LR
     User((User))
 
     subgraph System[" "]
+        Login([Log In / Log Out])
+        View([View Timetables])
         Generate([Generate Timetable])
-        Regenerate([Re-Generate Timetable])
-        View([View Timetable])
-        Edit([Edit Timetable])
+        Details([View Timetable Details])
+        Rerun([Run Timetable Again])
+        Rename([Rename Timetable])
+        Visibility([Make Timetable<br/>Public or Private])
+        Add([Add Observations])
         Delete([Delete Timetable])
 
-        Dates([<i>Enter Timetable Start and End Date</i>])
-        Read([<i>Read Observations from Obs. and<br/>Filter using Antenna API</i>])
-        GA([<i>Use GA to Find the Best Timetable</i>])
-        Remove([<i>Remove Timetable's Observations</i>])
-        EditStart([<i>Edit Timetable's Observation<br/>Start Datetime</i>])
+        Upload([<i>Upload Observations CSV</i>])
+        Unavailable([<i>Configure Unavailable Times</i>])
+        Choose([<i>Choose Observations</i>])
+        Schedule([<i>Schedule Observations<br/>with GA or Heuristic</i>])
+        LST([<i>View LST Utilisation</i>])
+        Unscheduled([<i>View / Download<br/>Unscheduled Observations</i>])
     end
 
-    User --> Generate & Regenerate & View & Edit & Delete
-    Generate -. "«include»" .-> Dates
-    Generate -. "«include»" .-> Read
-    Generate -. "«include»" .-> GA
-    Regenerate -. "«include»" .-> GA
-    Edit -. "«extend»" .-> Remove
-    Edit -. "«extend»" .-> EditStart
+    User --> Login & View & Generate & Details & Rerun & Rename & Visibility & Add & Delete
+    Generate -. "«include»" .-> Upload
+    Generate -. "«include»" .-> Unavailable
+    Generate -. "«include»" .-> Choose
+    Generate -. "«include»" .-> Schedule
+    Add -. "«include»" .-> Upload
+    Add -. "«include»" .-> Schedule
+    Rerun -. "«include»" .-> Schedule
+    Details -. "«extend»" .-> LST
+    Details -. "«extend»" .-> Unscheduled
 ```
 
 ## 3.3 Frontend Design
 
 ```mermaid
 flowchart TD
-    Root[<b>Timetable Scheduler</b>]
+    Root[<b>Auto Scheduler</b>]
+
+    subgraph Landing
+        direction TB
+        L1[<i>Log In with Keycloak</i>]
+    end
 
     subgraph Timetables
         direction TB
-        T1[<i>Display a List of<br/>Generated Timetables</i>]
-        T2[<i>Allow user to Generate, Re-Generate,<br/>and Delete Timetable</i>]
-        T3[<i>Allow the user to Navigate<br/>to Timetable Details</i>]
-        T1 ~~~ T2 ~~~ T3
+        T1[<i>Display a List of Timetables<br/>and their Utilisation</i>]
+        T2[<i>Allow user to Run Again,<br/>Rename, and Delete Timetable</i>]
+        T3[<i>Allow user to Add<br/>Observations from a CSV</i>]
+        T4[<i>Allow the creator to Make<br/>Timetable Public or Private</i>]
+        T5[<i>Navigate to Timetable Details<br/>or Generate Timetables</i>]
+        T1 ~~~ T2 ~~~ T3 ~~~ T4 ~~~ T5
     end
 
     subgraph Details[Timetable Details]
         direction TB
-        D1[<i>Display Selected Timetable<br/>in a Calendar</i>]
-        D2[<i>Display Selected Timetable's<br/>List of Observations</i>]
-        D3[<i>Display Observation Attribute<br/>Values on Hover</i>]
-        D4[<i>Allow user to Edit Observation's<br/>Start Datetime</i>]
-        D5[<i>Allow user to Remove Observation<br/>from the Timetable</i>]
-        D1 ~~~ D2 ~~~ D3 ~~~ D4 ~~~ D5
+        D1[<i>Display Timetable<br/>in a Calendar</i>]
+        D2[<i>Display Observation Attribute<br/>Values on Hover</i>]
+        D3[<i>Display LST Utilisation Chart</i>]
+        D4[<i>List and Download<br/>Unscheduled Observations</i>]
+        D1 ~~~ D2 ~~~ D3 ~~~ D4
     end
 
     subgraph Generate[Generate Timetables]
         direction TB
-        G1[<i>Prompt user to Insert Timetable<br/>Start and End Date</i>]
-        G2[<i>Prompt user to Filter a<br/>List of Observations</i>]
-        G3[<i>Navigate to Timetable Details</i>]
-        G1 ~~~ G2 ~~~ G3
+        G1[<i>Step 1: Enter Dates and<br/>Visibility, Upload CSV</i>]
+        G2[<i>Step 2: Configure<br/>Unavailable Times</i>]
+        G3[<i>Step 3: Choose Observations<br/>to Fit Capacity</i>]
+        G4[<i>Step 4: Choose GA<br/>or Heuristic</i>]
+        G1 ~~~ G2 ~~~ G3 ~~~ G4
     end
 
-    Root --> Timetables & Details & Generate
+    Root --> Landing & Timetables & Details & Generate
 ```
 
 ## 3.4 Backend Design
@@ -293,56 +308,61 @@ classDiagram
     direction LR
 
     class Input["Observation"] {
-        +id: int
+        +id: str
         +description: str
         +proposal_id: str
         +owner_email: str
         +instrument_product: str
-        +instrument_integration_time: float
+        +instrument_integration_time: str
         +instrument_band: str
         +instrument_pool_resources: str
-        +lst_start_time: time
-        +lst_start_end_time: time
-        +simulated_duration: int
-        +night_obs: bool
-        +avoid_sunrise_sunset: bool
-        +minimum_antennas: int
+        +instrument_center_freq: str
+        +lst_start: str
+        +lst_start_end: str
+        +simulated_duration: str
+        +night_obs: str
+        +avoid_sunrise_sunset: str
+        +minimum_antennas: str
         +general_comments: str
-        +preferred_dates_start_date: list~date~
-        +preferred_dates_end_date: list~date~
-        +avoid_dates_start_date: list~date~
-        +avoid_dates_end_date: list~date~
-        +score: float
-        +scheduled_start_datetime: None
+        +preferred_dates_start_date: list~str~
+        +preferred_dates_end_date: list~str~
+        +scheduled_start_datetime: empty
+        +build_time: 0
+    }
+
+    class Unavailable["Unavailable Time"] {
+        +start_datetime: str
+        +end_datetime: str
+        +label: str
     }
 
     class Scheduler["Auto Scheduler (GA or Heuristic)"]
 
     class Output["Observation"] {
-        +id: int
+        +id: str
         +description: str
         +proposal_id: str
         +owner_email: str
         +instrument_product: str
-        +instrument_integration_time: float
+        +instrument_integration_time: str
         +instrument_band: str
         +instrument_pool_resources: str
-        +lst_start_time: time
-        +lst_start_end_time: time
-        +simulated_duration: int
-        +night_obs: bool
-        +avoid_sunrise_sunset: bool
-        +minimum_antennas: int
+        +instrument_center_freq: str
+        +lst_start: str
+        +lst_start_end: str
+        +simulated_duration: str
+        +night_obs: str
+        +avoid_sunrise_sunset: str
+        +minimum_antennas: str
         +general_comments: str
-        +preferred_dates_start_date: list~date~
-        +preferred_dates_end_date: list~date~
-        +avoid_dates_start_date: list~date~
-        +avoid_dates_end_date: list~date~
-        +score: float
-        +scheduled_start_datetime: datetime
+        +preferred_dates_start_date: list~str~
+        +preferred_dates_end_date: list~str~
+        +scheduled_start_datetime: str
+        +build_time: int
     }
 
     Input "*" --> Scheduler
+    Unavailable "*" --> Scheduler
     Scheduler --> "*" Output
 ```
 
@@ -465,13 +485,14 @@ flowchart TD
 ```mermaid
 flowchart TD
     Start([Start]) --> Population[/Generate <b>Population</b>/]
-    Population --> Check{Is this nth<br/>Generation?}
-    Check -- No --> Sort[/<b>Sort</b> Individuals by Fitness/]
-    Sort --> Select[/<b>Select</b> best Individuals<br/>as Parents/]
+    Population --> Sort[/<b>Sort</b> Individuals by Fitness/]
+    Sort --> Check{Perfect fitness or<br/>nth Generation?}
+    Check -- No --> Elite[/Keep the top 25% and a<br/><b>Mutated</b> copy of the best/]
+    Elite --> Select[/<b>Select</b> Parents at random<br/>from the top half/]
     Select --> Crossover[/<b>Crossover</b> of the Parents<br/>to get Offspring/]
     Crossover --> Mutation[/<b>Mutation</b> of Offspring/]
-    Mutation --> NextGen[Set <b>Next Gen</b> as best fit<br/>Individuals and Offspring]
-    NextGen --> Check
+    Mutation --> NextGen[Set <b>Next Gen</b> as Elite<br/>Individuals and Offspring]
+    NextGen --> Sort
     Check -- Yes --> Fittest[Get the <b>Fittest</b> Individual]
     Fittest --> Stop([End])
 ```
