@@ -32,7 +32,7 @@ First, clone the repo:
 git clone https://github.com/ska-sa/auto-scheduler
 ```
 
-Then you need set up your environment variables. Create a copy of `.env.example` and rename it to `.env`, and then fill in all of the variables:
+Then you need to set up your environment variables. Create a copy of `.env.example` and rename it to `.env`, and then fill in all of the variables:
 
 ```
 cp .env.example .env
@@ -61,7 +61,7 @@ The production compose file is `prod.docker-compose.yaml`. This compose does not
 
 **To run the production compose:**
 ```
-docker-compose -f prod.docker-compose.yaml up --build
+docker compose -f prod.docker-compose.yaml up --build
 ```
 
 ## Running everything individually
@@ -78,7 +78,7 @@ docker compose -f dev.docker-compose.yaml up mongodb -d
 
 In a **new terminal**:
 
-- Navigate to the `cd backend`.
+- Navigate to the backend `cd backend`.
 - Create Virtual Environment `python -m venv .venv`.
 - Activate Virtual Environment `source .venv/bin/activate`
 
@@ -100,7 +100,7 @@ fastapi dev
 > Ensure you have `nodejs`, and `angular 22` on your machine using this [guide](https://angular.dev/installation).
 
 - Open new terminal, and `cd frontend`.
-- Install dependecies `npm install`.
+- Install dependencies `npm install`.
 - Run the frontend angular app `ng serve`.
 
 ```sh
@@ -296,7 +296,7 @@ Timetable endpoints are protected by Keycloak client roles. The visibility endpo
 
 - Observation's required number of antennas*
 
-- Observation's required resouces*
+- Observation's required resources*
 
 # 5. Scheduling Algorithms
 
@@ -539,7 +539,7 @@ flowchart TD
 
 # 7. Repository Structure
 
-- **backend/**: For the backend files including the FASTAPI for Timetables, GA, SH module etc.
+- **backend/**: For the backend files including the FastAPI for Timetables, GA, SH module etc.
 
 - **frontend/**: For the frontend angular application for generating Timetables.
 
