@@ -278,25 +278,31 @@ Timetable endpoints are protected by Keycloak client roles. The visibility endpo
 
 # 4. Scheduling Constraints
 
-- Observation's priority
+**Hard constraints** (enforced by both the heuristic and the GA):
 
-- Observation's lst start, and lst start end
+- **LST window:** an observation must start within its LST start and LST start end times, converted to UTC for that day.
 
-- Whether an observation must be done at night
+- **Night observations:** observations marked as night-only must take place entirely at night.
 
-- Whether an observation must avoid sunrise and sunset
+- **Sunrise and sunset:** observations marked to avoid sunrise and sunset must not span either.
 
-- Plane arrival and departure timeslots
+- **Preferred dates:** observations with preferred dates may only start on those dates.
 
-- Maintenance time of the telescopes
+- **Unavailable times:** no observation or build may overlap a user-defined unavailable time, such as flights to and from site or telescope maintenance. Presets for these are available when generating a timetable.
 
-- Observation's build time
+- **Build time:** a 30-minute subarray build is required before an observation whose instrument configuration differs from the previous observation's, and after every unavailable period.
 
-- Observation's phase-up time*
+- **No overlaps:** only one observation can run at a time.
 
-- Observation's required number of antennas*
+- **Timetable period:** observations must finish before the end of the timetable.
 
-- Observation's required resources*
+**Planned** (not yet implemented):
+
+- Observation's phase-up time
+
+- Observation's required number of antennas
+
+- Observation's required resources
 
 # 5. Scheduling Algorithms
 
@@ -376,7 +382,7 @@ The heuristic is a deterministic, greedy scheduler. It walks through the schedul
 1. **Convert observations to observation blocks.** Each observation's LST start window, duration, night/sunrise constraints, preferred dates, priority (taken from its proposal ID) and instrument configuration are parsed. Observations with an invalid or zero duration are skipped.
 
 2. **Rank the blocks.** Blocks are sorted once, so the most constrained and most important ones get first pick:
-   1. Cadence observations first (start window of 1 hour or less, 7 or fewer preferred days)
+   1. "Cadence" observations (start window of 1 hour or less, and 7 or fewer preferred days). This is not technically what a cadence observation is, but observations with very short windows tend to be cadence observations, so we rank them higher to make sure that they are scheduled during those windows.
    2. Priority (lower priority number first)
    3. Night-only observations
    4. Observations that avoid sunrise/sunset
@@ -539,11 +545,15 @@ flowchart TD
 
 # 7. Repository Structure
 
-- **backend/**: For the backend files including the FastAPI for Timetables, GA, SH module etc.
+- **backend/**: The FastAPI backend, including the timetable API, Keycloak authentication, the genetic algorithm (`app/ga`) and the heuristic scheduler (`app/heuristics`).
 
-- **frontend/**: For the frontend angular application for generating Timetables.
+- **frontend/**: The Angular frontend application for generating and viewing timetables.
+
+- **proxy/**: The nginx reverse proxy configuration used in production, plus scripts in `proxy/ssl` for generating a self-signed SSL certificate.
 
 - **documentation/**: Contains the draw.io design diagrams and the scripts that generate them.
+
+- **.env.example**: Template for the environment variables needed to run the app.
 
 - **.gitignore**: Specifies files to ignore in version control.
 
