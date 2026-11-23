@@ -132,11 +132,13 @@ ng serve
 
 ### 3.4.2 Database Design (ERD)
 
-All data lives in the `timetables` collection of the `autoscheduler` MongoDB database. Proposals and unavailable times are embedded in each timetable document rather than stored in their own collections.
+All data lives in the `timetables` collection of the `autoscheduler` MongoDB database. Observations and unavailable times are embedded in each timetable document rather than stored in their own collections.
+
+> **Note:** the code and database currently call observations "proposals" (e.g. the `proposals` array). A real proposal is made up of many observations; `proposal_id` is the ID of the proposal an observation belongs to.
 
 ```mermaid
 erDiagram
-    TIMETABLE ||--o{ PROPOSAL : "embeds (proposals)"
+    TIMETABLE ||--o{ OBSERVATION : "embeds (proposals array)"
     TIMETABLE ||--o{ UNAVAILABLE_TIME : "embeds (unavailable_times)"
 
     TIMETABLE {
@@ -155,9 +157,9 @@ erDiagram
         string date_modified
     }
 
-    PROPOSAL {
+    OBSERVATION {
         string id
-        string proposal_id
+        string proposal_id "Parent proposal ID"
         string description
         string owner_email
         string instrument_product
@@ -242,27 +244,43 @@ Timetable endpoints are protected by Keycloak client roles. The visibility endpo
 
 ### 5.2.1 Algorithm Description
 
-- Heuristics uses predefined usable time ranges to build a timetable sequentially.
+The heuristic is a deterministic, greedy scheduler. It walks through the scheduling period in 5-minute slots and, at each slot, schedules the highest-ranked observation that is allowed to start there. It is selected with the `reinforcement_learning` scheduling method and is implemented in [`backend/app/heuristics`](backend/app/heuristics).
 
 **Heuristic Process:**
 
-- Define usable and unusable time ranges such as maintenance windows.
+1. **Convert observations to observation blocks.** Each observation's LST start window, duration, night/sunrise constraints, preferred dates, priority (taken from its proposal ID) and instrument configuration are parsed. Observations with an invalid or zero duration are skipped.
 
-- Iterate from the timetable start time to end time.
+2. **Rank the blocks.** Blocks are sorted once, so the most constrained and most important ones get first pick:
+   1. Cadence observations first (start window of 1 hour or less, 7 or fewer preferred days)
+   2. Priority (lower priority number first)
+   3. Night-only observations
+   4. Observations that avoid sunrise/sunset
+   5. Observations with preferred dates
+   6. Longer observations
 
-- At each usable time slot, check for valid observation proposals.
+3. **Precompute valid start slots.** For every block and every slot, the scheduler records whether the block may start there. A slot is valid when:
+   - the block's LST window (converted to UTC for that day) covers it
+   - the day is within the block's preferred dates
+   - night-only blocks fall entirely in darkness
+   - blocks avoiding sunrise/sunset don't span either
+   - the observation doesn't overlap an unavailable time. Observations that already have a scheduled start time are treated as unavailable time, including their build time.
 
-- If multiple valid proposals exists, randomly pick one from the list.
+4. **Walk the schedule.** Starting at the first slot, the blocks are checked in ranked order and the **first** one that satisfies all of the following is scheduled:
+   - not yet scheduled
+   - valid start at the current slot
+   - finishes before the end of the period
+   - enough build time. If its instrument configuration differs from the previous observation, a 30-minute subarray build must fit before it without overlapping unavailable time. If the configuration is the same, only a minimum gap between observations is needed.
+   - won't block a deadline. If a block with preferred dates reaches its last possible start within the next 24 hours, lower-ranked blocks that would run past that point are not chosen.
 
-- Schedule the selected proposal and jump to the end of its block.
+   If a block is scheduled, time jumps to the end of that block. Otherwise time advances to the next slot where something could start, skipping unavailable periods. After an unavailable period, the subarray must always be rebuilt.
 
-- Continue checking the next available times until the timetable end.
+5. **Finish and export.** The loop ends when every block is scheduled or the period runs out. Each observation is given its scheduled start time, or left blank if it could not be placed, and a build time if a subarray build was needed before it.
 
 **Difference from GA:**
 
-- Heuristics schedules observations sequentially using usable time ranges.
+- Heuristics makes a single deterministic pass, committing to the best-ranked valid observation at each point in time.
 
-- GA randomly selects proposals or timetable blocks, then randomly selects usable times during evolution.
+- GA randomly selects observations or timetable blocks, then randomly selects usable times during evolution.
 
 **Advantages of Heuristics:**
 
@@ -281,6 +299,20 @@ Timetable endpoints are protected by Keycloak client roles. The visibility endpo
 - Less flexible than GA for global optimization.
 
 ### 5.2.2 Algorithm Flowchart
+
+```mermaid
+flowchart TD
+    A[Convert observations<br/>to observation blocks] --> B[Rank blocks]
+    B --> C[Precompute valid<br/>start slots]
+    C --> D{Any block in rank order<br/>fit at current slot?}
+    D -- Yes --> E[Schedule first one<br/>and add build time if needed]
+    E --> F[Jump to end of block]
+    D -- No --> G[Advance to next<br/>usable slot]
+    F --> H{All scheduled or<br/>period over?}
+    G --> H
+    H -- No --> D
+    H -- Yes --> I[Export start times]
+```
 
 ## 5.3 Genetic Algorithm
 
