@@ -21,7 +21,7 @@
 
 - The current manual method of scheduling radio astronomy observations at the South African Radio Astronomy Observatory (SARAO) is erroneous, time-consuming, and labor-intensive. 
 
-- This has resulted in the underutilization of their telescopes, hence negatively impacting revenue. 
+- This has resulted in the underutilization of their telescopes. 
 
 - The goal of this project is to maximize the utilization of the SARAO telescopes by proposing an Auto Scheduler to schedule radio astronomy observations for the user-defined start and end dates of the timetable without compromising any constraints. Provided algorithms are Genetic Algorithm and Simple Heuristic.
 
@@ -32,7 +32,7 @@ First, clone the repo:
 git clone https://github.com/ska-sa/auto-scheduler
 ```
 
-Then you need to set up your environment variables. Create a copy of `.env.example` and rename it to `.env`, and then fill in all of the variables:
+Then you need to set up your environment variables. Create a copy of `.env.example` and rename it to `.env`, and then fill in all of the variables or download the a `.env` file from [here](https://drive.google.com/drive/u/0/folders/1BzuAMl6AIdRnI_4iwE48wVQd1lgSA9HY):
 
 ```
 cp .env.example .env
