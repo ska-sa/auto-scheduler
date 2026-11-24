@@ -141,7 +141,6 @@ loadTimetable(): void {
 
           events.push({
             id: `build-${proposalModel.id}`,   // ✅ unique ID
-            title: `Build Block for ${proposalModel.proposal_id}`,
             start: buildStart.toISOString(),
             end: phaseUpStart.toISOString(),
             backgroundColor: "#808080",
@@ -159,7 +158,6 @@ loadTimetable(): void {
         if (phaseUpDuration > 0) {
           events.push({
             id: `phase-up-${proposalModel.id}`,
-            title: `Phase-up Block for ${proposalModel.proposal_id}`,
             start: phaseUpStart.toISOString(),
             end: scheduledStart.toISOString(),
             backgroundColor: "#198754",
