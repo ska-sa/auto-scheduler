@@ -85,13 +85,13 @@
           </button>
         </li>
         <li class="nav-item">
-          <button class="nav-link" [class.active]="activeTab === 'lst-utilization'" (click)="setActiveTab('lst-utilization')">
+          <button class="nav-link" [class.active]="activeTab === 'lst-utilization'" (click)="setActiveTab('lst-utilization')" [disabled]="exportingBatch">
             📊 LST Utilization
           </button>
         </li>
         <li class="nav-item ms-auto pe-2">
           @if (canExport && activeTab === 'calendar') {
-            <button class="btn btn-sm" [class.me-2]="!selectionMode" [class.btn-primary]="selectionMode" [class.btn-outline-primary]="!selectionMode" (click)="setSelectionMode(!selectionMode)">
+            <button class="btn btn-sm" [class.me-2]="!selectionMode" [class.btn-primary]="selectionMode" [class.btn-outline-primary]="!selectionMode" (click)="setSelectionMode(!selectionMode)" [disabled]="exportingBatch">
               <i class="fas fa-check-square"></i> {{ selectionMode ? 'Done selecting' : 'Select for OPT' }}
             </button>
           }

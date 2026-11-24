@@ -346,6 +346,9 @@ loadTimetable(): void {
   }
 
   setSelectionMode(enabled: boolean): void {
+    if (this.exportingBatch) {
+      return;
+    }
     this.selectionMode = enabled;
     if (!enabled) {
       this.clearSelection();
@@ -353,6 +356,9 @@ loadTimetable(): void {
   }
 
   setActiveTab(tab: 'calendar' | 'lst-utilization'): void {
+    if (this.exportingBatch) {
+      return;
+    }
     this.activeTab = tab;
     if (tab !== 'calendar') {
       this.setSelectionMode(false);
@@ -360,6 +366,9 @@ loadTimetable(): void {
   }
 
   toggleObservationSelected(observationId: number): void {
+    if (this.exportingBatch) {
+      return;
+    }
     const selected = new Set(this.selectedIds);
     if (selected.has(observationId)) {
       selected.delete(observationId);
@@ -373,6 +382,9 @@ loadTimetable(): void {
   }
 
   addObservationsToSelection(observationIds: number[]): void {
+    if (this.exportingBatch) {
+      return;
+    }
     this.setSelectedIds(new Set([...this.selectedIds, ...observationIds]));
   }
 
