@@ -408,7 +408,7 @@ loadTimetable(): void {
   }
 
   openExportSelectedModal(content: TemplateRef<any>): void {
-    this.modalService.open(content);
+    this.modalService.open(content, { beforeDismiss: () => !this.exportingBatch });
   }
 
   exportSelectedToOPT(modal: NgbModalRef): void {
