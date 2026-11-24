@@ -31,3 +31,61 @@
   vertical-align: middle;
 }
 
+
+:host.selection-mode ::ng-deep .fc-timegrid-slot,
+:host.selection-mode ::ng-deep .fc-daygrid-day {
+  cursor: crosshair;
+}
+
+:host ::ng-deep .fc-event.obs-unselectable {
+  opacity: 0.35;
+}
+
+:host ::ng-deep .fc-event.obs-selectable:not(.obs-selected):not(.obs-export-failed) {
+  opacity: 0.75;
+}
+
+/* Outline rather than border: eventDidMount sets inline border styles that would override a class. */
+:host ::ng-deep .fc-event.obs-selected,
+:host ::ng-deep .fc-event.obs-export-failed {
+  outline-offset: -3px;
+  z-index: 5;
+}
+
+:host ::ng-deep .fc-event.obs-selected {
+  outline: 3px solid var(--bs-primary);
+}
+
+:host ::ng-deep .fc-event.obs-export-failed {
+  outline: 3px dashed var(--bs-danger);
+}
+
+:host ::ng-deep .fc-event:not(.fc-list-event).obs-selectable::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  line-height: 12px;
+  font-size: 11px;
+  font-weight: bold;
+  text-align: center;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.85);
+  border: 2px solid var(--bs-secondary);
+  border-radius: 3px;
+}
+
+:host ::ng-deep .fc-event:not(.fc-list-event).obs-selected::after {
+  content: "✓";
+  background: var(--bs-primary);
+  border-color: #fff;
+}
+
+:host ::ng-deep .fc-event:not(.fc-list-event).obs-export-failed::after {
+  content: "!";
+  background: var(--bs-danger);
+  border-color: #fff;
+}
