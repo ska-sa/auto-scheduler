@@ -638,7 +638,6 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     // }
 
     this.isLoading = true;
-    console.log('Generating timetable with form values:', this.generateTimetableForm.value);
     // build selected proposals payload for backend
     const selectedProposals = this.proposals
       .map((p, i) => ({ p, idx: i }))
@@ -649,7 +648,6 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       });
     const startDate = this.generateTimetableForm.get('startDate')?.value;
     const endDate = this.generateTimetableForm.get('endDate')?.value;
-    console.log('startDate:', startDate, 'endDate:', endDate);
     let unavailableTimes: UnavailableTime[] = [];
     
     // Generate unavailable times from the UI generators

@@ -14,9 +14,6 @@ logger = logging.getLogger(__name__)
 def extract_opt_dates(
     row: dict[str, Any], group: str, suffix: str
 ) -> list[str]:
-    logger.debug("Extracting dates for group '%s' with suffix '%s'", group, suffix)
-    print(">>>", row, type(row))
-    logger.debug("Row data: %s", row)
     dates = []
     for column, value in row.items():
         if group not in column.lower() or not column.endswith(suffix):
@@ -47,7 +44,6 @@ def opt_observation_to_proposal(row: dict[str, Any]) -> ProposalModel:
         value = row.get(primary)
         return text(fallback) if value is None else str(value)
     
-    logger.debug("Converting OPT observation to proposal: %s", row)
     return ProposalModel(
         id=str(row.get("id")),
         description=text("description"),

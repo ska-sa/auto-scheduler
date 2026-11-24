@@ -14,9 +14,6 @@ export function parseUtcDateTime(value?: string): Date | null {
 }
 
 export function proposalToProposalModel(proposal: Proposal): ProposalModel {
-  if(proposal.preferred_dates_start_date.length > 0 ) {
-    console.log('Preferred start dates:', proposal.preferred_dates_start_date[0], typeof proposal.preferred_dates_start_date[0]);
-  }
     return {
         id: proposal.id?.toString(),
         description: proposal.description,
