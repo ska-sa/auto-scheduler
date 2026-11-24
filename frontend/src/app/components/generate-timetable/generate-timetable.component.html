@@ -230,6 +230,14 @@
                         : 'Load observations'
                   }}
               </button>
+              <span class="ms-2" role="status">
+                @if (observationsLoaded && !isLoadingObservations && !observationApiForm.invalid) {
+                  <span class="badge text-bg-success">
+                    <i class="fas fa-check me-1" aria-hidden="true"></i>
+                    Observations loaded
+                  </span>
+                }
+              </span>
 
               @if (observationApiError) {
                 <div class="alert alert-danger small mt-2" role="alert">
