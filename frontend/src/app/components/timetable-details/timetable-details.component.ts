@@ -1,7 +1,7 @@
-import { Component, OnInit, ChangeDetectionStrategy, TemplateRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, TemplateRef, ViewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { NgbModal, NgbToast } from '@ng-bootstrap/ng-bootstrap';
-import { finalize } from 'rxjs';
+import { NgbModal, NgbModalRef, NgbToast } from '@ng-bootstrap/ng-bootstrap';
+import { catchError, finalize, from, map, mergeMap, of, toArray } from 'rxjs';
 import { CalendarComponent } from '../calendar/calendar.component';
 import { ActivatedRoute, ParamMap, RouterLink } from '@angular/router';
 import { Timetable } from '../../interfaces/timetable';
@@ -54,6 +54,14 @@ export class TimetableDetailsComponent implements OnInit{
   exportingObservationIds = new Set<number>();
   exportResults: { id: number; message: string; success: boolean }[] = [];
   private nextToastId = 0;
+
+  selectionMode = false;
+  selectedIds = new Set<number>();
+  selectedObservations: Proposal[] = [];
+  failedExports = new Map<number, string>();
+  exportingBatch = false;
+
+  @ViewChild(CalendarComponent) calendar?: CalendarComponent;
 
   constructor(
     private route: ActivatedRoute,
@@ -335,6 +343,93 @@ loadTimetable(): void {
         this.exportResults.push({ id: this.nextToastId++, message: `Failed to export "${observation.id}": ${error.error?.detail ?? 'Unknown error'}`, success: false });
       }
     })
+  }
+
+  setSelectionMode(enabled: boolean): void {
+    this.selectionMode = enabled;
+    if (!enabled) {
+      this.clearSelection();
+    }
+  }
+
+  setActiveTab(tab: 'calendar' | 'lst-utilization'): void {
+    this.activeTab = tab;
+    if (tab !== 'calendar') {
+      this.setSelectionMode(false);
+    }
+  }
+
+  toggleObservationSelected(observationId: number): void {
+    const selected = new Set(this.selectedIds);
+    if (selected.has(observationId)) {
+      selected.delete(observationId);
+      if (this.failedExports.has(observationId)) {
+        this.failedExports = new Map([...this.failedExports].filter(([id]) => id !== observationId));
+      }
+    } else {
+      selected.add(observationId);
+    }
+    this.setSelectedIds(selected);
+  }
+
+  addObservationsToSelection(observationIds: number[]): void {
+    this.setSelectedIds(new Set([...this.selectedIds, ...observationIds]));
+  }
+
+  clearSelection(): void {
+    this.setSelectedIds(new Set());
+    this.failedExports = new Map();
+  }
+
+  private setSelectedIds(selectedIds: Set<number>): void {
+    this.selectedIds = selectedIds;
+    this.selectedObservations = this.proposals
+      .filter(p => selectedIds.has(p.id) && p.scheduled_start_datetime)
+      .sort((a, b) => a.scheduled_start_datetime!.getTime() - b.scheduled_start_datetime!.getTime());
+  }
+
+  goToObservation(observation: Proposal): void {
+    if (observation.scheduled_start_datetime) {
+      this.calendar?.goToDate(observation.scheduled_start_datetime);
+    }
+  }
+
+  openExportSelectedModal(content: TemplateRef<any>): void {
+    this.modalService.open(content);
+  }
+
+  exportSelectedToOPT(modal: NgbModalRef): void {
+    if (this.exportingBatch || this.selectedObservations.length === 0) {
+      return;
+    }
+
+    this.exportingBatch = true;
+    // Capped concurrency: each request makes the backend load the whole timetable.
+    from(this.selectedObservations).pipe(
+      mergeMap(observation => this.timetableService.exportObservationToOPT(this.id, observation.id).pipe(
+        map(() => ({ id: observation.id, success: true, detail: '' })),
+        catchError((error: HttpErrorResponse) => {
+          console.error('OPT export failed: ', error);
+          return of({ id: observation.id, success: false, detail: error.error?.detail ?? 'Unknown error' });
+        })
+      ), 4),
+      toArray(),
+      finalize(() => this.exportingBatch = false),
+    ).subscribe(results => {
+      const succeeded = results.filter(r => r.success);
+      const failed = results.filter(r => !r.success);
+
+      this.setSelectedIds(new Set([...this.selectedIds].filter(id => !succeeded.some(r => r.id === id))));
+      this.failedExports = new Map(failed.map(r => [r.id, r.detail]));
+
+      if (succeeded.length > 0) {
+        this.exportResults.push({ id: this.nextToastId++, message: `Exported ${succeeded.length} of ${results.length} observations to OPT`, success: true });
+      }
+      if (failed.length > 0) {
+        this.exportResults.push({ id: this.nextToastId++, message: `Failed to export ${failed.length} of ${results.length} observations. See the sidebar for details.`, success: false });
+      }
+      modal.close();
+    });
   }
 
   removeExportResult(id: number): void {

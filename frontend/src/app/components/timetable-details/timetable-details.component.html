@@ -2,6 +2,45 @@
 
   <!-- Sidebar -->
   <div class="col-lg-2 col-md-3 col-sm-5 col-12 h-100 overflow-y-auto px-2">
+    @if (selectionMode) {
+      <div class="d-flex flex-column h-100">
+        <h4 class="mb-2">Selected ({{ selectedIds.size }})</h4>
+        <hr class="mt-0">
+        <div class="flex-grow-1 overflow-y-auto">
+          @for (observation of selectedObservations; track observation.id) {
+            <div
+              class="selected-observation mb-2 p-2 rounded"
+              [ngClass]="failedExports.has(observation.id) ? 'bg-danger-subtle border border-danger' : 'bg-light'"
+              (click)="goToObservation(observation)"
+              >
+              <div class="d-flex align-items-start">
+                <div class="flex-grow-1 fw-semibold">{{ observation.proposal_id }} <span class="text-muted fw-normal">#{{ observation.id }}</span></div>
+                <button type="button" class="btn-close btn-sm" aria-label="Deselect" (click)="$event.stopPropagation(); toggleObservationSelected(observation.id)" [disabled]="exportingBatch"></button>
+              </div>
+              <div class="small text-muted">{{ observation.scheduled_start_datetime | date:'yyyy-MM-dd HH:mm':'UTC' }} UTC</div>
+              <div class="small text-truncate" [title]="observation.description">{{ observation.description }}</div>
+              @if (failedExports.get(observation.id); as error) {
+                <div class="small text-danger mt-1"><i class="fas fa-exclamation-circle"></i> {{ error }}</div>
+              }
+            </div>
+          } @empty {
+            <p class="text-muted small">Nothing selected. Click observations, or drag across a time range, to select them.</p>
+          }
+        </div>
+        <div class="d-flex gap-2 py-2 border-top flex-shrink-0">
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="clearSelection()" [disabled]="selectedIds.size === 0 || exportingBatch">Clear</button>
+          <button type="button" class="btn btn-sm btn-success flex-grow-1" (click)="openExportSelectedModal(exportSelectedModal)" [disabled]="selectedIds.size === 0 || exportingBatch">
+            @if (exportingBatch) {
+              <i class="fas fa-spinner fa-spin"></i> Exporting…
+            } @else {
+              <i class="fas fa-cloud-upload"></i> Export to OPT
+            }
+          </button>
+        </div>
+      </div>
+    }
+    <!-- Hidden rather than removed: loadTimetable sets the CSV link's href once on load. -->
+    <div [hidden]="selectionMode">
     <h4 class="mb-2">Unscheduled ({{ numUnscheduledProposals }})</h4>
     <a id="download-unscheduled-as-csv-button" class="btn btn-sm btn-success m-1 px-2 align-text-center">
       <i class="fas fa-download"></i>
@@ -33,6 +72,7 @@
         </div>
       }
     </div>
+    </div>
 
     <!-- Main Panel -->
     <div class="col h-100 d-flex flex-column">
@@ -40,26 +80,40 @@
       <!-- Tabs -->
       <ul class="nav nav-tabs px-2 pt-1 flex-shrink-0">
         <li class="nav-item">
-          <button class="nav-link" [class.active]="activeTab === 'calendar'" (click)="activeTab = 'calendar'">
+          <button class="nav-link" [class.active]="activeTab === 'calendar'" (click)="setActiveTab('calendar')">
             📅 Calendar
           </button>
         </li>
         <li class="nav-item">
-          <button class="nav-link" [class.active]="activeTab === 'lst-utilization'" (click)="activeTab = 'lst-utilization'">
+          <button class="nav-link" [class.active]="activeTab === 'lst-utilization'" (click)="setActiveTab('lst-utilization')">
             📊 LST Utilization
           </button>
         </li>
         <li class="nav-item ms-auto pe-2">
+          @if (canExport && activeTab === 'calendar') {
+            <button class="btn btn-sm me-2" [class.btn-primary]="selectionMode" [class.btn-outline-primary]="!selectionMode" (click)="setSelectionMode(!selectionMode)">
+              <i class="fas fa-check-square"></i> {{ selectionMode ? 'Done selecting' : 'Select for OPT' }}
+            </button>
+          }
           <button class="btn btn-sm btn-outline-secondary" routerLink="/user/timetables" aria-label="Back to timetables">
             Back <i class="fa-solid fa-arrow-right"></i>
           </button>
         </li>
       </ul>
 
+      @if (selectionMode && activeTab === 'calendar') {
+        <div class="d-flex align-items-center gap-2 px-3 py-2 bg-primary-subtle border-bottom border-primary flex-shrink-0">
+          <i class="fas fa-check-square text-primary"></i>
+          <span><b>Selection mode</b> · {{ selectedIds.size }} selected</span>
+          <span class="text-muted small d-none d-md-inline">Click observations, or drag across a time range, to select them.</span>
+          <button type="button" class="btn-close ms-auto" aria-label="Exit selection mode" (click)="setSelectionMode(false)" [disabled]="exportingBatch"></button>
+        </div>
+      }
+
       <!-- Tab Content -->
       <div class="flex-grow-1 overflow-hidden">
         @if (activeTab === 'calendar') {
-          <app-calendar [legend]="calendarLegend" [calendarEvents]="calendarEvents" (observationClicked)="openObservationModal(observationModal, $event)" class="h-100 d-block overflow-y-auto"></app-calendar>
+          <app-calendar [legend]="calendarLegend" [calendarEvents]="calendarEvents" (observationClicked)="openObservationModal(observationModal, $event)" [selectionMode]="selectionMode" [selectedIds]="selectedIds" [failedExports]="failedExports" (observationToggled)="toggleObservationSelected($event)" (rangeSelected)="addObservationsToSelection($event)" class="h-100 d-block overflow-y-auto"></app-calendar>
         } @else {
           <app-bar-chart class="h-100 d-block" [timetableModelId]="id"></app-bar-chart>
         }
@@ -148,6 +202,26 @@
       </button>
     }
     <button type="button" class="btn btn-secondary" (click)="modal.close()">Close</button>
+  </div>
+</ng-template>
+
+<ng-template #exportSelectedModal let-modal>
+  <div class="modal-header">
+    <h5 class="modal-title">Export to OPT</h5>
+    <button type="button" ngbAutofocus class="btn-close" aria-label="Close" (click)="modal.dismiss()" [disabled]="exportingBatch"></button>
+  </div>
+  <div class="modal-body">
+    Send {{ selectedObservations.length }} selected {{ selectedObservations.length === 1 ? 'observation' : 'observations' }} to OPT?
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-secondary" (click)="modal.dismiss()" [disabled]="exportingBatch">Cancel</button>
+    <button type="button" class="btn btn-success" (click)="exportSelectedToOPT(modal)" [disabled]="exportingBatch">
+      @if (exportingBatch) {
+        <i class="fas fa-spinner fa-spin"></i> Exporting…
+      } @else {
+        <i class="fas fa-cloud-upload"></i> Export
+      }
+    </button>
   </div>
 </ng-template>
 
