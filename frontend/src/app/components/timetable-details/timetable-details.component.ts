@@ -87,6 +87,7 @@ export class TimetableDetailsComponent implements OnInit{
   }
 
 loadTimetable(): void {
+  this.setSelectionMode(false);
   this.unscheduledProposals = {};
   this.numUnscheduledProposals = 0;
   this.timetableService.getTimetable(this.id).subscribe({
