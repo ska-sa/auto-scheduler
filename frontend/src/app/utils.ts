@@ -285,12 +285,18 @@ function convertRowsToProposals(rows: CsvRow[]): Proposal[] {
     column.endsWith('_end_date')
   );
 
-  return rows.map(row => {
+  return rows.map((row, index) => {
     const starts = extractDates(row, preferredStartColumns);
     const ends = extractDates(row, preferredEndColumns);
 
+    const rawId = String(getValue(row, ['id']) ?? '').trim();
+    const id = Number(rawId);
+    if (rawId === '' || !Number.isInteger(id)) {
+      throw new Error(`Row ${index + 1}, column "id": Observation ID must be a whole number.`);
+    }
+
     return {
-      id: Number(getValue(row, ['id'])) || 0,
+      id,
       description: String(getValue(row, ['description']) ?? ''),
       proposal_id: String(getValue(row, ['proposal_id']) ?? ''),
       owner_email: String(getValue(row, ['owner_email']) ?? ''),

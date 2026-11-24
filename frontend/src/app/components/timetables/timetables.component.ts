@@ -254,7 +254,6 @@ export class TimetablesComponent implements OnInit, OnDestroy {
     try {
       const proposals = await parseProposalCsv(file);
       this.addObservationsToTimetable(timetableId, proposals, file.name);
-      this.addObservationsToTimetable(timetableId, proposals, file.name);
     } catch (error) {
       this.csvError = `${file.name}: ${
         error instanceof Error

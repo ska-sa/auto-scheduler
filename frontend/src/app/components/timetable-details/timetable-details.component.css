@@ -32,3 +32,7 @@
 .unscheduled-proposal-header > div {
   flex: 1;
 }
+
+.selected-observation {
+  cursor: pointer;
+}

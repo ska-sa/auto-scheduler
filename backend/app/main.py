@@ -9,6 +9,7 @@ from fastapi import Depends, FastAPI, BackgroundTasks, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Callable, Awaitable
 from fastapi import Request, Response
+import httpx
 from typing import Literal, Any
 from datetime import datetime
 import calendar
@@ -56,10 +57,13 @@ app.include_router(auth_router)
 
 router_url_prefix = "/api/v1/timetables/"
 
+OPT_API_URL = os.getenv("OPT_API_URL")
+
 TIMETABLE_READ = "timetable-read"
 TIMETABLE_CREATE = "timetable-create"
 TIMETABLE_UPDATE = "timetable-update"
 TIMETABLE_DELETE = "timetable-delete"
+OBSERVATION_EXPORT = "observation-export"
 
 
 def get_user_display_name(user: dict) -> str:
@@ -217,6 +221,73 @@ def rename_timetable(timetable_id: int, request: RenameTimetableRequest):
     """
 
     return db.rename_timetable(timetable_id, request.timetable_name)
+
+
+@app.post(
+    router_url_prefix + "optexport/{timetable_id}/{observation_id}",
+    dependencies=[Depends(RequireRole(OBSERVATION_EXPORT))],
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def export_observation_to_OPT(
+    timetable_id: int,
+    observation_id: str,
+    user: dict = Depends(get_current_user),
+) -> None:
+    """
+    Export a scheduled observation to be used in OPT. Placeholder function until we get the OPT endpoint.
+
+    Args:
+        timetable_id (int): ID of the timetable the observation is scheduled in.
+        observation_id (str): ID of the observation to be exported.
+
+    Raises:
+        HTTPException: 404 if the timetable does not exist or is private, or the observation is not in it.
+        HTTPException: 409 if the observation is not scheduled in the timetable.
+        HTTPException: 501 if OPT_API_URL is not configured.
+        HTTPException: 502 if OPT is unreachable or rejects the export.
+        HTTPException: 504 if OPT does not respond in time.
+    """
+
+    timetable = db.get_timetable(timetable_id, get_user_display_name(user))
+
+    if not timetable:
+        raise HTTPException(status_code=404, detail="Timetable not found")
+
+    observation = next((p for p in timetable.proposals if p.id == observation_id), None)
+
+    if not observation:
+        raise HTTPException(status_code=404, detail="Observation not found")
+
+    if not observation.scheduled_start_datetime:
+        raise HTTPException(status_code=409, detail="Observation is not scheduled")
+
+    if not OPT_API_URL:
+        raise HTTPException(status_code=501, detail="OPT export is not configured")
+
+    payload = {
+        "observation_id": observation.id,
+        "scheduled_start_datetime": observation.scheduled_start_datetime,
+        "build_time": observation.build_time > 0,
+        # TODO: Set from the observation once phaseup time is added to the model.
+        "phaseup_time": False,
+    }
+
+    try:
+        resp = httpx.post(OPT_API_URL, json=payload, timeout=10)
+        resp.raise_for_status()
+    except httpx.TimeoutException as err:
+        logger.exception("OPT export failed for observation %s in timetable %s", observation_id, timetable_id)
+        raise HTTPException(status_code=504, detail="OPT did not respond in time") from err
+    except httpx.RequestError as err:
+        logger.exception("OPT export failed for observation %s in timetable %s", observation_id, timetable_id)
+        raise HTTPException(status_code=502, detail="Could not reach OPT") from err
+    except httpx.HTTPStatusError as err:
+        logger.exception("OPT export failed for observation %s in timetable %s", observation_id, timetable_id)
+        # TODO: This is a placeholder exception. Ideally this is where we would forward
+        # any errors from OPT to the frontend, but since we don't know what errors we
+        # could get or what shape they will be in I've just made this a placeholder for
+        # now.
+        raise HTTPException(status_code=502, detail="OPT rejected the export") from err
 
 
 @app.patch(
