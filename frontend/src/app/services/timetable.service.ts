@@ -4,7 +4,6 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { TimetableModel } from '../interfaces/timetable-model';
 import { TimetableVisibility } from '../interfaces/timetable-visibility';
-import { Proposal } from '../interfaces/proposal';
 import { ProposalModel } from '../interfaces/proposal-model';
 
 @Injectable({
@@ -34,7 +33,7 @@ export class TimetableService {
     return this.httpClient.get<TimetableModel[]>(this.url, this.requestOptions);
   }
 
-getObservationsAPI(obsStartDate: string, obsEndDate: string, states: string[], size?: number | null): Observable<Proposal[]> {
+getObservationsAPI(obsStartDate: string, obsEndDate: string, states: string[], size?: number | null): Observable<ProposalModel[]> {
   const params = {
     start_date: obsStartDate,
     end_date: obsEndDate,
@@ -42,7 +41,7 @@ getObservationsAPI(obsStartDate: string, obsEndDate: string, states: string[], s
     size: size ?? '',
   };
 
-  return this.httpClient.get<Proposal[]>(`${this.url}observations`, {
+  return this.httpClient.get<ProposalModel[]>(`${this.url}observations`, {
     withCredentials: true,
     params,
   });

@@ -7,7 +7,7 @@ import { Proposal } from '../../interfaces/proposal';
 import { finalize, Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { NgbDropdownModule, NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
-import { getProposalSchedulability, proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseProposalCsv} from '../../utils';
+import { getProposalSchedulability, proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseProposalCsv, proposalModelToProposal} from '../../utils';
 import { UnavailableTime } from '../../interfaces/unavailable-time';
 import { AuthService } from '../../services/auth.service';
 import { customRepeatLabel, generateRepeatedUnavailableTimes, UnavailableTimeGenerator } from '../../interfaces/unavailable-time-generator';
@@ -312,7 +312,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
               sizeControl.setValue(this.maxObservationSize);
             }
           }
-          this.proposals = observations;
+          this.proposals = observations.map(proposalModelToProposal);
           this.proposalsSelection =
             new Array(this.proposals.length).fill(true);
 
@@ -638,7 +638,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     // }
 
     this.isLoading = true;
-
+    console.log('Generating timetable with form values:', this.generateTimetableForm.value);
     // build selected proposals payload for backend
     const selectedProposals = this.proposals
       .map((p, i) => ({ p, idx: i }))
@@ -649,6 +649,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       });
     const startDate = this.generateTimetableForm.get('startDate')?.value;
     const endDate = this.generateTimetableForm.get('endDate')?.value;
+    console.log('startDate:', startDate, 'endDate:', endDate);
     let unavailableTimes: UnavailableTime[] = [];
     
     // Generate unavailable times from the UI generators
