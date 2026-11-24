@@ -1,6 +1,6 @@
 import { Component, ElementRef, OnDestroy, OnInit, TemplateRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
-import { AbstractControl, FormArray, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { TimetableService } from '../../services/timetable.service';
 import { TimetableModel } from '../../interfaces/timetable-model';
 import { Proposal } from '../../interfaces/proposal';
@@ -57,7 +57,6 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
 
   // reactive form
   generateTimetableForm: FormGroup;
-
   observationApiForm: FormGroup;
 
 
@@ -68,7 +67,6 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   showModelSelection = false;
   csvError: string | null = null;
   submissionError: string | null = null;
-
   showObservationApi = false;
   isLoadingObservations = false;
   observationApiError = '';
@@ -90,10 +88,11 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     private modalService: NgbModal,
   ) {
 
+
     this.observationApiForm = this.fb.nonNullable.group(
       {
         obsStartDate: ['', Validators.required],
-        obsEndDate: ['', Validators.required],
+        obsEndDate: ['', [Validators.required, this.noFutureDate]],
         states: this.fb.nonNullable.control<string[]>([...this.observationStates], {
           validators: [Validators.required],
         }),
@@ -185,6 +184,18 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       this.formErrors?.nativeElement.focus({ preventScroll: true });
       this.formErrors?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
+  }
+
+  private noFutureDate(control: AbstractControl): ValidationErrors | null {
+    if (!control.value) return null;
+
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const today = `${year}-${month}-${day}`;
+
+    return control.value > today ? { futureDate: true } : null;
   }
 
   /* -------------------------

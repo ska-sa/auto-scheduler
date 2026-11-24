@@ -197,7 +197,13 @@
                 />
               </div>
 
-              @if (observationApiForm.hasError('dateRange')) {
+             @if (observationApiForm.get('obsEndDate')?.hasError('futureDate')){
+                <div class="text-danger small mb-2">
+                  End date cannot be in the future.
+                </div>
+
+             }
+             @if (observationApiForm.hasError('dateRange')) {
                 <div class="text-danger small mb-2">
                   End date must be on or after start date.
                 </div>
