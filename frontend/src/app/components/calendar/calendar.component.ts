@@ -70,7 +70,7 @@ export class CalendarComponent {
       info.el.style.borderWidth = borderWidth + 'px';
       info.el.style.borderStyle = 'solid';
       info.el.style.borderColor = info.event.borderColor;
-      if (info.event.extendedProps['observationId']) {
+      if (info.event.extendedProps['observationId'] != null) {
         info.el.style.cursor = 'pointer';
       }
     }
@@ -112,7 +112,7 @@ export class CalendarComponent {
 
   handleEventClick(clickInfo: EventClickArg) {
     const observationId = clickInfo.event.extendedProps['observationId'];
-    if (!observationId) {
+    if (observationId == null) {
       return;
     }
 
@@ -128,7 +128,7 @@ export class CalendarComponent {
     calendarApi.unselect();
 
     const observationIds = calendarApi.getEvents()
-      .filter(event => event.extendedProps['observationId'] && event.start
+      .filter(event => event.extendedProps['observationId'] != null && event.start
         && event.start >= selectInfo.start && event.start < selectInfo.end)
       .map(event => event.extendedProps['observationId'] as number);
 
@@ -142,7 +142,7 @@ export class CalendarComponent {
       return [];
     }
     const observationId = arg.event.extendedProps['observationId'];
-    if (!observationId) {
+    if (observationId == null) {
       return ['obs-unselectable'];
     }
     if (this.failedExports.has(observationId)) {
