@@ -1,27 +1,42 @@
 # Auto Scheduler
 
-1. [Project Overview](#1-project-overview)
-2. [Installation and Setup](#2-installation-and-setup)
-    - [Using Docker Compose](#using-docker-compose)
-    - [Running everything individually](#running-everything-individually)
-3. [System Design](#3-system-design)
-    - [3.1 System Architecture](#31-system-architecture)
-    - [3.2 Use Case Diagram](#32-use-case-diagram)
-    - [3.3 Frontend Design](#33-frontend-design)
-    - [3.4 Backend Design](#34-backend-design)
-4. [Scheduling Constraints](#4-scheduling-constraints)
-5. [Scheduling Algorithms](#5-scheduling-algorithms)
-    - [5.1 Scheduling Problem Overview](#51-scheduling-problem-overview)
-    - [5.2 Heuristic Algorithm](#52-heuristic-algorithm)
-    - [5.3 Genetic Algorithm](#53-genetic-algorithm)
-6. [Tech Stack](#6-tech-stack)
-7. [Repository Structure](#7-repository-structure)
+- [Auto Scheduler](#auto-scheduler)
+- [1. Project Overview](#1-project-overview)
+- [2. Installation and Setup](#2-installation-and-setup)
+  - [Using Docker Compose](#using-docker-compose)
+    - [Development](#development)
+    - [Production](#production)
+  - [Running everything individually](#running-everything-individually)
+    - [Starting the mongodb:](#starting-the-mongodb)
+    - [Running the Backend:](#running-the-backend)
+    - [Running the Frontend:](#running-the-frontend)
+- [3. System Design](#3-system-design)
+  - [3.1 System Architecture](#31-system-architecture)
+  - [3.2 Use Case Diagram](#32-use-case-diagram)
+  - [3.3 Frontend Design](#33-frontend-design)
+  - [3.4 Backend Design](#34-backend-design)
+    - [3.4.1 Backend Architecture](#341-backend-architecture)
+    - [3.4.2 Database Design (ERD)](#342-database-design-erd)
+    - [3.4.3 API Endpoints](#343-api-endpoints)
+    - [3.4.4 Authentication and Authorisation](#344-authentication-and-authorisation)
+- [4. Scheduling Constraints](#4-scheduling-constraints)
+- [5. Scheduling Algorithms](#5-scheduling-algorithms)
+  - [5.1 Scheduling Problem Overview](#51-scheduling-problem-overview)
+  - [5.2 Heuristic Algorithm](#52-heuristic-algorithm)
+    - [5.2.1 Flowchart](#521-flowchart)
+    - [5.2.2 Heuristic Process](#522-heuristic-process)
+  - [5.3 Genetic Algorithm](#53-genetic-algorithm)
+    - [5.3.1 Flowchart](#531-flowchart)
+    - [5.3.2 Genetic Operations](#532-genetic-operations)
+  - [5.4 Comparing the two algorithms](#54-comparing-the-two-algorithms)
+- [6. Tech Stack](#6-tech-stack)
+- [7. Repository Structure](#7-repository-structure)
 
 # 1. Project Overview
 
 - The current manual method of scheduling radio astronomy observations at the South African Radio Astronomy Observatory (SARAO) is erroneous, time-consuming, and labor-intensive. 
 
-- This has resulted in the underutilization of their telescopes. 
+- This method has resulted in the underutilization of the telescope. 
 
 - The goal of this project is to maximize the utilization of the SARAO telescopes by proposing an Auto Scheduler to schedule radio astronomy observations for the user-defined start and end dates of the timetable without compromising any constraints. Provided algorithms are Genetic Algorithm and Simple Heuristic.
 
@@ -163,9 +178,9 @@ flowchart TD
 
     subgraph Timetables
         direction TB
-        T1[<i>Display a List of Timetables<br/>and their Utilisation</i>]
+        T1[<i>Display a List of Timetables<br/>and their Utilisation Stats</i>]
         T2[<i>Allow user to Run Again,<br/>Rename, and Delete Timetable</i>]
-        T3[<i>Allow user to Add<br/>Observations from a CSV</i>]
+        T3[<i>Allow user to Add<br/>Observations from a CSV/ OPT</i>]
         T4[<i>Allow the creator to Make<br/>Timetable Public or Private</i>]
         T5[<i>Navigate to Timetable Details<br/>or Generate Timetables</i>]
         T1 ~~~ T2 ~~~ T3 ~~~ T4 ~~~ T5
@@ -184,7 +199,7 @@ flowchart TD
         direction TB
         G1[<i>Step 1: Enter Dates and<br/>Visibility, Upload CSV</i>]
         G2[<i>Step 2: Configure<br/>Unavailable Times</i>]
-        G3[<i>Step 3: Choose Observations<br/>to Fit Capacity</i>]
+        G3[<i>Step 3: Choose Observations</i>]
         G4[<i>Step 4: Choose GA<br/>or Heuristic</i>]
         G1 ~~~ G2 ~~~ G3 ~~~ G4
     end
@@ -214,7 +229,7 @@ erDiagram
         string start_date
         string end_date
         string is_public "Yes | No"
-        string scheduling_method "genetic_algorithm | reinforcement_learning"
+        string scheduling_method "genetic_algorithm | simple heuristics"
         string status "pending | completed | failed"
         string info "Failure or status message"
         string created_by "Creator display name"
@@ -266,13 +281,13 @@ Timetable endpoints are protected by Keycloak client roles. The visibility endpo
 | GET | `/api/v1/timetables/` | List public timetables and the user's own | `timetable-read` |
 | GET | `/api/v1/timetables/{timetable_id}` | Get one timetable | `timetable-read` |
 | GET | `/api/v1/timetables/{timetable_id}/lst_windows_utilization` | LST window utilisation (query: `lst_window_duration`, `group_by`) | `timetable-read` |
+| GET | `/api/v1/health` | Health check | Public |
 | POST | `/api/v1/timetables/` | Generate a timetable (returns 202, runs in background) | `timetable-create` |
 | PATCH | `/api/v1/timetables/{timetable_id}` | Add observations to a timetable | `timetable-update` |
 | PATCH | `/api/v1/timetables/rename/{timetable_id}` | Rename a timetable | `timetable-update` |
 | PATCH | `/api/v1/timetables/rerun/{timetable_id}` | Regenerate a timetable | `timetable-update` |
 | PATCH | `/api/v1/timetables/visibility/{timetable_id}` | Make a timetable public or private | Creator only |
 | DELETE | `/api/v1/timetables/{timetable_id}` | Delete a timetable | `timetable-delete` |
-| GET | `/api/v1/health` | Health check | Public |
 
 ### 3.4.4 Authentication and Authorisation
 
@@ -300,9 +315,6 @@ Timetable endpoints are protected by Keycloak client roles. The visibility endpo
 
 - Observation's phase-up time
 
-- Observation's required number of antennas
-
-- Observation's required resources
 
 # 5. Scheduling Algorithms
 
@@ -373,63 +385,10 @@ classDiagram
 
 ## 5.2 Heuristic Algorithm
 
-### 5.2.1 Algorithm Description
 
 The heuristic is a deterministic, greedy scheduler. It walks through the scheduling period in 5-minute slots and, at each slot, schedules the highest-ranked observation that is allowed to start there. It is selected with the `reinforcement_learning` scheduling method and is implemented in [`backend/app/heuristics`](backend/app/heuristics).
 
-**Heuristic Process:**
-
-1. **Convert observations to observation blocks.** Each observation's LST start window, duration, night/sunrise constraints, preferred dates, priority (taken from its proposal ID) and instrument configuration are parsed. Observations with an invalid or zero duration are skipped.
-
-2. **Rank the blocks.** Blocks are sorted once, so the most constrained and most important ones get first pick:
-   1. "Cadence" observations (start window of 1 hour or less, and 7 or fewer preferred days). This is not technically what a cadence observation is, but observations with very short windows tend to be cadence observations, so we rank them higher to make sure that they are scheduled during those windows.
-   2. Priority (lower priority number first)
-   3. Night-only observations
-   4. Observations that avoid sunrise/sunset
-   5. Observations with preferred dates
-   6. Longer observations
-
-3. **Precompute valid start slots.** For every block and every slot, the scheduler records whether the block may start there. A slot is valid when:
-   - the block's LST window (converted to UTC for that day) covers it
-   - the day is within the block's preferred dates
-   - night-only blocks fall entirely in darkness
-   - blocks avoiding sunrise/sunset don't span either
-   - the observation doesn't overlap an unavailable time. Observations that already have a scheduled start time are treated as unavailable time, including their build time.
-
-4. **Walk the schedule.** Starting at the first slot, the blocks are checked in ranked order and the **first** one that satisfies all of the following is scheduled:
-   - not yet scheduled
-   - valid start at the current slot
-   - finishes before the end of the period
-   - enough build time. If its instrument configuration differs from the previous observation, a 30-minute subarray build must fit before it without overlapping unavailable time. If the configuration is the same, only a minimum gap between observations is needed.
-   - won't block a deadline. If a block with preferred dates reaches its last possible start within the next 24 hours, lower-ranked blocks that would run past that point are not chosen.
-
-   If a block is scheduled, time jumps to the end of that block. Otherwise time advances to the next slot where something could start, skipping unavailable periods. After an unavailable period, the subarray must always be rebuilt.
-
-5. **Finish and export.** The loop ends when every block is scheduled or the period runs out. Each observation is given its scheduled start time, or left blank if it could not be placed, and a build time if a subarray build was needed before it.
-
-**Difference from GA:**
-
-- Heuristics makes a single deterministic pass, committing to the best-ranked valid observation at each point in time.
-
-- GA builds many random timetables and evolves them with crossover and mutation, keeping the one with the best fitness.
-
-**Advantages of Heuristics:**
-
-- Faster timetable generation.
-
-- Lower computational cost.
-
-- Easier to control scheduling behaviour.
-
-**Disadvantages of Heuristics:**
-
-- Can miss better timetable combinations.
-
-- More dependent on predefined rules and time ranges.
-
-- Less flexible than GA for global optimization.
-
-### 5.2.2 Algorithm Flowchart
+### 5.2.1 Flowchart
 
 ```mermaid
 flowchart TD
@@ -445,13 +404,92 @@ flowchart TD
     H -- Yes --> I[Export start times]
 ```
 
+### 5.2.2 Heuristic Process
+
+**1. Create a list of observation blocks** 
+   Each observation's LST start window, duration, night/sunrise constraints, preferred dates, priority (taken from its proposal ID) and instrument configuration are parsed. Observations with an invalid or zero duration are skipped.
+
+**2. Rank the blocks** 
+   Blocks are sorted once, so the most constrained and most important ones get first pick:
+   1. "Cadence" observations (start window of 1 hour or less, and 7 or fewer preferred days). This is not technically what a cadence observation is, but observations with very short windows tend to be cadence observations, so we rank them higher to make sure that they are scheduled during those windows.
+   2. Priority (A == 0, B1 == 1 and B2 == 2)
+   3. Night-only observations
+   4. Observations that avoid sunrise/sunset
+   5. Observations with preferred dates
+   6. Longer observations
+
+**3. Precompute valid start slots** 
+   For every block and every slot, the scheduler records whether the block may start there. A slot is valid when:
+   - the block's LST window (converted to UTC for that day) covers it
+   - the day is within the block's preferred dates
+   - night-only blocks fall entirely in darkness
+   - blocks avoiding sunrise/sunset don't span either
+   - the observation doesn't overlap an unavailable time. Observations that already have a scheduled start time are treated as unavailable time, including their build time.
+
+**4. Walk the schedule** 
+   Starting at the first slot, the blocks are checked in ranked order and the **first** one that satisfies all of the following is scheduled:
+   - not yet scheduled
+   - valid start at the current slot
+   - finishes before the end of the period
+   - enough build time. If its instrument configuration differs from the previous observation, a 30-minute subarray build must fit before it without overlapping unavailable time. If the configuration is the same, only a minimum gap between observations is needed.
+   - won't block a deadline. If a block with preferred dates reaches its last possible start within the next 24 hours, lower-ranked blocks that would run past that point are not chosen.
+
+   If a block is scheduled, time jumps to the end of that block. Otherwise time advances to the next slot where something could start, skipping unavailable periods. After an unavailable period, the subarray must always be rebuilt.
+
+**5. Finish and export** 
+   The loop ends when every block is scheduled or the period runs out. Each observation is given its scheduled start time, or left blank if it could not be placed, and a build time if a subarray build was needed before it.
+
+
+
 ## 5.3 Genetic Algorithm
 
-### 5.3.1 Algorithm Description
+The genetic algorithm (GA) evolves a population of complete timetables and returns the best one it finds based on a fitness function as a criteria.  It is selected with the `genetic_algorithm` scheduling method and is implemented in [`backend/app/ga/main.py`](backend/app/ga/main.py).
 
-The genetic algorithm (GA) evolves a population of complete timetables and returns the best one it finds. Each individual is a full timetable: every observation either has a start time or is left unscheduled. It is selected with the `genetic_algorithm` scheduling method and is implemented in [`backend/app/ga/main.py`](backend/app/ga/main.py).
+Each individual is a full timetable. The GA always builds a timetable from scratch.  Because the GA is random, each run gives a different result, which is why only GA timetables can be run again. Existing start times are discarded when a timetable is run again or when observations are added to it.
 
-The GA always builds a timetable from scratch. Existing start times are discarded when a timetable is run again or when observations are added to it. Because the GA is random, each run gives a different result, which is why only GA timetables can be run again.
+### 5.3.1 Flowchart
+
+```mermaid
+flowchart TD
+    Start([Start]) --> Population[/Generate <b>Population</b>/]
+    Population --> Sort[/<b>Sort</b> Individuals by Fitness/]
+    Sort --> Check{Perfect fitness or<br/>nth Generation?}
+    Check -- No --> Elite[/Keep the top 25% and a<br/><b>Mutated</b> copy of the best/]
+    Elite --> Select[/<b>Select</b> Parents at random<br/>from the top half/]
+    Select --> Crossover[/<b>Crossover</b> of the Parents<br/>to get Offspring/]
+    Crossover --> Mutation[/<b>Mutation</b> of Offspring/]
+    Mutation --> NextGen[Set <b>Next Gen</b> as Elite<br/>Individuals and Offspring]
+    NextGen --> Sort
+    Check -- Yes --> Fittest[Get the <b>Fittest</b> Individual]
+    Fittest --> Stop([End])
+```
+
+### 5.3.2 Genetic Operations
+
+| Parameter | Value |
+| --- | --- |
+| Population size | 10 |
+| Generations | 250 (stops early at fitness 1.0) |
+| Surviving elite | Top 25% |
+| Parent pool | Top 50% |
+| Mutation rate | 10% for children, 30% for the copy of the best |
+| Random gap | 15% chance, 1–60 minutes |
+| Observations tried per step | 5 |
+| Build time | 30 minutes |
+
+**1. Initial population** 
+10 individuals are each packed from the start of the period. Randomness in packing gives each one a different timetable.
+
+**2. Evolve for up to 250 generations** 
+Each generation:
+   - **Sort** the individuals by fitness. Stop early if the best fitness reaches 1.0, meaning every observation is scheduled with no idle time.
+   - **Elitism.** The top 25% survive unchanged, except that the second-best is replaced with a mutated copy of the best.
+   - **Selection.** For each remaining slot, two parents are picked at random from the top half.
+   - **Crossover.** A random pivot time is chosen. The child takes the first parent's observations that finish before the pivot and the second parent's observations that start (including build time) after it. Everything else is unscheduled.
+   - **Mutation.** With a 10% chance, a random pivot time is chosen, every observation ending after it is unscheduled, and the timeline is packed again from the pivot.
+  
+**3. Return the fittest individual.** Its start times and build times are saved to the timetable.
+
 
 **Packing a timetable:**
 
@@ -480,29 +518,21 @@ schedule ratio   = scheduled observations / total observations
 
 Both terms range from 0 to 1, so the GA favours timetables that schedule more observations and leave fewer gaps. Observation priority is not part of the fitness.
 
-**Genetic Operations:**
+## 5.4 Comparing the two algorithms
 
-1. **Initial population.** 10 individuals are each packed from the start of the period. Randomness in packing gives each one a different timetable.
-2. **Evolve for up to 250 generations.** Each generation:
-   - **Sort** the individuals by fitness. Stop early if the best fitness reaches 1.0, meaning every observation is scheduled with no idle time.
-   - **Elitism.** The top 25% survive unchanged, except that the second-best is replaced with a mutated copy of the best.
-   - **Selection.** For each remaining slot, two parents are picked at random from the top half.
-   - **Crossover.** A random pivot time is chosen. The child takes the first parent's observations that finish before the pivot and the second parent's observations that start (including build time) after it. Everything else is unscheduled.
-   - **Mutation.** With a 10% chance, a random pivot time is chosen, every observation ending after it is unscheduled, and the timeline is packed again from the pivot.
-3. **Return the fittest individual.** Its start times and build times are saved to the timetable.
+**Difference between Heuristics and GA:**
 
-**Parameters:**
+- Heuristics makes a single deterministic pass, committing to the best-ranked valid observation at each point in time.
 
-| Parameter | Value |
-| --- | --- |
-| Population size | 10 |
-| Generations | 250 (stops early at fitness 1.0) |
-| Surviving elite | Top 25% |
-| Parent pool | Top 50% |
-| Mutation rate | 10% for children, 30% for the copy of the best |
-| Random gap | 15% chance, 1–60 minutes |
-| Observations tried per step | 5 |
-| Build time | 30 minutes |
+- GA builds many random timetables and evolves them with crossover and mutation, keeping the one with the best fitness.
+
+**Advantages of Heuristics:**
+
+- Faster timetable generation.
+
+- Lower computational cost.
+
+- Easier to control scheduling behaviour.
 
 **Advantages of GA:**
 
@@ -511,6 +541,15 @@ Both terms range from 0 to 1, so the GA favours timetables that schedule more ob
 - Explores a large solution space and can escape local optima.
 
 - Packing guarantees timetables without clashes.
+
+**Disadvantages of Heuristics:**
+
+- Can miss better timetable combinations.
+
+- More dependent on predefined rules and time ranges.
+
+- Less flexible than GA for global optimization.
+
 
 **Disadvantages of GA:**
 
@@ -523,23 +562,6 @@ Both terms range from 0 to 1, so the GA favours timetables that schedule more ob
 - Requires parameter tuning such as mutation rate and population size.
 
 - No guarantee of finding the global optimum.
-
-### 5.3.2 Algorithm Flowchart
-
-```mermaid
-flowchart TD
-    Start([Start]) --> Population[/Generate <b>Population</b>/]
-    Population --> Sort[/<b>Sort</b> Individuals by Fitness/]
-    Sort --> Check{Perfect fitness or<br/>nth Generation?}
-    Check -- No --> Elite[/Keep the top 25% and a<br/><b>Mutated</b> copy of the best/]
-    Elite --> Select[/<b>Select</b> Parents at random<br/>from the top half/]
-    Select --> Crossover[/<b>Crossover</b> of the Parents<br/>to get Offspring/]
-    Crossover --> Mutation[/<b>Mutation</b> of Offspring/]
-    Mutation --> NextGen[Set <b>Next Gen</b> as Elite<br/>Individuals and Offspring]
-    NextGen --> Sort
-    Check -- Yes --> Fittest[Get the <b>Fittest</b> Individual]
-    Fittest --> Stop([End])
-```
 
 # 6. Tech Stack
 
