@@ -34,6 +34,7 @@ class Proposal:
         score: float = 1.0,
         scheduled_start_datetime: datetime | None = None,
         build_time: int = 0,
+        phase_up_time: int = 0,
     ) -> None:
         """Initializing the Proposal object with its attributes
 
@@ -63,6 +64,7 @@ class Proposal:
         score (float): The calculated score to penalize the observation for not adhearing to constraints.
         scheduled_start_datetime (datetime|None): The actual scheduled start datetime for a proposal.
         build_time (int): The build time required before starting an observation in seconds.
+        phase_up_time (int): The phase-up time required before an observation in seconds. Defaults to 0.
 
         Returns:
             None.
@@ -91,6 +93,7 @@ class Proposal:
         self.score: float = score
         self.scheduled_start_datetime: datetime | None = scheduled_start_datetime
         self.build_time: int = build_time
+        self.phase_up_time: int = phase_up_time
 
     def get_utc_windows(self, proposed_date: date) -> list[tuple[datetime, datetime]]:
         """

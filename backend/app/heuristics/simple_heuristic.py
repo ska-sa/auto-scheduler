@@ -39,7 +39,9 @@ class HeuristicAgent:
             # then keep looping through and schedule the first observation block that is shorter than that (i.e. would still allow the higher priority observation to be scheduled later)
             # check p1.latest_start - now > p2.duration ( - 1?)
 
-            must_schedule_before = env.timesteps_left_until_unschedulable(block_id) - BUILD_TIME
+            phase_up_time = env._get_phase_up_time(block_id)
+            phase_up_slots = math.ceil(phase_up_time / (60 * env.minutes_per_slot))
+            must_schedule_before = env.timesteps_left_until_unschedulable(block_id) - BUILD_TIME - phase_up_slots
 
             duration_in_slots = math.ceil(env.block_durations[block_id] / env.minutes_per_slot)
             is_enough_time = (env.current_timestep + duration_in_slots) <= env.num_slots

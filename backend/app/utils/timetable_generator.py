@@ -38,6 +38,7 @@ def proposal_model_to_proposal(proposal_model: ProposalModel) -> Proposal:
         preferred_dates_end_date=[date.fromisoformat(d) for d in proposal_model.preferred_dates_end_date],
         scheduled_start_datetime=None if proposal_model.scheduled_start_datetime == "" else parse_utc_datetime(proposal_model.scheduled_start_datetime),
         build_time=int(proposal_model.build_time),
+        phase_up_time=proposal_model.phase_up_time,
     )
 
 
@@ -63,7 +64,8 @@ def proposal_to_proposal_model(proposal: Proposal) -> ProposalModel:
         preferred_dates_start_date=[d.isoformat() for d in proposal.preferred_dates_start_date],
         preferred_dates_end_date=[d.isoformat() for d in proposal.preferred_dates_end_date],
         scheduled_start_datetime=format_utc_datetime(proposal.scheduled_start_datetime) if proposal.scheduled_start_datetime else "",
-        build_time=str(proposal.build_time)
+        build_time=str(proposal.build_time),
+        phase_up_time=proposal.phase_up_time,
     )
 
 def generate_timetable(

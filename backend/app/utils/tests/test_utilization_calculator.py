@@ -368,6 +368,37 @@ def test_calculate_lst_windows_utilization_12h_windows(timetable, expected):
         ), f"[{i}] night_unavailable: expected {exp.night_unavailable}, got {res.night_unavailable}"
 
 
+@pytest.mark.parametrize(
+    "build_time, phase_up_time, expected_night_scheduled",
+    [(0, 0, 0), (1800, 0, 1800), (0, 900, 900), (1800, 900, 2700)],
+)
+def test_phase_up_counts_as_used_time_before_observation(
+    build_time, phase_up_time, expected_night_scheduled
+):
+    proposal = make_proposal("PHASE-001", "2025-01-01T04:00:00Z", "3600")
+    proposal.build_time = build_time
+    proposal.phase_up_time = phase_up_time
+    timetable = make_timetable("2025-01-01", "2025-01-01", [proposal])
+
+    with patch(
+        "app.utils.utilization_calculator.lst_to_utc",
+        side_effect=identity_lst_to_utc,
+    ), patch(
+        "app.utils.utilization_calculator._get_day_window",
+        side_effect=mock_day_window,
+    ):
+        result = calculate_lst_windows_utilization(timetable)[0]
+
+    # Preparation occupies the preceding night window; observation begins at sunrise.
+    assert result[3].night_scheduled == expected_night_scheduled
+    assert result[3].day_scheduled == 0
+    assert result[4].day_scheduled == 3600
+    assert result[4].night_scheduled == 0
+    assert sum(w.day_scheduled + w.night_scheduled for w in result) == (
+        3600 + expected_night_scheduled
+    )
+
+
 def test_unavailable_time_does_not_exceed_duration():
     """
     Tests that unavailable time is clipped to the window, so usable time
