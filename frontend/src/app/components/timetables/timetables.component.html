@@ -1,6 +1,20 @@
-<h3 class="p-3">
-  Timetables
-</h3>
+<div class="px-3 pt-3 pb-4 border-bottom">
+  <div class="d-flex justify-content-between align-items-center">
+    <h3 class="mb-0 fw-bold">Timetables</h3>
+
+    @if (canCreate) {
+      <button
+        type="button"
+        class="btn btn-primary rounded-pill px-4 py-2 shadow-sm
+               d-inline-flex align-items-center gap-2 fw-semibold"
+        (click)="router.navigate(['/user', 'timetables', 'generate'])"
+      >
+        <i class="fa-solid fa-plus"></i>
+        <span>Generate Timetable</span>
+      </button>
+    }
+  </div>
+</div>
 @if (!isLoading) {
   <div class="container-fluid">
     <div class="row fw-bold border px-1 py-2">
@@ -32,14 +46,6 @@
         Action
       </div>
     </div>
-    @if (canCreate) {
-      <div class="row justify-content-end bg-light px-1 py-2 border-bottom">
-        <button class="col-1 btn btn-sm btn-primary" (click)="router.navigate(['/user', 'timetables', 'generate'])">
-          <i class="fas fa-plus me-1"></i>
-          <span class="d-none d-lg-inline">Generate</span>
-        </button>
-      </div>
-    }
     @for (timetable of timetables; track timetable.id; let i = $index) {
       @if (timetable.status === 'pending') {
         <div class="row px-1 py-2 border-bottom placeholder-glow" [class.bg-secondary-subtle]="timetable.is_public === 'No'" [class.text-secondary]="timetable.is_public === 'No'" data-toggle="tooltip" title="Timetable is still being generated, please wait...">
