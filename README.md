@@ -3,34 +3,32 @@
 - [Auto Scheduler](#auto-scheduler)
 - [1. Project Overview](#1-project-overview)
 - [2. Installation and Setup](#2-installation-and-setup)
-  - [Using Docker Compose](#using-docker-compose)
-    - [Development](#development)
-    - [Production](#production)
-  - [Running everything individually](#running-everything-individually)
-    - [Starting the mongodb:](#starting-the-mongodb)
-    - [Running the Backend:](#running-the-backend)
-    - [Running the Frontend:](#running-the-frontend)
-- [3. System Design](#3-system-design)
-  - [3.1 System Architecture](#31-system-architecture)
-  - [3.2 Use Case Diagram](#32-use-case-diagram)
-  - [3.3 Frontend Design](#33-frontend-design)
-  - [3.4 Backend Design](#34-backend-design)
-    - [3.4.1 Backend Architecture](#341-backend-architecture)
-    - [3.4.2 Database Design (ERD)](#342-database-design-erd)
-    - [3.4.3 API Endpoints](#343-api-endpoints)
-    - [3.4.4 Authentication and Authorisation](#344-authentication-and-authorisation)
-- [4. Scheduling Constraints](#4-scheduling-constraints)
-- [5. Scheduling Algorithms](#5-scheduling-algorithms)
-  - [5.1 Scheduling Problem Overview](#51-scheduling-problem-overview)
-  - [5.2 Heuristic Algorithm](#52-heuristic-algorithm)
-    - [5.2.1 Flowchart](#521-flowchart)
-    - [5.2.2 Heuristic Process](#522-heuristic-process)
-  - [5.3 Genetic Algorithm](#53-genetic-algorithm)
-    - [5.3.1 Flowchart](#531-flowchart)
-    - [5.3.2 Genetic Operations](#532-genetic-operations)
-  - [5.4 Comparing the two algorithms](#54-comparing-the-two-algorithms)
-- [6. Tech Stack](#6-tech-stack)
-- [7. Repository Structure](#7-repository-structure)
+  - [2.1 Using Docker Compose](#21-using-docker-compose)
+    - [2.1.1 Development](#211-development)
+    - [2.1.2 Production](#212-production)
+  - [2.2 Running everything individually](#22-running-everything-individually)
+    - [2.2.1 Starting the mongodb:](#221-starting-the-mongodb)
+    - [2.2.2 Running the Backend:](#222-running-the-backend)
+    - [2.2.3 Running the Frontend:](#223-running-the-frontend)
+- [3. Repository Structure and Technology Stack](#3-repository-structure-and-technology-stack)
+- [4. System Design](#4-system-design)
+  - [4.1 System Architecture](#41-system-architecture)
+  - [4.2 Use Case Diagram](#42-use-case-diagram)
+  - [4.3 Frontend Design](#43-frontend-design)
+  - [4.4 Backend Design](#44-backend-design)
+    - [4.4.1 Database Design (ERD)](#441-database-design-erd)
+    - [4.4.2 API Endpoints](#442-api-endpoints)
+    - [4.4.3 Authentication and Authorisation](#443-authentication-and-authorisation)
+- [6. Scheduling](#6-scheduling)
+  - [6.1 Scheduling Constraints](#61-scheduling-constraints)
+  - [6.2 Scheduling Problem Overview](#62-scheduling-problem-overview)
+  - [6.3 Heuristic Algorithm](#63-heuristic-algorithm)
+    - [6.3.1 Flowchart](#631-flowchart)
+    - [6.3.2 Heuristic Process](#632-heuristic-process)
+  - [6.4 Genetic Algorithm](#64-genetic-algorithm)
+    - [6.4.1 Flowchart](#641-flowchart)
+    - [6.4.2 Genetic Operations](#642-genetic-operations)
+  - [6.5 Comparing the two algorithms](#65-comparing-the-two-algorithms)
 
 # 1. Project Overview
 
@@ -57,11 +55,11 @@ There are two ways to run the app locally:
 - Run everything with **Docker Compose**
 - Run everything individually
 
-## Using Docker Compose
+## 2.1 Using Docker Compose
 
 There are two docker compose files, one is used for development and one is used for production.
 
-### Development
+### 2.1.1 Development
 
 The development compose file uses docker volumes to ensure changes you make reflect live on the website without rebuilding the images. The development compose file is `dev.docker-compose.yaml`.
 
@@ -70,7 +68,7 @@ The development compose file uses docker volumes to ensure changes you make refl
 docker compose -f dev.docker-compose.yaml up
 ```
 
-### Production
+### 2.1.2 Production
 
 The production compose file is `prod.docker-compose.yaml`. This compose does not use volumes, so the images must be rebuilt for any code changes to apply.
 
@@ -79,9 +77,9 @@ The production compose file is `prod.docker-compose.yaml`. This compose does not
 docker compose -f prod.docker-compose.yaml up --build
 ```
 
-## Running everything individually
+## 2.2 Running everything individually
 
-### Starting the mongodb:
+### 2.2.1 Starting the mongodb:
 
 The MongoDB instance is started with docker:
 
@@ -89,7 +87,7 @@ The MongoDB instance is started with docker:
 docker compose -f dev.docker-compose.yaml up mongodb -d
 ```
 
-### Running the Backend:
+### 2.2.2 Running the Backend:
 
 In a **new terminal**:
 
@@ -110,7 +108,7 @@ pip install -r requirements.txt
 fastapi dev
 ```
 
-### Running the Frontend:
+### 2.2.3 Running the Frontend:
 
 > Ensure you have `nodejs`, and `angular 22` on your machine using this [guide](https://angular.dev/installation).
 
@@ -124,11 +122,53 @@ npm install
 ng serve
 ```
 
-# 3. System Design
+# 3. Repository Structure and Technology Stack 
 
-## 3.1 System Architecture
+| Component | Technology | Description |
+|---|---|---|
+| **Backend** (`backend/`) | 🐍 Python · FastAPI · MongoDB | REST API, timetable management, MongoDB database, Keycloak authentication, and scheduling algorithms (Genetic Algorithm and Heuristics). |
+|  **Frontend** (`frontend/`) | 🅰️ Angular · TypeScript | Web application for timetable generation, management, visualization, and interaction. |
+| **Scheduling & Optimization** (`backend/app/ga`, `backend/app/heuristics`) | Genetic Algorithm · Heuristic Algorithms | Generates and optimizes telescope observation schedules using evolutionary and heuristic approaches. |
+| **Reverse Proxy** (`proxy/`) | Nginx | Reverse proxy configuration for production deployment and routing. |
+| **Authentication & Access Control** | Keycloak | User authentication, identity management, and role-based access control. |
+| **Containerization & Deployment** | Docker · Docker Compose | Containerized application services with separate development and production configurations. |
+|**SSL Configuration** (`proxy/ssl/`) | SSL/TLS | Scripts for generating self-signed SSL certificates. |
+|**Documentation** (`documentation/`) | Draw.io  | Architecture, system design diagrams, and diagram-generation scripts. |
+| **Version Control** | Git · `.gitignore` | Source code version control and management of excluded files. |
+| **Configuration** | `.env.example` | Template for the environment variables required to configure and run the application. |
+|  **Development Environment** | `dev.docker-compose.yaml` | Docker configuration for running the application in development. |
+| **Production Environment** | `prod.docker-compose.yaml` | Docker configuration for production deployment. |
+| **Project Documentation** | `README.md` | Project overview, setup instructions, documentation, and usage guidance. |
 
-## 3.2 Use Case Diagram
+# 4. System Design
+
+## 4.1 System Architecture
+```mermaid
+sequenceDiagram
+    actor User
+    participant FE as Angular Frontend
+    participant N as Nginx
+    participant API as FastAPI
+    participant KC as Keycloak
+    participant AL as GA / Heuristics
+    participant DB as MongoDB
+
+    User->>FE: Generate timetable
+    FE->>N: HTTP API request
+    N->>API: Forward request
+    API->>KC: Verify access token / authorization
+    KC-->>API: Authenticated user / permissions
+    API->>AL: Generate schedule
+    AL->>DB: Retrieve / save scheduling data
+    DB-->>AL: Data
+    AL-->>API: Generated timetable
+    API->>DB: Persist timetable
+    DB-->>API: Confirmation
+    API-->>N: Timetable response
+    N-->>FE: API response
+    FE-->>User: Display timetable
+```
+## 4.2 Use Case Diagram
 
 ```mermaid
 flowchart LR
@@ -165,7 +205,7 @@ flowchart LR
     Details -. "«extend»" .-> Unscheduled
 ```
 
-## 3.3 Frontend Design
+## 4.3 Frontend Design
 
 ```mermaid
 flowchart TD
@@ -207,11 +247,9 @@ flowchart TD
     Root --> Landing & Timetables & Details & Generate
 ```
 
-## 3.4 Backend Design
+## 4.4 Backend Design
 
-### 3.4.1 Backend Architecture
-
-### 3.4.2 Database Design (ERD)
+### 4.4.1 Database Design (ERD)
 
 All data lives in the `timetables` collection of the `autoscheduler` MongoDB database. Observations and unavailable times are embedded in each timetable document rather than stored in their own collections.
 
@@ -268,7 +306,7 @@ erDiagram
     }
 ```
 
-### 3.4.3 API Endpoints
+### 4.4.2 API Endpoints
 
 Timetable endpoints are protected by Keycloak client roles. The visibility endpoint only requires a logged-in user, but only the timetable's creator can change it.
 
@@ -289,9 +327,19 @@ Timetable endpoints are protected by Keycloak client roles. The visibility endpo
 | PATCH | `/api/v1/timetables/visibility/{timetable_id}` | Make a timetable public or private | Creator only |
 | DELETE | `/api/v1/timetables/{timetable_id}` | Delete a timetable | `timetable-delete` |
 
-### 3.4.4 Authentication and Authorisation
+### 4.4.3 Authentication and Authorisation
 
-# 4. Scheduling Constraints
+Authentication and Authorization is done via Keycloak as a dedicated security layer integrated with FastAPI.
+
+- **Authentication**: Keycloak verifies the user's identity and issues access tokens (typically JWTs).
+- **Authorization**: FastAPI checks the user's roles and permissions to determine whether they are allowed to access specific endpoints or perform actions.
+- **Token validation:** The backend validates incoming access tokens before processing protected requests.
+- **Role-based access control (RBAC)**: Permissions can be assigned based on roles, for example, who can create, view, modify, or delete timetables.
+
+
+# 6. Scheduling 
+
+## 6.1 Scheduling Constraints
 
 **Hard constraints** (enforced by both the heuristic and the GA):
 
@@ -315,10 +363,7 @@ Timetable endpoints are protected by Keycloak client roles. The visibility endpo
 
 - Observation's phase-up time
 
-
-# 5. Scheduling Algorithms
-
-## 5.1 Scheduling Problem Overview
+## 6.2 Scheduling Problem Overview
 
 ```mermaid
 classDiagram
@@ -383,12 +428,12 @@ classDiagram
     Scheduler --> "*" Output
 ```
 
-## 5.2 Heuristic Algorithm
+## 6.3 Heuristic Algorithm
 
 
 The heuristic is a deterministic, greedy scheduler. It walks through the scheduling period in 5-minute slots and, at each slot, schedules the highest-ranked observation that is allowed to start there. It is selected with the `reinforcement_learning` scheduling method and is implemented in [`backend/app/heuristics`](backend/app/heuristics).
 
-### 5.2.1 Flowchart
+### 6.3.1 Flowchart
 
 ```mermaid
 flowchart TD
@@ -404,7 +449,7 @@ flowchart TD
     H -- Yes --> I[Export start times]
 ```
 
-### 5.2.2 Heuristic Process
+### 6.3.2 Heuristic Process
 
 **1. Create a list of observation blocks** 
    Each observation's LST start window, duration, night/sunrise constraints, preferred dates, priority (taken from its proposal ID) and instrument configuration are parsed. Observations with an invalid or zero duration are skipped.
@@ -441,13 +486,13 @@ flowchart TD
 
 
 
-## 5.3 Genetic Algorithm
+## 6.4 Genetic Algorithm
 
 The genetic algorithm (GA) evolves a population of complete timetables and returns the best one it finds based on a fitness function as a criteria.  It is selected with the `genetic_algorithm` scheduling method and is implemented in [`backend/app/ga/main.py`](backend/app/ga/main.py).
 
 Each individual is a full timetable. The GA always builds a timetable from scratch.  Because the GA is random, each run gives a different result, which is why only GA timetables can be run again. Existing start times are discarded when a timetable is run again or when observations are added to it.
 
-### 5.3.1 Flowchart
+### 6.4.1 Flowchart
 
 ```mermaid
 flowchart TD
@@ -464,7 +509,7 @@ flowchart TD
     Fittest --> Stop([End])
 ```
 
-### 5.3.2 Genetic Operations
+### 6.4.2 Genetic Operations
 
 | Parameter | Value |
 | --- | --- |
@@ -518,7 +563,7 @@ schedule ratio   = scheduled observations / total observations
 
 Both terms range from 0 to 1, so the GA favours timetables that schedule more observations and leave fewer gaps. Observation priority is not part of the fitness.
 
-## 5.4 Comparing the two algorithms
+## 6.5 Comparing the two algorithms
 
 **Difference between Heuristics and GA:**
 
@@ -562,25 +607,4 @@ Both terms range from 0 to 1, so the GA favours timetables that schedule more ob
 - Requires parameter tuning such as mutation rate and population size.
 
 - No guarantee of finding the global optimum.
-
-# 6. Tech Stack
-
-# 7. Repository Structure
-
-- **backend/**: The FastAPI backend, including the timetable API, Keycloak authentication, the genetic algorithm (`app/ga`) and the heuristic scheduler (`app/heuristics`).
-
-- **frontend/**: The Angular frontend application for generating and viewing timetables.
-
-- **proxy/**: The nginx reverse proxy configuration used in production, plus scripts in `proxy/ssl` for generating a self-signed SSL certificate.
-
-- **documentation/**: Contains the draw.io design diagrams and the scripts that generate them.
-
-- **.env.example**: Template for the environment variables needed to run the app.
-
-- **.gitignore**: Specifies files to ignore in version control.
-
-- **dev.docker-compose.yaml**: Defines development Docker container configuration.
-
-- **prod.docker-compose.yaml**: Defines production Docker container configuration.
-
-- **README.md**: This project description file.
+  
