@@ -212,19 +212,32 @@ export function getProposalSchedulability(
   if (startDate && endDate && starts.length > 0) {
     const timetableStart = new Date(startDate);
     const timetableEnd = new Date(endDate);
+    const timetableStartDate = new Date(timetableStart);
+    const timetableEndDate = new Date(timetableEnd);
     const preferredRanges: string[] = [];
     let hasOverlap = false;
 
     for (let index = 0; index < starts.length; index++) {
-      const start = starts[index];
-      const end = ends[index];
-      if (!start || !end) continue;
+      const startValue = starts[index];
+      const endValue = ends[index];
+
+      if (startValue == null || endValue == null) continue;
+
+      const start = new Date(startValue);
+      const end = new Date(endValue);
+
+      if (
+        Number.isNaN(start.getTime()) ||
+        Number.isNaN(end.getTime())
+      ) continue;
 
       preferredRanges.push(
-        `${start.toISOString().split('T')[0]} - ${end.toISOString().split('T')[0]}`
+        `${start.toISOString().split('T')[0]} - ${
+          end.toISOString().split('T')[0]
+        }`
       );
 
-      if (start <= timetableEnd && end >= timetableStart) {
+      if (start <= timetableEndDate && end >= timetableStartDate) {
         hasOverlap = true;
         break;
       }
