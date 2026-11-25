@@ -1,19 +1,19 @@
 <div class="px-3 pt-3 pb-4 border-bottom">
-  @if (canCreate) {
-    <div class="d-flex justify-content-center mt-3">
+  <div class="d-flex justify-content-between align-items-center">
+    <h3 class="mb-0 fw-bold">Timetables</h3>
+
+    @if (canCreate) {
       <button
         type="button"
-        class="btn btn-primary btn-lg rounded-pill px-4 py-2 shadow-sm
+        class="btn btn-primary rounded-pill px-4 py-2 shadow-sm
                d-inline-flex align-items-center gap-2 fw-semibold"
         (click)="router.navigate(['/user', 'timetables', 'generate'])"
       >
         <i class="fa-solid fa-plus"></i>
         <span>Generate Timetable</span>
       </button>
-    </div>
-  }
-
-  <h3 class="mb-0 fw-bold">Timetables</h3>
+    }
+  </div>
 </div>
 @if (!isLoading) {
   <div class="container-fluid">
