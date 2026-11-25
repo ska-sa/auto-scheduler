@@ -10,7 +10,7 @@ import pandas as pd
 from katmlutils.utils import get_UTC_sunrise_sunset_times, lst_to_utc
 
 from .data_models import ObservationBlock, UnavailableTime, ProposalModel
-from ..utils import phase_up
+from ..utils import build_block, phase_up
 from ..utils.conversion import parse_utc_datetime, format_utc_datetime
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(name)s | %(message)s)"),
@@ -111,7 +111,7 @@ class AutoSchedulerEnv(gym.Env):
             'current_timestep': spaces.Discrete(self.num_slots + 1) # Represents the current time slot
         })
         self._scheduled_idxs = []
-        self.last_observation_config = None
+        self.last_observation: ProposalModel | None = None
 
         self._init_prescheduled_observation_unavailable_times()
         self._init_unavailable_times()
@@ -363,7 +363,7 @@ class AutoSchedulerEnv(gym.Env):
         return possible_actions
     
     def _must_build_subarray(self, block_id: int) -> bool:
-        """Helper function to determine if the subarray must be built for the given block.
+        """Use the shared build check for the given observation block.
 
         Args:
             block_id (int): The ID of the observation block.
@@ -371,7 +371,9 @@ class AutoSchedulerEnv(gym.Env):
         Returns:
             bool: True if the subarray must be built, False otherwise.
         """
-        return self.blocks[block_id].config is None or self.last_observation_config is None or self.blocks[block_id].config != self.last_observation_config
+        block = self.blocks[block_id]
+        current = block.proposal_model if block.config is not None else None
+        return build_block.requires_build(self.last_observation, current)
     
     def _get_phase_up_time(self, block_id: int) -> int:
         """Return phase-up time based on the block's instrument product.
@@ -417,7 +419,7 @@ class AutoSchedulerEnv(gym.Env):
         self._init_observation_space()
         self._init_preschedule_observations() 
 
-        self.last_observation_config = None
+        self.last_observation = None
 
         observation = self._get_obs()
         info = self._get_info(False)
@@ -431,7 +433,7 @@ class AutoSchedulerEnv(gym.Env):
         reward = 0
 
         if self.unavailable_time_schedule[self.current_timestep] == 1:
-            self.last_observation_config = None # always build after unavailable time
+            self.last_observation = None # always build after unavailable time
         
         # Action `num_blocks` is the "do nothing" action
         is_do_nothing_action = (action == self.num_blocks)
@@ -475,7 +477,8 @@ class AutoSchedulerEnv(gym.Env):
                     self.has_build_time[block_id] = 1
                     self.schedule_grid[block_id, phase_up_start - self.build_time_num_slots:phase_up_start] = self.ScheduleType.BUILD_TIME.value
 
-                self.last_observation_config = self.blocks[block_id].config
+                block = self.blocks[block_id]
+                self.last_observation = block.proposal_model if block.config is not None else None
                 
                 # Update the schedule status for this block
                 self.block_schedule_statuses[block_id] = 1
@@ -502,7 +505,7 @@ class AutoSchedulerEnv(gym.Env):
                 ) <= 0
             ) or self.unavailable_time_schedule[self.current_timestep] == 1 if self.current_timestep < self.num_slots else False: # or skip if the telescope is unavailable
                 if self.unavailable_time_schedule[self.current_timestep] == 1:
-                    self.last_observation_config = None # always build after unavailable time
+                    self.last_observation = None # always build after unavailable time
                 self.current_timestep += 1
 
         # --- Determine if the episode is done ---
