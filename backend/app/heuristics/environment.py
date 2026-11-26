@@ -184,16 +184,16 @@ class AutoSchedulerEnv(gym.Env):
         for i, block in enumerate(self.blocks):
 
             if block.has_preferred_dates:
-                preferred_date_range = pd.date_range(start=block.preferred_dates[0][0], end=block.preferred_dates[0][1], freq='D')
+                preferred_days = {d.date() for preferred_date_set in block.preferred_dates for d in pd.date_range(start=preferred_date_set[0], end=preferred_date_set[1], freq='D')}
                 block_last_schedulable_slots[i] = []
             else:
-                preferred_date_range = []
+                preferred_days = set()
 
             for j in range(self.num_days):
                 current_date = self.start_date + datetime.timedelta(days=j)
 
                 # do not add a valid start time if the time is outside of the observation's preferred dates
-                if block.has_preferred_dates and not current_date.date() in [d.date() for d in preferred_date_range]:
+                if block.has_preferred_dates and not current_date.date() in preferred_days:
                     continue
 
                 window_start_time_UTC = lst_to_utc(current_date, block.window_start_time)
