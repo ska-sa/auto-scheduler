@@ -35,7 +35,8 @@ export function proposalToProposalModel(proposal: Proposal): ProposalModel {
         preferred_dates_start_date: proposal.preferred_dates_start_date == null ? [] : proposal.preferred_dates_start_date.map(date => date.toISOString().split('T')[0]),
         preferred_dates_end_date: proposal.preferred_dates_end_date == null ? [] : proposal.preferred_dates_end_date.map(date => date.toISOString().split('T')[0]),
         scheduled_start_datetime: proposal.scheduled_start_datetime ? proposal.scheduled_start_datetime.toISOString() : '',
-        build_time: Number(proposal.build_time ?? 0)
+        build_time: Number(proposal.build_time ?? 0),
+        phase_up_time: Number(proposal.phase_up_time ?? 0)
     };
 }
 
@@ -64,7 +65,8 @@ export function proposalModelToProposal(proposalModel: ProposalModel): Proposal 
         avoid_dates_end_date: [],
         score: Number(1),
         scheduled_start_datetime: proposalModel.scheduled_start_datetime ? new Date(proposalModel.scheduled_start_datetime) : null,
-        build_time: Number(proposalModel.build_time ?? 0)
+        build_time: Number(proposalModel.build_time ?? 0),
+        phase_up_time: Number(proposalModel.phase_up_time ?? 0)
     };
 }
 
@@ -210,19 +212,32 @@ export function getProposalSchedulability(
   if (startDate && endDate && starts.length > 0) {
     const timetableStart = new Date(startDate);
     const timetableEnd = new Date(endDate);
+    const timetableStartDate = new Date(timetableStart);
+    const timetableEndDate = new Date(timetableEnd);
     const preferredRanges: string[] = [];
     let hasOverlap = false;
 
     for (let index = 0; index < starts.length; index++) {
-      const start = starts[index];
-      const end = ends[index];
-      if (!start || !end) continue;
+      const startValue = starts[index];
+      const endValue = ends[index];
+
+      if (startValue == null || endValue == null) continue;
+
+      const start = new Date(startValue);
+      const end = new Date(endValue);
+
+      if (
+        Number.isNaN(start.getTime()) ||
+        Number.isNaN(end.getTime())
+      ) continue;
 
       preferredRanges.push(
-        `${start.toISOString().split('T')[0]} - ${end.toISOString().split('T')[0]}`
+        `${start.toISOString().split('T')[0]} - ${
+          end.toISOString().split('T')[0]
+        }`
       );
 
-      if (start <= timetableEnd && end >= timetableStart) {
+      if (start <= timetableEndDate && end >= timetableStartDate) {
         hasOverlap = true;
         break;
       }
@@ -285,12 +300,18 @@ function convertRowsToProposals(rows: CsvRow[]): Proposal[] {
     column.endsWith('_end_date')
   );
 
-  return rows.map(row => {
+  return rows.map((row, index) => {
     const starts = extractDates(row, preferredStartColumns);
     const ends = extractDates(row, preferredEndColumns);
 
+    const rawId = String(getValue(row, ['id']) ?? '').trim();
+    const id = Number(rawId);
+    if (rawId === '' || !Number.isInteger(id)) {
+      throw new Error(`Row ${index + 1}, column "id": Observation ID must be a whole number.`);
+    }
+
     return {
-      id: Number(getValue(row, ['id'])) || 0,
+      id,
       description: String(getValue(row, ['description']) ?? ''),
       proposal_id: String(getValue(row, ['proposal_id']) ?? ''),
       owner_email: String(getValue(row, ['owner_email']) ?? ''),
@@ -333,7 +354,8 @@ function convertRowsToProposals(rows: CsvRow[]): Proposal[] {
       avoid_dates_end_date: [],
       score: 0,
       scheduled_start_datetime: null,
-      build_time: 0
+      build_time: 0,
+      phase_up_time: 0
     } as Proposal;
   });
 }

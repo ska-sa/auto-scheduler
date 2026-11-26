@@ -23,6 +23,7 @@ export interface Proposal {
     score: number;
     scheduled_start_datetime: Date | null;
     build_time: number | 0;
+    phase_up_time: number;
 }
 
 export function proposalsToCSV(observations: Proposal[]): string {

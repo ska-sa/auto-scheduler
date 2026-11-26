@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta, time
 
 from ..models.unavailable_time import UnavailableTime
 from ..models.proposal import Proposal
+from ..utils import build_block, phase_up
 from katmlutils.utils import (
     get_global_vars,
     update_global_vars,
@@ -99,10 +100,7 @@ class Individual:
         """
         unscheduled = [p for p in self.schedules if p.scheduled_start_datetime is None]
 
-        latest_resources_list: list[str] = []
-        latest_pool_list: list[str] = []
-        # True after an unavailable block until the next proposal
-        crossed_unavailable_time: bool = False
+        previous_observation: Proposal | None = None
 
         while start_datetime < end_datetime and unscheduled:
             # 0. Skip past any unavailable block the clock is currently inside
@@ -111,7 +109,7 @@ class Individual:
                 if unavailable_time.start_datetime <= start_datetime < unavailable_time.end_datetime:
                     start_datetime = unavailable_time.end_datetime
                     in_unavailable_time = True
-                    crossed_unavailable_time = True
+                    previous_observation = None # always build after unavailable time
                     break
             if in_unavailable_time:
                 continue
@@ -127,18 +125,15 @@ class Individual:
             num_tries: int = min(5, len(unscheduled))
 
             for p in random.sample(unscheduled, num_tries):
-                p_resources, p_pools = p.get_build_info()
-
-                # A build block is required after an unavailable block, even if the proposals uses same resources
-                needs_build = crossed_unavailable_time or not (
-                    latest_resources_list and latest_pool_list and
-                    set(p_resources).issubset(latest_resources_list) and
-                    set(p_pools).issubset(latest_pool_list)
-                )
+                needs_build = build_block.requires_build(previous_observation, p)
                 build_time: int = BUILD_DURATION if needs_build else 0
+                phase_up_time = (
+                    phase_up.PHASE_UP_DURATION
+                    if phase_up.requires_phase_up(p.instrument_product) else 0
+                )
 
-                # The actual observation starts after the build block
-                candidate_start_datetime: datetime = start_datetime + timedelta(seconds=build_time)
+                # Reserve both preparation blocks before the observation.
+                candidate_start_datetime: datetime = start_datetime + timedelta(seconds=build_time + phase_up_time)
                 candidate_end_datetime: datetime = candidate_start_datetime + timedelta(seconds=p.simulated_duration)
 
                 if (
@@ -147,16 +142,15 @@ class Individual:
                 ):
                     continue
 
-                # Check _is_time_available using 'start_datetime' to protect the build block from overlapping blackouts
+                # Include all preparation time when checking for unavailable periods.
                 if p.all_constraints_met(candidate_start_datetime) and _is_time_available(start_datetime, candidate_end_datetime):
                     p.scheduled_start_datetime = candidate_start_datetime
                     p.build_time = build_time
+                    p.phase_up_time = phase_up_time
 
                     # Advance clock to the end of this proposal
                     start_datetime = candidate_end_datetime
-                    latest_resources_list = p_resources
-                    latest_pool_list = p_pools
-                    crossed_unavailable_time = False
+                    previous_observation = p
 
                     unscheduled.remove(p)
                     scheduled_this_step = True
@@ -186,7 +180,11 @@ class Individual:
             # Must check if the datetime is not None, not the proposal object itself
             if self.schedules[idx].scheduled_start_datetime is not None:
                 self.total_num_of_scheduled_proposals += 1 
-                self.total_scheduled_time += self.schedules[idx].simulated_duration + self.schedules[idx].build_time
+                self.total_scheduled_time += (
+                    self.schedules[idx].simulated_duration
+                    + self.schedules[idx].build_time
+                    + self.schedules[idx].phase_up_time
+                )
             else:
                 self.unscheduled_idxs.add(idx)
             idx += 1
@@ -223,13 +221,14 @@ class Individual:
             # Keep from this individual if it is scheduled and finishes before the pivot
             if p.scheduled_start_datetime is not None and (p.scheduled_start_datetime + timedelta(seconds=p.simulated_duration)) < pivot_datetime:
                 new_schedules.append(deepcopy(p))
-            # Otherwise keep from the other individual, but only if its build block also starts on or after the pivot
-            elif other_p.scheduled_start_datetime is not None and (other_p.scheduled_start_datetime - timedelta(seconds=other_p.build_time)) >= pivot_datetime:
+            # Keep from the other individual only if all preparation starts after the pivot.
+            elif other_p.scheduled_start_datetime is not None and (other_p.scheduled_start_datetime - timedelta(seconds=other_p.build_time + other_p.phase_up_time)) >= pivot_datetime:
                 new_schedules.append(deepcopy(other_p))
             else:
                 unscheduled_p = deepcopy(other_p)
                 unscheduled_p.scheduled_start_datetime = None
                 unscheduled_p.build_time = 0
+                unscheduled_p.phase_up_time = 0
                 new_schedules.append(unscheduled_p)
             idx += 1
         return new_schedules
@@ -259,10 +258,11 @@ class Individual:
                     # Update the metrics
                     self.unscheduled_idxs.add(idx)
                     self.total_num_of_scheduled_proposals -= 1
-                    self.total_scheduled_time -= (p.simulated_duration + p.build_time)
+                    self.total_scheduled_time -= (p.simulated_duration + p.build_time + p.phase_up_time)
                     # Unschedule this proposal
                     p.scheduled_start_datetime = None
                     p.build_time = 0
+                    p.phase_up_time = 0
             idx += 1
 
         # Repack the rest of the timeline

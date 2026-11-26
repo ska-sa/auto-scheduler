@@ -4,13 +4,14 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { TimetableModel } from '../interfaces/timetable-model';
 import { TimetableVisibility } from '../interfaces/timetable-visibility';
-import { Proposal } from '../interfaces/proposal';
+import { ProposalModel } from '../interfaces/proposal-model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class TimetableService {
   url: string = `${environment.apiBaseURL}timetables/`;
+  
   headers: HttpHeaders = new HttpHeaders({
       'Content-Type': 'application/json'
     });
@@ -32,8 +33,26 @@ export class TimetableService {
     return this.httpClient.get<TimetableModel[]>(this.url, this.requestOptions);
   }
 
+getObservationsAPI(obsStartDate: string, obsEndDate: string, states: string[], size?: number | null): Observable<ProposalModel[]> {
+  const params = {
+    start_date: obsStartDate,
+    end_date: obsEndDate,
+    state: states,
+    size: size ?? '',
+  };
+
+  return this.httpClient.get<ProposalModel[]>(`${this.url}observations`, {
+    withCredentials: true,
+    params,
+  });
+}
+
   renameTimetable(timetableId: number, timetableName: string): Observable<TimetableModel> {
     return this.httpClient.patch<TimetableModel>( `${this.url}rename/${timetableId}`, {timetable_name: timetableName}, this.requestOptions);
+  }
+
+  exportObservationToOPT(timetableId: number, observationId: number): Observable<void> {
+    return this.httpClient.post<void>(`${this.url}optexport/${timetableId}/${observationId}`, null, this.requestOptions);
   }
 
   updateTimetableVisibility(timetableId: number, isPublic: TimetableVisibility): Observable<TimetableModel> {

@@ -51,20 +51,202 @@
         </div>
 
         <div class="col-md-3">
-          <label class="form-label" for="uploadCSV">Upload Observations CSV</label>
-          <input id="uploadCSV" #fileInput type="file" accept=".csv" class="form-control" (change)="handleCsvUpload($event)"
+          <label class="form-label">Add observations</label>
+          <div class="dropdown">
+            <button
+              class="btn btn-primary dropdown-toggle"
+              type="button"
+              (click)="showUploadOptions = !showUploadOptions"
+              [attr.aria-expanded]="showUploadOptions"
+              [disabled]="isLoading || isReadingCsv"
+            >
+              Method
+            </button>
+
+            <ul class="dropdown-menu" [class.show]="showUploadOptions">
+              <li>
+                <button
+                  class="dropdown-item"
+                  type="button"
+                  [disabled]="isLoading || isReadingCsv"
+                  (click)="selectCsvUpload(); fileInput.click()"                >
+                  Upload CSV file
+                </button>
+              </li>
+
+              <li>
+                <button
+                  class="dropdown-item"
+                  type="button"
+                  [disabled]="isLoading || isReadingCsv || isLoadingObservations"
+                  (click)="selectObservationApi()"
+                >
+                  Observations API
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          <input
+            id="uploadCSV"
+            #fileInput
+            type="file"
+            accept=".csv"
+            hidden
+            (change)="handleCsvUpload($event)"
             (cancel)="generateTimetableForm.get('proposalCsv')?.markAsTouched()"
-            [class.is-invalid]="generateTimetableForm.get('proposalCsv')?.touched && generateTimetableForm.get('proposalCsv')?.invalid && !isReadingCsv"
-            [disabled]="isLoading || isReadingCsv">
-          @if (csvError || (generateTimetableForm.get('proposalCsv')?.touched && generateTimetableForm.get('proposalCsv')?.invalid && !isReadingCsv)) {
-            <div #formErrors class="alert alert-danger small mt-2 p-2" role="alert" tabindex="-1">
-              {{ csvError || 'Please upload an observations CSV file.' }}
+            [disabled]="isLoading || isReadingCsv"
+          />
+
+          @if (showCsvUpload) {
+            <div class="mt-3">
+              @if (
+                csvError ||
+                (
+                  generateTimetableForm.get('proposalCsv')?.touched &&
+                  generateTimetableForm.get('proposalCsv')?.invalid &&
+                  !isReadingCsv
+                )
+              ) {
+                <div
+                  #formErrors
+                  class="alert alert-danger small mt-2 p-2"
+                  role="alert"
+                  tabindex="-1"
+                >
+                  {{ csvError || 'Please upload an observations CSV file.' }}
+                </div>
+              } @else if (
+                !isReadingCsv &&
+                generateTimetableForm.get('proposalCsv')?.value &&
+                generateTimetableForm.get('proposalCsv')?.valid
+              ) {
+                <div class="alert alert-success small mt-2 p-2" role="status">
+                  <strong>{{ generateTimetableForm.get('proposalCsv')?.value?.name }}</strong> uploaded successfully.
+                </div>
+              }
             </div>
           }
-          @if (!csvError) {
-            <div class="text-muted small mt-1">CSV must contain observation data (id, proposal_id,
-            simulated_duration, ...).</div>
+          @if (showObservationApi) {
+            <div class="mt-3" [formGroup]="observationApiForm">
+              <div class="mb-2">
+                <label for="obsStartDate" class="form-label">Observations from  <span class="text-danger" aria-hidden="true">*</span></label>
+                <input
+                  id="obsStartDate"
+                  type="date"
+                  class="form-control"
+                  formControlName="obsStartDate"
+                />
+              </div>
+
+              <div class="mb-2">
+                <label for="obsEndDate" class="form-label">Observations to  <span class="text-danger" aria-hidden="true">*</span>  </label>
+                <input
+                  id="obsEndDate"
+                  type="date"
+                  class="form-control"
+                  formControlName="obsEndDate"
+                />
+              </div>
+
+              <fieldset class="mb-2" aria-describedby="obsStatesHelp">
+                <legend class="form-label fs-6">States <span class="text-danger" aria-hidden="true">*</span> </legend>
+
+                <div id="obsStatesHelp" class="form-text mt-0 mb-2">
+                  At least one state must be selected.
+                </div>
+
+                @for (state of observationStates; track state) {
+                  <div class="form-check">
+                    <input
+                      #stateCheckbox
+                      type="checkbox"
+                      class="form-check-input"
+                      [id]="'obs-state-' + $index"
+                      [checked]="observationApiForm.controls['states'].value.includes(state)"
+                      [disabled]="observationApiForm.controls['states'].disabled"
+                      (change)="toggleObservationState(state, stateCheckbox.checked)"
+                    />
+                    <label class="form-check-label" [for]="'obs-state-' + $index">
+                      {{ state }}
+                    </label>
+                  </div>
+                }
+
+                @if (
+                  observationApiForm.controls['states'].touched &&
+                  observationApiForm.controls['states'].hasError('required')
+                ) {
+                  <div class="text-danger small mt-2" role="alert">
+                    Select at least one state to fetch observations.
+                  </div>
+                }
+              </fieldset>
+
+              <div class="mb-2">
+                <label for="obsSize" class="form-label">Number of observations <span class="text-danger" aria-hidden="true">*</span></label>
+                <input 
+                  id="obsSize"
+                  type="number"
+                  class="form-control"
+                  formControlName="size"
+                  placeholder="All observations"
+                  [max]="maxObservationSize"
+                  min="1"
+                  step="1"
+                />
+              </div>
+
+             @if (observationApiForm.get('obsEndDate')?.hasError('futureDate')){
+                <div class="text-danger small mb-2">
+                  End date cannot be in the future.
+                </div>
+
+             }
+             @if (observationApiForm.hasError('dateRange')) {
+                <div class="text-danger small mb-2">
+                  End date must be on or after start date.
+                </div>
+              }
+
+              <button
+                type="button"
+                class="btn btn-success"
+                [class.btn-success]="!observationsLoaded"
+                [class.btn-secondary]="observationsLoaded"
+                [disabled]="
+                  observationApiForm.invalid ||
+                  isLoadingObservations ||
+                  isLoading ||
+                  isReadingCsv
+                "
+                (click)="observationApi()"
+              >
+                  {{
+                    isLoadingObservations
+                      ? 'Loading...'
+                      : observationsLoaded
+                        ? 'Reload observations'
+                        : 'Load observations'
+                  }}
+              </button>
+              <span class="ms-2" role="status">
+                @if (observationsLoaded && !isLoadingObservations && !observationApiForm.invalid) {
+                  <span class="badge text-bg-success">
+                    <i class="fas fa-check me-1" aria-hidden="true"></i>
+                    Observations loaded
+                  </span>
+                }
+              </span>
+
+              @if (observationApiError) {
+                <div class="alert alert-danger small mt-2" role="alert">
+                  {{ observationApiError }}
+                </div>
+              }
+            </div>
           }
+
         </div>
 
       </div>
@@ -80,7 +262,15 @@
             class="btn btn-primary mb-2"
 
             (click)="step1Next()"
-            [disabled]="generateTimetableForm.invalid || isLoading || isReadingCsv">
+            [disabled]="
+              generateTimetableForm.invalid ||
+              isLoading ||
+              isReadingCsv ||
+              (showObservationApi
+                ? observationApiForm.invalid || isLoadingObservations
+                : !generateTimetableForm.get('proposalCsv')?.value ||
+                  generateTimetableForm.get('proposalCsv')?.invalid)
+            ">
             Next <i class="fa fa-arrow-right ms-2"></i>
           </button>
         }
@@ -261,7 +451,7 @@
           </div>
           @if (step === 3) {
             <div class="text-end">
-              <button type="button" class="btn btn-outline-secondary me-2" (click)="back()" [disabled]="isLoading">
+              <button type="button" class="btn btn-outline-secondary me-2" (click)="back()" [disabled]="isLoading ">
                 <i class="fa fa-arrow-left"></i> Back
               </button>
               <button type="button" class="btn btn-primary" (click)="step3Next()"
@@ -283,21 +473,21 @@
                 <div class="text-muted small">Pick algorithm to use for scheduling.</div>
               </div>
             </div>
-            <div [class.opacity-50]="!showModelSelection || isLoading">
+            <div [class.opacity-50]="!showModelSelection || isLoading ">
               <div class="form-check">
-                <input class="form-check-input" type="radio" id="ga" formControlName="schedulingMethod"
-                  value="genetic_algorithm">
-                <label class="form-check-label ms-2" for="ga">
-                  <strong>Genetic Algorithm</strong>
-                  <div class="small text-muted">Evolutionary optimization (fast, good default)</div>
-                </label>
-              </div>
-              <div class="form-check mt-2">
                 <input class="form-check-input" type="radio" id="rl" formControlName="schedulingMethod"
                   value="reinforcement_learning">
                 <label class="form-check-label ms-2" for="rl">
                   <strong>Simple Heuristics</strong>
-                  <div class="small text-muted">Rule-based decisions</div>
+                  <div class="small text-muted">Faster, good for long-term scheduling for longer than a week (default)</div>
+                </label>
+              </div>
+              <div class="form-check mt-2">
+                <input class="form-check-input" type="radio" id="ga" formControlName="schedulingMethod"
+                  value="genetic_algorithm">
+                <label class="form-check-label ms-2" for="ga">
+                  <strong>Genetic Algorithm</strong>
+                  <div class="small text-muted">Slower, but explores more options. Good for short-term scheduling with fewer observations (up to 1 week/500 observations)</div>
                 </label>
               </div>
             </div>
@@ -307,7 +497,7 @@
                   <i class="fa fa-arrow-left"></i> Back
                 </button>
                 <button type="submit" class="btn btn-success"
-                  [disabled]="isLoading || isReadingCsv">
+                  [disabled]="isLoading|| isReadingCsv">
                   <i class="fa-solid fa-wand-magic-sparkles"></i> Generate
                 </button>
               </div>

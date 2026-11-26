@@ -1,17 +1,19 @@
 import { Component, ElementRef, OnDestroy, OnInit, TemplateRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
-import { AbstractControl, FormArray, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { TimetableService } from '../../services/timetable.service';
 import { TimetableModel } from '../../interfaces/timetable-model';
 import { Proposal } from '../../interfaces/proposal';
-import { Subscription } from 'rxjs';
+import { finalize, Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { NgbDropdownModule, NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
-import { getProposalSchedulability, proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseProposalCsv } from '../../utils';
+import { getProposalSchedulability, proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseProposalCsv, proposalModelToProposal} from '../../utils';
 import { UnavailableTime } from '../../interfaces/unavailable-time';
 import { AuthService } from '../../services/auth.service';
 import { customRepeatLabel, generateRepeatedUnavailableTimes, UnavailableTimeGenerator } from '../../interfaces/unavailable-time-generator';
 import { environment } from '../../../environments/environment';
+
+const DEFAULT_SCHEDULING_METHOD = 'reinforcement_learning';
 
 interface CustomRepeatDraft {
   index: number;
@@ -57,6 +59,8 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
 
   // reactive form
   generateTimetableForm: FormGroup;
+  observationApiForm: FormGroup;
+
 
   // UI state
   isLoading = false;
@@ -65,12 +69,18 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   showModelSelection = false;
   csvError: string | null = null;
   submissionError: string | null = null;
+  showObservationApi = false;
+  isLoadingObservations = false;
+  observationApiError = '';
+  observationsLoaded = false;
+  observationStates = ['SUBMITTED', 'QUEUED', 'COMPLETED', 'ACCEPTED'];
 
   formChangesSub?: Subscription;
   createdBy = '';
-
+  
   // Step
   step: number = 1;
+  maxObservationSize: number | null = null;
 
   constructor(
     private fb: FormBuilder,
@@ -79,6 +89,32 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     private router: Router,
     private modalService: NgbModal,
   ) {
+
+
+    this.observationApiForm = this.fb.nonNullable.group(
+      {
+        obsStartDate: ['', Validators.required],
+        obsEndDate: ['', [Validators.required, this.noFutureDate]],
+        states: this.fb.nonNullable.control<string[]>([...this.observationStates], {
+          validators: [Validators.required],
+        }),
+        size: this.fb.control<number | null>(null, [
+          Validators.min(1),
+          Validators.pattern(/^\d+$/),
+        ]),     
+      },
+      {
+        validators: control => {
+          const start = control.get('obsStartDate')?.value;
+          const end = control.get('obsEndDate')?.value;
+
+          return start && end && end < start
+            ? { dateRange: true }
+            : null;
+        },
+      }
+    );
+
     this.generateTimetableForm = this.fb.group({
       startDate: ['', [Validators.required, this.dateValidator()]],
       endDate: ['', [Validators.required, this.dateValidator()]],
@@ -92,7 +128,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     });
 
     // Add scheduling method control separately (not nested) so it's visible in step 3
-    this.generateTimetableForm.addControl('schedulingMethod', this.fb.control('genetic_algorithm', Validators.required));
+    this.generateTimetableForm.addControl('schedulingMethod', this.fb.control(DEFAULT_SCHEDULING_METHOD, Validators.required));
   }
 
   ngOnInit(): void {
@@ -152,6 +188,18 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     });
   }
 
+  private noFutureDate(control: AbstractControl): ValidationErrors | null {
+    if (!control.value) return null;
+
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const today = `${year}-${month}-${day}`;
+
+    return control.value > today ? { futureDate: true } : null;
+  }
+
   /* -------------------------
      Helpers for proposals FormArray
   ------------------------- */
@@ -162,6 +210,28 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   rebuildProposalsFormArray(): void {
     const ctrls = this.proposals.map((_, i) => this.fb.control(this.proposalsSelection[i] ?? false));
     this.generateTimetableForm.setControl('proposals', this.fb.array(ctrls));
+  }
+
+  selectObservationApi(): void {
+    this.showObservationApi = true;
+    this.showCsvUpload = false;
+    this.showUploadOptions = false;
+    this.observationApiError = '';
+
+    const csvControl = this.generateTimetableForm.get('proposalCsv');
+    csvControl?.removeValidators(Validators.required);
+    csvControl?.updateValueAndValidity();
+  }
+
+  selectCsvUpload(): void {
+    this.showObservationApi = false;
+    this.showCsvUpload = true;
+    this.showUploadOptions = false;
+    this.observationApiError = '';
+
+    const csvControl = this.generateTimetableForm.get('proposalCsv');
+    csvControl?.addValidators(Validators.required);
+    csvControl?.updateValueAndValidity();
   }
 
   /* -------------------------
@@ -212,6 +282,71 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     );
   }
 
+  showUploadOptions = false;
+  showCsvUpload = false;
+
+  /* -------------------------
+    OPT API Handling
+  ------------------------- */
+  observationApi(): void {
+    if (
+      this.observationApiForm.invalid ||
+      this.isLoadingObservations ||
+      this.isLoading ||
+      this.isReadingCsv
+    ) {
+      this.observationApiForm.markAllAsTouched();
+      return;
+    }
+
+    const { obsStartDate, obsEndDate, states, size } =
+      this.observationApiForm.getRawValue();
+
+    const sizeControl = this.observationApiForm.controls['size'];
+    const requestedSize = sizeControl.dirty ? sizeControl.value : null;
+
+    this.isLoadingObservations = true;
+    this.observationApiError = '';
+
+    this.timetableService
+      .getObservationsAPI(obsStartDate, obsEndDate, states, requestedSize)
+      .pipe(
+        finalize(() => {
+          this.isLoadingObservations = false;
+        }),
+      )
+      .subscribe({
+        next: observations => {
+          if (requestedSize === null) {
+            this.maxObservationSize =
+              observations.length > 0 ? observations.length : null;
+
+            if (sizeControl.pristine) {
+              sizeControl.setValue(this.maxObservationSize);
+            }
+          }
+          this.proposals = observations.map(proposalModelToProposal);
+          this.proposalsSelection =
+            new Array(this.proposals.length).fill(true);
+
+          this.rebuildProposalsFormArray();
+          this.showProposalsList = true;
+          this.recomputeRemainingHours();
+          console.log('Observations received:', observations);
+          this.observationsLoaded = true;
+          this.isLoadingObservations = false;
+        },
+        error: error => {
+          const detail = error.error?.detail;
+
+          this.observationApiError =
+            typeof detail === 'string'
+              ? detail
+              : 'Could not load observations.';
+        },
+      });
+  }
+
   isHighlighted(index: number): boolean {
     return !this.isSchedulable(index).schedulable;
   }
@@ -251,6 +386,16 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     this.recomputeRemainingHours();
   }
 
+  toggleObservationState(state: string, checked: boolean): void {
+    const control = this.observationApiForm.controls['states'];
+    control.setValue(
+      checked
+        ? [...control.value, state]
+        : control.value.filter((value: string) => value !== state)
+    );
+    control.markAsDirty();
+    control.markAsTouched();
+}
   /** Auto select sequential proposals until the next selection would make remaining negative */
   autoSelectUntilLimit(): void {
     if (!this.generateTimetableForm.get('startDate')?.value || !this.generateTimetableForm.get('endDate')?.value) {
@@ -475,7 +620,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     // reset everything
     this.generateTimetableForm.reset();
     // reset scheduling method default
-    this.generateTimetableForm.patchValue({ schedulingMethod: 'genetic_algorithm' });
+    this.generateTimetableForm.patchValue({ schedulingMethod: DEFAULT_SCHEDULING_METHOD });
     this.proposals = [];
     this.proposalsSelection = [];
     this.showProposalsList = false;
@@ -506,7 +651,6 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     // }
 
     this.isLoading = true;
-
     // build selected proposals payload for backend
     const selectedProposals = this.proposals
       .map((p, i) => ({ p, idx: i }))
@@ -532,7 +676,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       is_public: this.generateTimetableForm.get('isPublic')?.value ? 'Yes' : 'No',
       unavailable_times: unavailableTimes.map(ut => unavailableTimeToUnavailableTimeModel(ut)),
       proposals: selectedProposals,
-      scheduling_method: this.generateTimetableForm.get('schedulingMethod')?.value ?? 'genetic_algorithm',
+      scheduling_method: this.generateTimetableForm.get('schedulingMethod')?.value ?? DEFAULT_SCHEDULING_METHOD,
       created_by: this.createdBy,
       csv_filename: this.generateTimetableForm.get('proposalCsv')?.value?.name ?? '',
       status: "pending",
@@ -546,7 +690,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
         // clear selections
         this.proposalsSelection = new Array(this.proposals.length).fill(false);
         this.generateTimetableForm.reset();
-        this.generateTimetableForm.patchValue({ schedulingMethod: 'genetic_algorithm' });
+        this.generateTimetableForm.patchValue({ schedulingMethod: DEFAULT_SCHEDULING_METHOD });
         this.clearFileInput();
         this.router.navigate(['user', 'timetables']);
       },
@@ -561,3 +705,6 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     });
   }
 }
+
+
+

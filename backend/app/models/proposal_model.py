@@ -24,3 +24,4 @@ class ProposalModel(BaseModel):
     preferred_dates_end_date: list[str] = []
     scheduled_start_datetime: str
     build_time: int = 0
+    phase_up_time: int = 0  # Seconds; zero when phase-up is not required.

@@ -254,7 +254,6 @@ export class TimetablesComponent implements OnInit, OnDestroy {
     try {
       const proposals = await parseProposalCsv(file);
       this.addObservationsToTimetable(timetableId, proposals, file.name);
-      this.addObservationsToTimetable(timetableId, proposals, file.name);
     } catch (error) {
       this.csvError = `${file.name}: ${
         error instanceof Error
@@ -371,8 +370,8 @@ export class TimetablesComponent implements OnInit, OnDestroy {
     }
     availableTime -= unavailableTime;
 
-    let observingTime = 0, buildTime = 0;
-    let sciObservingTime = 0, sciBuildTime = 0;
+    let observingTime = 0, buildTime = 0, phaseUpTime = 0;
+    let sciObservingTime = 0, sciBuildTime = 0, sciPhaseUpTime = 0;
     let scheduledTotal = 0, scheduledSci = 0, totalSci = 0;
     const totalProps = timetable.proposals.length;
 
@@ -386,19 +385,21 @@ export class TimetablesComponent implements OnInit, OnDestroy {
         scheduledTotal++;
         observingTime += obs.simulated_duration;
         buildTime += obs.build_time;
+        phaseUpTime += obs.phase_up_time ?? 0;
         
         if (isSci) {
           scheduledSci++;
           sciObservingTime += obs.simulated_duration;
           sciBuildTime += obs.build_time;
+          sciPhaseUpTime += obs.phase_up_time ?? 0;
         }
       }
     });
 
-    observingTime /= 3600; buildTime /= 3600;
-    sciObservingTime /= 3600; sciBuildTime /= 3600;
+    observingTime /= 3600; buildTime /= 3600; phaseUpTime /= 3600;
+    sciObservingTime /= 3600; sciBuildTime /= 3600; sciPhaseUpTime /= 3600;
 
-    const usedTime = observingTime + buildTime;
+    const usedTime = observingTime + buildTime + phaseUpTime;
     const sciUsedTime = sciObservingTime;
 
     const totalSchedPercent = totalProps > 0 ? (scheduledTotal / totalProps * 100).toFixed(2) : '0.00';
@@ -421,10 +422,11 @@ export class TimetablesComponent implements OnInit, OnDestroy {
       totalTime: {
         summary: `${totalTimePercent}%`,
         tooltip: [
-          "Equation: ((Obs Time + Build Time) / Total Available Time) * 100",
+          "Equation: ((Obs Time + Build Time + Phase-up Time) / Total Available Time) * 100",
           "================================",
           `Observing Time: ${observingTime.toFixed(2)} hours`,
           `Building Time: ${buildTime.toFixed(2)} hours`,
+          `Phase-up Time: ${phaseUpTime.toFixed(2)} hours`,
           `Unavailable Time: ${unavailableTime.toFixed(2)} hours`,
           `Unused Time: ${(availableTime - usedTime).toFixed(2)} hours`,
           `Total Available Time (excl. unavailable): ${availableTime.toFixed(2)} hours`,
@@ -450,6 +452,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
           "================================",
           `Sci Observing Time: ${sciObservingTime.toFixed(2)} hours`,
           `Sci Building Time: ${sciBuildTime.toFixed(2)} hours`,
+          `Sci Phase-up Time: ${sciPhaseUpTime.toFixed(2)} hours`,
           `Total Available Time (excl. unavailable): ${availableTime.toFixed(2)} hours`,
           "================================",
           `Result: ${sciTimePercent}%`

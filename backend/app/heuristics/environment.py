@@ -10,6 +10,7 @@ import pandas as pd
 from katmlutils.utils import get_UTC_sunrise_sunset_times, lst_to_utc
 
 from .data_models import ObservationBlock, UnavailableTime, ProposalModel
+from ..utils import build_block, phase_up
 from ..utils.conversion import parse_utc_datetime, format_utc_datetime
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(name)s | %(message)s)"),
@@ -34,6 +35,8 @@ class AutoSchedulerEnv(gym.Env):
         """Indicates that an observation is scheduled at this timestep."""
         BUILD_TIME = 2
         """Indicates that build time for the subarray is scheduled at this timestep."""
+        PHASE_UP = 3
+        """Indicates that phase-up is scheduled at this timestep."""
 
     metadata = {'render_modes': ['human']}
 
@@ -108,7 +111,7 @@ class AutoSchedulerEnv(gym.Env):
             'current_timestep': spaces.Discrete(self.num_slots + 1) # Represents the current time slot
         })
         self._scheduled_idxs = []
-        self.last_observation_config = None
+        self.last_observation: ProposalModel | None = None
 
         self._init_prescheduled_observation_unavailable_times()
         self._init_unavailable_times()
@@ -132,6 +135,10 @@ class AutoSchedulerEnv(gym.Env):
         self.block_schedule_statuses = np.zeros((self.num_blocks,), dtype=np.int8)
         if not hasattr(self, "has_build_time"):
             self.has_build_time = np.zeros((self.num_blocks,), dtype=np.int8) 
+        self.phase_up_times = [
+            block.proposal_model.phase_up_time if idx in self._scheduled_idxs else 0
+            for idx, block in enumerate(self.blocks)
+        ]
         self.current_timestep = 0
         self.earliest_free_time_slot = 0
 
@@ -144,7 +151,7 @@ class AutoSchedulerEnv(gym.Env):
                 if block.proposal_model.scheduled_start_datetime != " ":
                     scheduled_start_datetime = parse_utc_datetime(block.proposal_model.scheduled_start_datetime)
                     scheduled_end_datetime = scheduled_start_datetime + datetime.timedelta(seconds=int(block.proposal_model.simulated_duration))
-                    build_start_datetime = scheduled_start_datetime- datetime.timedelta(seconds=1800)
+                    build_start_datetime = scheduled_start_datetime - datetime.timedelta(seconds=1800 + block.proposal_model.phase_up_time)
 
                     start_day = (build_start_datetime - self.start_date).days
                     end_day = (scheduled_end_datetime - self.start_date).days
@@ -356,7 +363,7 @@ class AutoSchedulerEnv(gym.Env):
         return possible_actions
     
     def _must_build_subarray(self, block_id: int) -> bool:
-        """Helper function to determine if the subarray must be built for the given block.
+        """Use the shared build check for the given observation block.
 
         Args:
             block_id (int): The ID of the observation block.
@@ -364,34 +371,43 @@ class AutoSchedulerEnv(gym.Env):
         Returns:
             bool: True if the subarray must be built, False otherwise.
         """
-        return self.blocks[block_id].config is None or self.last_observation_config is None or self.blocks[block_id].config != self.last_observation_config
+        block = self.blocks[block_id]
+        current = block.proposal_model if block.config is not None else None
+        return build_block.requires_build(self.last_observation, current)
     
-    def _enough_time_for_building_subarray(self, block_id: int) -> bool:
-        """Helper function to determine if there is enough time to build the subarray for the given block if it is scheduled at the current timestep.
+    def _get_phase_up_time(self, block_id: int) -> int:
+        """Return phase-up time based on the block's instrument product.
 
         Args:
             block_id (int): The ID of the observation block.
 
         Returns:
-            bool: True if there is enough time, or if the subarray doesn't need to be rebuilt. False otherwise.
+            int: Phase-up time in seconds, or zero when it is not required.
         """
-        # If no subarray build is needed, check if enough time between blocks
-        if not self._must_build_subarray(block_id):
-            if self.current_timestep - self.earliest_free_time_slot >= self.min_slots_between_blocks:
-                return True
-            else:
-                return False
-        build_start_slot = self.current_timestep - self.build_time_num_slots
-        if build_start_slot < 0:
+        instrument_product = self.blocks[block_id].proposal_model.instrument_product
+        return phase_up.PHASE_UP_DURATION if phase_up.requires_phase_up(instrument_product) else 0
+
+    def _enough_time_for_building_subarray(self, block_id: int) -> bool:
+        """Check that build and phase-up time fit before the current timestep.
+
+        Args:
+            block_id (int): The ID of the observation block.
+
+        Returns:
+            bool: True if preparation fits without overlapping another block or unavailable time.
+        """
+        phase_up_time = self._get_phase_up_time(block_id)
+        phase_up_slots = math.ceil(phase_up_time / (60 * self.minutes_per_slot))
+        build_slots = self.build_time_num_slots if self._must_build_subarray(block_id) else 0
+        preparation_slots = build_slots + phase_up_slots
+
+        if preparation_slots == 0:
+            return self.current_timestep - self.earliest_free_time_slot >= self.min_slots_between_blocks
+
+        preparation_start = self.current_timestep - preparation_slots
+        if preparation_start < self.earliest_free_time_slot:
             return False
-        if self.unavailable_time_schedule[build_start_slot:self.current_timestep].any():
-            return False  # No part of a build may overlap an unavailable slot
-        
-        # Check if there is enough time to build the subarray
-        if self.current_timestep - self.earliest_free_time_slot >= self.build_time_num_slots:
-            return True # There is enough time to build the subarray
-        else:
-            return False # Not enough time to build the subarray
+        return not self.unavailable_time_schedule[preparation_start:self.current_timestep].any()
 
 
     def reset(self, seed=None, options=None):
@@ -403,7 +419,7 @@ class AutoSchedulerEnv(gym.Env):
         self._init_observation_space()
         self._init_preschedule_observations() 
 
-        self.last_observation_config = None
+        self.last_observation = None
 
         observation = self._get_obs()
         info = self._get_info(False)
@@ -417,7 +433,7 @@ class AutoSchedulerEnv(gym.Env):
         reward = 0
 
         if self.unavailable_time_schedule[self.current_timestep] == 1:
-            self.last_observation_config = None # always build after unavailable time
+            self.last_observation = None # always build after unavailable time
         
         # Action `num_blocks` is the "do nothing" action
         is_do_nothing_action = (action == self.num_blocks)
@@ -451,12 +467,18 @@ class AutoSchedulerEnv(gym.Env):
                 # Mark the slots as occupied on the schedule grid
                 self.schedule_grid[block_id, self.current_timestep:self.current_timestep + duration_in_slots] = self.ScheduleType.OBSERVATION.value
 
-                # Mark build time on the schedule grid
+                # Reserve build, then phase-up, then the observation.
+                self.phase_up_times[block_id] = self._get_phase_up_time(block_id)
+                phase_up_slots = math.ceil(self.phase_up_times[block_id] / (60 * self.minutes_per_slot))
+                phase_up_start = self.current_timestep - phase_up_slots
+                self.schedule_grid[block_id, phase_up_start:self.current_timestep] = self.ScheduleType.PHASE_UP.value
+
                 if self._must_build_subarray(block_id):
                     self.has_build_time[block_id] = 1
-                    self.schedule_grid[block_id, self.current_timestep - self.build_time_num_slots:self.current_timestep] = self.ScheduleType.BUILD_TIME.value
+                    self.schedule_grid[block_id, phase_up_start - self.build_time_num_slots:phase_up_start] = self.ScheduleType.BUILD_TIME.value
 
-                self.last_observation_config = self.blocks[block_id].config
+                block = self.blocks[block_id]
+                self.last_observation = block.proposal_model if block.config is not None else None
                 
                 # Update the schedule status for this block
                 self.block_schedule_statuses[block_id] = 1
@@ -483,7 +505,7 @@ class AutoSchedulerEnv(gym.Env):
                 ) <= 0
             ) or self.unavailable_time_schedule[self.current_timestep] == 1 if self.current_timestep < self.num_slots else False: # or skip if the telescope is unavailable
                 if self.unavailable_time_schedule[self.current_timestep] == 1:
-                    self.last_observation_config = None # always build after unavailable time
+                    self.last_observation = None # always build after unavailable time
                 self.current_timestep += 1
 
         # --- Determine if the episode is done ---
@@ -553,6 +575,8 @@ class AutoSchedulerEnv(gym.Env):
                                 schedule_str += '\033[33m' + '▉' + '\033[00m' # Day observation is yellow
                         elif block_schedule == self.ScheduleType.BUILD_TIME.value:
                             schedule_str += '\033[36m' + '▉' + '\033[00m' # Build time is blue
+                        elif block_schedule == self.ScheduleType.PHASE_UP.value:
+                            schedule_str += 'P'
                         elif valid_start_time == 1:
                             schedule_str += '/'
                         else:
@@ -565,7 +589,7 @@ class AutoSchedulerEnv(gym.Env):
         usage_array = np.sum(self.schedule_grid, axis=0)
         usage = np.sum(usage_array == 1)
         available_slots = np.count_nonzero(np.where(np.sum(self.block_valid_start_times, axis=0) > 0))
-        logger.info(f"Total usage (excl. build time): {usage}/{available_slots} ({(usage/available_slots)*100:.2f}%)")
+        logger.info(f"Total usage (excl. preparation time): {usage}/{available_slots} ({(usage/available_slots)*100:.2f}%)")
         final_str = ""
         for i, s in enumerate(usage_array):
             if self.unavailable_time_schedule[i] == 1:
@@ -574,10 +598,12 @@ class AutoSchedulerEnv(gym.Env):
                 final_str += '▉'
             elif s == self.ScheduleType.BUILD_TIME.value:
                 final_str += '▒'
+            elif s == self.ScheduleType.PHASE_UP.value:
+                final_str += 'P'
             else:
                 final_str += '.'
         logger.info(f"Usage over time: [{final_str}]")
-        logger.info("Legend: ▉ = Observation, ▒ = Build Time, X = Unavailable, . = Free")
+        logger.info("Legend: ▉ = Observation, ▒ = Build Time, P = Phase-up, X = Unavailable, . = Free")
 
     def close(self):
         """
@@ -618,6 +644,7 @@ class AutoSchedulerEnv(gym.Env):
                 preferred_dates_start_date=block.proposal_model.preferred_dates_start_date,
                 preferred_dates_end_date=block.proposal_model.preferred_dates_end_date,
                 build_time=self.subarray_build_time * 60 if self.has_build_time[idx] else 0,
+                phase_up_time=self.phase_up_times[idx],
                 scheduled_start_datetime=self.get_scheduled_start_time(idx),
             )
             for idx, block in enumerate(self.blocks)
@@ -842,4 +869,3 @@ if __name__ == '__main__':
     logger.info("--- Episode Finished ---")
     env.render() # Show the final state
     env.close()
-    

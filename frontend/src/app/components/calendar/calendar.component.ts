@@ -1,7 +1,7 @@
-import { Component, signal, Input, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
+import { Component, signal, Input, Output, EventEmitter, SimpleChanges, ChangeDetectionStrategy, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FullCalendarModule } from '@fullcalendar/angular';
-import { CalendarOptions, DateSelectArg, EventClickArg, EventApi } from '@fullcalendar/core';
+import { FullCalendarComponent, FullCalendarModule } from '@fullcalendar/angular';
+import { CalendarOptions, DateSelectArg, EventClickArg, EventApi, EventContentArg } from '@fullcalendar/core';
 import interactionPlugin from '@fullcalendar/interaction';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -16,6 +16,7 @@ import { Proposal } from '../../interfaces/proposal';
   ],
   templateUrl: './calendar.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
+  host: { '[class.selection-mode]': 'selectionMode' },
   styleUrls: ['./calendar.component.css']
 })
 export class CalendarComponent {
@@ -23,6 +24,13 @@ export class CalendarComponent {
   currentViewType = 'timeGridWeek';
   @Input() legend: { key: string; label: string; color?: string; borderWidth: number; backgroundImage?: string; icon?: string;}[] = [];
   @Input() calendarEvents: any[] = [];
+  @Input() selectionMode = false;
+  @Input() selectedIds: ReadonlySet<number> = new Set();
+  @Input() failedExports: ReadonlyMap<number, string> = new Map();
+  @Output() observationClicked = new EventEmitter<number>();
+  @Output() observationToggled = new EventEmitter<number>();
+  @Output() rangeSelected = new EventEmitter<number[]>();
+  @ViewChild(FullCalendarComponent) fullCalendar?: FullCalendarComponent;
 
   calendarOptions = signal<CalendarOptions>({
     plugins: [
@@ -44,16 +52,17 @@ export class CalendarComponent {
     initialEvents: [],
     events: this.calendarEvents,
     weekends: true,
-    editable: true,
-    selectable: true,
+    editable: false,
+    selectable: false,
     selectMirror: true,
+    select: this.handleRangeSelect.bind(this),
+    eventClassNames: this.getEventClassNames.bind(this),
     dayMaxEvents: true,
     height: 'auto', // prevents vertical scroll
     contentHeight: 'auto',
     expandRows: true, // for timeGrid
     handleWindowResize: true,
     windowResizeDelay: 100, // optional
-    select: this.handleDateSelect.bind(this),
     eventClick: this.handleEventClick.bind(this),
     eventsSet: this.handleEvents.bind(this),
     eventDidMount: (info) => {
@@ -61,6 +70,9 @@ export class CalendarComponent {
       info.el.style.borderWidth = borderWidth + 'px';
       info.el.style.borderStyle = 'solid';
       info.el.style.borderColor = info.event.borderColor;
+      if (info.event.extendedProps['observationId'] != null) {
+        info.el.style.cursor = 'pointer';
+      }
     }
   });
   currentEvents = signal<EventApi[]>(this.calendarEvents);
@@ -70,6 +82,15 @@ export class CalendarComponent {
       this.calendarOptions.update(options => ({
         ...options,
         events: this.calendarEvents,
+      }));
+    }
+
+    if (changes['selectionMode'] || changes['selectedIds'] || changes['failedExports']) {
+      this.calendarOptions.update(options => ({
+        ...options,
+        selectable: this.selectionMode,
+        // A new function reference makes FullCalendar re-render events with the updated classes.
+        eventClassNames: this.getEventClassNames.bind(this),
       }));
     }
   }
@@ -85,31 +106,53 @@ export class CalendarComponent {
     }));
   }
 
-  handleDateSelect(selectInfo: DateSelectArg) {
-    const title = prompt('Please enter a new title for your event');
-    const calendarApi = selectInfo.view.calendar;
-
-    calendarApi.unselect(); // clear date selection
-
-    if (title) {
-      calendarApi.addEvent({
-        id: this.calendarEvents.length.toString(),
-        title,
-        start: selectInfo.startStr,
-        end: selectInfo.endStr,
-        allDay: selectInfo.allDay
-      });
-    }
-  }
-
   handleEvents(events: EventApi[]) {
     this.currentEvents.set(events);
   }
 
   handleEventClick(clickInfo: EventClickArg) {
-    if (confirm(`Are you sure you want to delete the event '${clickInfo.event.title}'`)) {
-      clickInfo.event.remove();
+    const observationId = clickInfo.event.extendedProps['observationId'];
+    if (observationId == null) {
+      return;
     }
+
+    if (this.selectionMode) {
+      this.observationToggled.emit(observationId);
+    } else {
+      this.observationClicked.emit(observationId);
+    }
+  }
+
+  handleRangeSelect(selectInfo: DateSelectArg) {
+    const calendarApi = selectInfo.view.calendar;
+    calendarApi.unselect();
+
+    const observationIds = calendarApi.getEvents()
+      .filter(event => event.extendedProps['observationId'] != null && event.start
+        && event.start >= selectInfo.start && event.start < selectInfo.end)
+      .map(event => event.extendedProps['observationId'] as number);
+
+    if (observationIds.length > 0) {
+      this.rangeSelected.emit(observationIds);
+    }
+  }
+
+  getEventClassNames(arg: EventContentArg): string[] {
+    if (!this.selectionMode) {
+      return [];
+    }
+    const observationId = arg.event.extendedProps['observationId'];
+    if (observationId == null) {
+      return ['obs-unselectable'];
+    }
+    if (this.failedExports.has(observationId)) {
+      return ['obs-selectable', 'obs-export-failed'];
+    }
+    return this.selectedIds.has(observationId) ? ['obs-selectable', 'obs-selected'] : ['obs-selectable'];
+  }
+
+  goToDate(date: Date) {
+    this.fullCalendar?.getApi().gotoDate(date);
   }
 
   isListView(): boolean {

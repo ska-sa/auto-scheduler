@@ -1,4 +1,7 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, TemplateRef, ViewChild } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { NgbModal, NgbModalRef, NgbToast } from '@ng-bootstrap/ng-bootstrap';
+import { catchError, finalize, from, map, mergeMap, of, toArray } from 'rxjs';
 import { CalendarComponent } from '../calendar/calendar.component';
 import { ActivatedRoute, ParamMap, RouterLink } from '@angular/router';
 import { Timetable } from '../../interfaces/timetable';
@@ -10,6 +13,8 @@ import { CommonModule } from '@angular/common';
 import { proposalModelToProposal, unavailableTimeModelToUnavailableTime } from '../../utils';
 import { BarChartComponent } from '../bar-chart/bar-chart.component';
 import { environment } from '../../../environments/environment';
+import { AuthService } from '../../services/auth.service';
+import { User } from '../../interfaces/user';
 
 @Component({
   selector: 'app-timetable-details',
@@ -18,6 +23,7 @@ import { environment } from '../../../environments/environment';
     BarChartComponent,
     CalendarComponent,
     RouterLink,
+    NgbToast,
   ],
   templateUrl: './timetable-details.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -43,9 +49,32 @@ export class TimetableDetailsComponent implements OnInit{
 
   selectedUnscheduledProposal: string | null = null;
 
-  constructor(private route: ActivatedRoute, private timetableService: TimetableService) {}
+  canExport = false;
+  selectedObservation: Proposal | null = null;
+  exportingObservationIds = new Set<number>();
+  exportResults: { id: number; message: string; success: boolean }[] = [];
+  private nextToastId = 0;
+
+  selectionMode = false;
+  selectedIds = new Set<number>();
+  selectedObservations: Proposal[] = [];
+  failedExports = new Map<number, string>();
+  exportingBatch = false;
+
+  @ViewChild(CalendarComponent) calendar?: CalendarComponent;
+
+  constructor(
+    private route: ActivatedRoute,
+    private timetableService: TimetableService,
+    private authService: AuthService,
+    private modalService: NgbModal,
+  ) {}
 
   ngOnInit(): void {
+    this.authService.getCurrentUser().subscribe(
+      (user: User) => this.canExport = this.authService.canExportObservation(user)
+    );
+
     this.route.paramMap.subscribe({
       next: (params: ParamMap) => {
         this.id = Number(params.get('id'));
@@ -58,6 +87,7 @@ export class TimetableDetailsComponent implements OnInit{
   }
 
 loadTimetable(): void {
+  this.setSelectionMode(false);
   this.unscheduledProposals = {};
   this.numUnscheduledProposals = 0;
   this.timetableService.getTimetable(this.id).subscribe({
@@ -129,18 +159,20 @@ loadTimetable(): void {
 
         const borderColor = avoidSunrise ? "#ff0000" : backgroundColor;
 
+        // Preparation order: build -> phase-up -> observation.
+        const phaseUpDuration = proposal.phase_up_time;
+        const phaseUpStart = new Date(scheduledStart.getTime() - phaseUpDuration * 1000);
+
         // ---------- BUILD BLOCK ----------
         if (proposalModel.build_time && Number(proposalModel.build_time) > 0) {
 
           const buildDuration = Number(proposalModel.build_time);
-          const buildStart = new Date(scheduledStart);
-          buildStart.setSeconds(buildStart.getSeconds() - buildDuration);
+          const buildStart = new Date(phaseUpStart.getTime() - buildDuration * 1000);
 
           events.push({
             id: `build-${proposalModel.id}`,   // ✅ unique ID
-            title: `Build Block for ${proposalModel.proposal_id}`,
             start: buildStart.toISOString(),
-            end: scheduledStart.toISOString(),
+            end: phaseUpStart.toISOString(),
             backgroundColor: "#808080",
             borderColor: "#808080",
             textColor: "#ffffff",
@@ -148,6 +180,24 @@ loadTimetable(): void {
             extendedProps: {
               isBuildBlock: true,
               buildColor: "#808080"
+            }
+          });
+        }
+
+        // ---------- PHASE-UP BLOCK ----------
+        if (phaseUpDuration > 0) {
+          events.push({
+            id: `phase-up-${proposalModel.id}`,
+            start: phaseUpStart.toISOString(),
+            end: scheduledStart.toISOString(),
+            backgroundColor: "#198754",
+            borderColor: "#198754",
+            textColor: "#ffffff",
+            allDay: false,
+            extendedProps: {
+              legendKey: "phase-up",
+              legendLabel: "Phase-up Block",
+              labelColor: "#198754"
             }
           });
         }
@@ -189,6 +239,7 @@ loadTimetable(): void {
             `Simulated Duration: ${(Number(proposalModel.simulated_duration) / 3600).toFixed(2)} hours`,
             `Preferred Dates: ${preferredDates.join("\n")}`,
             `Build Time: ${proposalModel.build_time}`,
+            `Phase-up Time: ${phaseUpDuration} seconds`,
           ]),
           backgroundColor,
           borderColor,
@@ -201,6 +252,7 @@ loadTimetable(): void {
             avoidSunrise,
             avoidColor: "#ff0000",
             preferredDates: proposalModel.preferred_dates_start_date?.length > 0,
+            observationId: proposal.id,
           }
         });
 
@@ -286,6 +338,136 @@ loadTimetable(): void {
       this.selectedUnscheduledProposal = null;
     else
       this.selectedUnscheduledProposal = proposalId;
+  }
+
+  openObservationModal(content: TemplateRef<any>, observationId: number): void {
+    const observation = this.proposals.find(p => p.id === observationId);
+    if (!observation) {
+      return;
+    }
+
+    this.selectedObservation = observation;
+    this.modalService.open(content, { size: 'lg', scrollable: true });
+  }
+
+  exportObservationToOPT(observation: Proposal): void {
+    if (this.exportingObservationIds.has(observation.id)) {
+      return;
+    }
+
+    this.exportingObservationIds.add(observation.id);
+    this.timetableService.exportObservationToOPT(this.id, observation.id).pipe(
+      finalize(() => this.exportingObservationIds.delete(observation.id))
+    ).subscribe({
+      next: () => this.exportResults.push({ id: this.nextToastId++, message: `Exported "${observation.id}: ${observation.description}" to OPT`, success: true }),
+      error: (error: HttpErrorResponse) => {
+        console.error('OPT export failed: ', error);
+        this.exportResults.push({ id: this.nextToastId++, message: `Failed to export "${observation.id}": ${error.error?.detail ?? 'Unknown error'}`, success: false });
+      }
+    })
+  }
+
+  setSelectionMode(enabled: boolean): void {
+    if (this.exportingBatch) {
+      return;
+    }
+    this.selectionMode = enabled;
+    if (!enabled) {
+      this.clearSelection();
+    }
+  }
+
+  setActiveTab(tab: 'calendar' | 'lst-utilization'): void {
+    if (this.exportingBatch) {
+      return;
+    }
+    this.activeTab = tab;
+    if (tab !== 'calendar') {
+      this.setSelectionMode(false);
+    }
+  }
+
+  toggleObservationSelected(observationId: number): void {
+    if (this.exportingBatch) {
+      return;
+    }
+    const selected = new Set(this.selectedIds);
+    if (selected.has(observationId)) {
+      selected.delete(observationId);
+      if (this.failedExports.has(observationId)) {
+        this.failedExports = new Map([...this.failedExports].filter(([id]) => id !== observationId));
+      }
+    } else {
+      selected.add(observationId);
+    }
+    this.setSelectedIds(selected);
+  }
+
+  addObservationsToSelection(observationIds: number[]): void {
+    if (this.exportingBatch) {
+      return;
+    }
+    this.setSelectedIds(new Set([...this.selectedIds, ...observationIds]));
+  }
+
+  clearSelection(): void {
+    this.setSelectedIds(new Set());
+    this.failedExports = new Map();
+  }
+
+  private setSelectedIds(selectedIds: Set<number>): void {
+    this.selectedIds = selectedIds;
+    this.selectedObservations = this.proposals
+      .filter(p => selectedIds.has(p.id) && p.scheduled_start_datetime)
+      .sort((a, b) => a.scheduled_start_datetime!.getTime() - b.scheduled_start_datetime!.getTime());
+  }
+
+  goToObservation(observation: Proposal): void {
+    if (observation.scheduled_start_datetime) {
+      this.calendar?.goToDate(observation.scheduled_start_datetime);
+    }
+  }
+
+  openExportSelectedModal(content: TemplateRef<any>): void {
+    this.modalService.open(content, { beforeDismiss: () => !this.exportingBatch });
+  }
+
+  exportSelectedToOPT(modal: NgbModalRef): void {
+    if (this.exportingBatch || this.selectedObservations.length === 0) {
+      return;
+    }
+
+    this.exportingBatch = true;
+    // Capped concurrency: each request makes the backend load the whole timetable.
+    from(this.selectedObservations).pipe(
+      mergeMap(observation => this.timetableService.exportObservationToOPT(this.id, observation.id).pipe(
+        map(() => ({ id: observation.id, success: true, detail: '' })),
+        catchError((error: HttpErrorResponse) => {
+          console.error('OPT export failed: ', error);
+          return of({ id: observation.id, success: false, detail: error.error?.detail ?? 'Unknown error' });
+        })
+      ), 4),
+      toArray(),
+      finalize(() => this.exportingBatch = false),
+    ).subscribe(results => {
+      const succeeded = results.filter(r => r.success);
+      const failed = results.filter(r => !r.success);
+
+      this.setSelectedIds(new Set([...this.selectedIds].filter(id => !succeeded.some(r => r.id === id))));
+      this.failedExports = new Map(failed.map(r => [r.id, r.detail]));
+
+      if (succeeded.length > 0) {
+        this.exportResults.push({ id: this.nextToastId++, message: `Exported ${succeeded.length} of ${results.length} observations to OPT`, success: true });
+      }
+      if (failed.length > 0) {
+        this.exportResults.push({ id: this.nextToastId++, message: `Failed to export ${failed.length} of ${results.length} observations. See the sidebar for details.`, success: false });
+      }
+      modal.close();
+    });
+  }
+
+  removeExportResult(id: number): void {
+    this.exportResults = this.exportResults.filter(r => r.id !== id);
   }
 
 }
