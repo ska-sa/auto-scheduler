@@ -80,8 +80,9 @@ async def get_observations(
         ("start_date", start_date.isoformat()),
         ("end_date", end_date.isoformat()),
         ("state", ",".join(state)),
-        ("size", size),
     ]
+    if size:
+        params.append(("size", size))
 
     async with httpx.AsyncClient(timeout=30.0) as client:
         response = await client.get(
