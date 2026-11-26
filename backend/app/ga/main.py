@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta, time
 
 from ..models.unavailable_time import UnavailableTime
 from ..models.proposal import Proposal
-from ..utils import phase_up
+from ..utils import build_block, phase_up
 from katmlutils.utils import (
     get_global_vars,
     update_global_vars,
@@ -100,10 +100,7 @@ class Individual:
         """
         unscheduled = [p for p in self.schedules if p.scheduled_start_datetime is None]
 
-        latest_resources_list: list[str] = []
-        latest_pool_list: list[str] = []
-        # True after an unavailable block until the next proposal
-        crossed_unavailable_time: bool = False
+        previous_observation: Proposal | None = None
 
         while start_datetime < end_datetime and unscheduled:
             # 0. Skip past any unavailable block the clock is currently inside
@@ -112,7 +109,7 @@ class Individual:
                 if unavailable_time.start_datetime <= start_datetime < unavailable_time.end_datetime:
                     start_datetime = unavailable_time.end_datetime
                     in_unavailable_time = True
-                    crossed_unavailable_time = True
+                    previous_observation = None # always build after unavailable time
                     break
             if in_unavailable_time:
                 continue
@@ -128,14 +125,7 @@ class Individual:
             num_tries: int = min(5, len(unscheduled))
 
             for p in random.sample(unscheduled, num_tries):
-                p_resources, p_pools = p.get_build_info()
-
-                # A build block is required after an unavailable block, even if the proposals uses same resources
-                needs_build = crossed_unavailable_time or not (
-                    latest_resources_list and latest_pool_list and
-                    set(p_resources).issubset(latest_resources_list) and
-                    set(p_pools).issubset(latest_pool_list)
-                )
+                needs_build = build_block.requires_build(previous_observation, p)
                 build_time: int = BUILD_DURATION if needs_build else 0
                 phase_up_time = (
                     phase_up.PHASE_UP_DURATION
@@ -160,9 +150,7 @@ class Individual:
 
                     # Advance clock to the end of this proposal
                     start_datetime = candidate_end_datetime
-                    latest_resources_list = p_resources
-                    latest_pool_list = p_pools
-                    crossed_unavailable_time = False
+                    previous_observation = p
 
                     unscheduled.remove(p)
                     scheduled_this_step = True
