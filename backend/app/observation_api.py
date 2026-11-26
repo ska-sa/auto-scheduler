@@ -79,7 +79,7 @@ async def get_observations(
     params = [
         ("start_date", start_date.isoformat()),
         ("end_date", end_date.isoformat()),
-        *[("state", s) for s in state],
+        ("state", ",".join(state)),
         ("size", size),
     ]
 
