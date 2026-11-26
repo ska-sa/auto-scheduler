@@ -80,7 +80,6 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   
   // Step
   step: number = 1;
-  maxObservationSize: number | null = null;
 
   constructor(
     private fb: FormBuilder,
@@ -302,8 +301,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     const { obsStartDate, obsEndDate, states, size } =
       this.observationApiForm.getRawValue();
 
-    const sizeControl = this.observationApiForm.controls['size'];
-    const requestedSize = sizeControl.dirty ? sizeControl.value : null;
+    const requestedSize = size || null;
 
     this.isLoadingObservations = true;
     this.observationApiError = '';
@@ -317,14 +315,6 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: observations => {
-          if (requestedSize === null) {
-            this.maxObservationSize =
-              observations.length > 0 ? observations.length : null;
-
-            if (sizeControl.pristine) {
-              sizeControl.setValue(this.maxObservationSize);
-            }
-          }
           this.proposals = observations.map(proposalModelToProposal);
           this.proposalsSelection =
             new Array(this.proposals.length).fill(true);

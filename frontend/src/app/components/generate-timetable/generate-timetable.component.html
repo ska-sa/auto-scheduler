@@ -184,14 +184,13 @@
               </fieldset>
 
               <div class="mb-2">
-                <label for="obsSize" class="form-label">Number of observations <span class="text-danger" aria-hidden="true">*</span></label>
+                <label for="obsSize" class="form-label">Number of observations</label>
                 <input 
                   id="obsSize"
                   type="number"
                   class="form-control"
                   formControlName="size"
                   placeholder="All observations"
-                  [max]="maxObservationSize"
                   min="1"
                   step="1"
                 />
