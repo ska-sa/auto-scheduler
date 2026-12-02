@@ -38,8 +38,9 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   @ViewChild('fileInput') fileInput!: ElementRef<HTMLInputElement>;
   @ViewChild('formErrors') formErrors?: ElementRef<HTMLDivElement>;
 
-  // proposals loaded from CSV
+  // proposals and their source from the last successful CSV/API import
   proposals: Proposal[] = [];
+  source = '';
   // checkbox state per proposal (true = selected)
   proposalsSelection: boolean[] = [];
   remainingHours: number = 0.0;
@@ -212,6 +213,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   }
 
   selectObservationApi(): void {
+    if (!this.showObservationApi) this.clearObservations();
     this.showObservationApi = true;
     this.showCsvUpload = false;
     this.showUploadOptions = false;
@@ -223,6 +225,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   }
 
   selectCsvUpload(): void {
+    if (!this.showCsvUpload) this.clearObservations();
     this.showObservationApi = false;
     this.showCsvUpload = true;
     this.showUploadOptions = false;
@@ -233,6 +236,16 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     csvControl?.updateValueAndValidity();
   }
 
+  private clearObservations(): void {
+    this.proposals = [];
+    this.proposalsSelection = [];
+    this.source = '';
+    this.observationsLoaded = false;
+    this.showProposalsList = false;
+    this.rebuildProposalsFormArray();
+    this.clearFileInput();
+  }
+
   /* -------------------------
      File handling (CSV)
   ------------------------- */
@@ -241,10 +254,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     this.csvError = null;
-    this.proposals = [];
-    this.proposalsSelection = [];
-    this.rebuildProposalsFormArray();
-    this.generateTimetableForm.patchValue({ proposalCsv: null });
+    this.clearObservations();
     this.generateTimetableForm.get('proposalCsv')?.markAsTouched();
 
     try {
@@ -252,6 +262,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       if (!file.name.toLowerCase().endsWith('.csv')) throw new Error('Please choose a .csv file.');
       this.isReadingCsv = true;
       this.proposals = await parseProposalCsv(file);
+      this.source = file.name;
       
       this.proposalsSelection =
         new Array(this.proposals.length).fill(true);
@@ -302,6 +313,8 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       this.observationApiForm.getRawValue();
 
     const requestedSize = size || null;
+    const requestedSource = `OPT API: ${obsStartDate} to ${obsEndDate}; states: ${states.join(', ')}`
+      + (requestedSize ? `; limit: ${requestedSize}` : '');
 
     this.isLoadingObservations = true;
     this.observationApiError = '';
@@ -316,6 +329,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       .subscribe({
         next: observations => {
           this.proposals = observations.map(proposalModelToProposal);
+          this.source = requestedSource;
           this.proposalsSelection =
             new Array(this.proposals.length).fill(true);
 
@@ -611,15 +625,11 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     this.generateTimetableForm.reset();
     // reset scheduling method default
     this.generateTimetableForm.patchValue({ schedulingMethod: DEFAULT_SCHEDULING_METHOD });
-    this.proposals = [];
-    this.proposalsSelection = [];
-    this.showProposalsList = false;
+    this.clearObservations();
     this.showModelSelection = false;
     this.remainingHours = 0;
     this.csvError = null;
     this.submissionError = null;
-    // clear file input
-    this.clearFileInput();
   }
 
   /* -------------------------
@@ -668,7 +678,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       proposals: selectedProposals,
       scheduling_method: this.generateTimetableForm.get('schedulingMethod')?.value ?? DEFAULT_SCHEDULING_METHOD,
       created_by: this.createdBy,
-      csv_filename: this.generateTimetableForm.get('proposalCsv')?.value?.name ?? '',
+      source: this.source,
       status: "pending",
     };
 

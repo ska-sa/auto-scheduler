@@ -83,7 +83,7 @@ drawio = r'''<?xml version="1.0" encoding="UTF-8"?>
           unavailable_times : Array&lt;br&gt;
           scheduling_method : String&lt;br&gt;
           created_by : String&lt;br&gt;
-          csv_filename : String&lt;br&gt;
+          source : String&lt;br&gt;
           date_created : DateTime&lt;br&gt;
           date_modified : DateTime"
           style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#6c8ebf;fontSize=14;align=left;spacingLeft=15;spacingTop=10;"

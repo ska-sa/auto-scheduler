@@ -1,8 +1,12 @@
 import datetime
+import logging
 from typing import List
 from ..models.proposal_model import ProposalModel
 from ..models.timetable_model import TimetableModel
+from ..utils.conversion import parse_duration_seconds
 from katmlutils.utils import parse_time
+
+logger = logging.getLogger(__name__)
 
 
 class ObservationBlock:
@@ -179,33 +183,37 @@ def order_by(blocks: List['ObservationBlock'], fields: List[str]) -> List['Obser
 
 
 def timetable_to_observation_blocks(timetable: TimetableModel) -> List[ObservationBlock]:
-    """Convert a TimetableModel to a list of ObservationBlock objects.
+    """Convert observations to blocks and record invalid durations in timetable.info.
     
     Args:
         timetable (TimetableModel): The timetable model containing proposals.
     
     Returns:
         List[ObservationBlock]: A list of observation blocks created from the timetable's proposals.
+
+    Raises:
+        ValueError: If no valid observations remain or a preserved observation is invalid.
     """
     
     blocks = []
+    warnings: list[str] = []
     
     for proposal in timetable.proposals:
+        try:
+            duration_minutes = parse_duration_seconds(proposal.simulated_duration) / 60
+        except ValueError as exc:
+            observation = f"observation {proposal.id} ({proposal.proposal_id})"
+            if proposal.scheduled_start_datetime.strip():
+                # Do not remove a preserved observation and free its occupied time.
+                raise ValueError(f"Cannot preserve {observation}: {exc}") from exc
+            message = f"Excluded {observation}: {exc}"
+            logger.warning(message)
+            warnings.append(message)
+            continue
+
         # Parse LST times
         lst_start = parse_time(proposal.lst_start)
         lst_end = parse_time(proposal.lst_start_end)
-        
-        # Parse duration from string (assuming it's in seconds)
-        try:
-            duration_sec = float(proposal.simulated_duration)
-            duration_minutes = duration_sec / 60
-        except (ValueError, TypeError):
-            # Skip proposals with invalid duration
-            continue
-        
-        # Skip observations with zero duration
-        if duration_minutes == 0:
-            continue
         
         # Parse boolean flags
         night_obs = proposal.night_obs.strip().lower() == "yes"
@@ -248,4 +256,7 @@ def timetable_to_observation_blocks(timetable: TimetableModel) -> List[Observati
         
         blocks.append(block)
     
+    if not blocks and warnings:
+        raise ValueError("No valid observations remain. " + "\n".join(warnings))
+    timetable.info = "\n".join(filter(None, [timetable.info, *warnings]))
     return blocks
