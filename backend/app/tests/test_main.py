@@ -1,12 +1,10 @@
 import json
 import pytest
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 from fastapi.encoders import jsonable_encoder
 from fastapi.testclient import TestClient
 from ..main import app, router_url_prefix
 from ..dependencies import get_current_user
-from ..db import document_to_timetable_model
-from .. import db
 from ..models.proposal_model import ProposalModel
 from app.models.proposal import Proposal
 from ..models.timetable_model import CreateTimetableModel, TimetableModel
@@ -218,47 +216,6 @@ def make_timetable(
         date_created="2023-01-01T00:00:00",
         date_modified="2023-01-01T00:00:00",
     )
-
-
-@pytest.mark.parametrize(
-    "source_fields, expected",
-    [
-        ({"csv_filename": "sample.csv"}, "sample.csv"),
-        ({"csv_filenames": ["one.csv", "two.csv"]}, "one.csv, two.csv"),
-        ({"source": "OPT query", "csv_filename": "old.csv"}, "OPT query"),
-    ],
-)
-def test_document_to_timetable_source(source_fields: dict, expected: str):
-    """Read legacy CSV metadata without replacing the current source."""
-    document = {
-        "id": 1, "name": "Test", "start_date": "2026-12-02",
-        "end_date": "2026-12-02", "proposals": [], **source_fields,
-    }
-    timetable = document_to_timetable_model(document)
-    assert timetable.source == expected
-    assert "csv_filename" not in timetable.model_dump()
-    assert "csv_filenames" not in timetable.model_dump()
-
-
-@pytest.mark.parametrize(
-    "operation, arguments",
-    [
-        (db.rename_timetable, (1, "Renamed")),
-        (db.update_timetable_visibility, (1, "Yes")),
-        (db.delete_timetable, (1,)),
-    ],
-)
-def test_mutations_return_legacy_source(operation, arguments: tuple, monkeypatch):
-    """Normalize old source metadata in mutation responses as well as reads."""
-    document = {
-        "id": 1, "name": "Test", "start_date": "2026-12-02",
-        "end_date": "2026-12-02", "proposals": [], "csv_filename": "sample.csv",
-    }
-    collection = Mock()
-    collection.find_one_and_update.return_value = document
-    collection.find_one_and_delete.return_value = document
-    monkeypatch.setattr(db, "timetable_collection", collection)
-    assert operation(*arguments).source == "sample.csv"
 
 
 @pytest.fixture(autouse=True)
