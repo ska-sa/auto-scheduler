@@ -1,10 +1,12 @@
 import json
 import pytest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from fastapi.encoders import jsonable_encoder
 from fastapi.testclient import TestClient
 from ..main import app, router_url_prefix
 from ..dependencies import get_current_user
+from ..db import document_to_timetable_model
+from .. import db
 from ..models.proposal_model import ProposalModel
 from app.models.proposal import Proposal
 from ..models.timetable_model import CreateTimetableModel, TimetableModel
@@ -212,10 +214,51 @@ def make_timetable(
         unavailable_times=create_model.unavailable_times,
         scheduling_method=create_model.scheduling_method,
         created_by=create_model.created_by,
-        csv_filename=create_model.csv_filename,
+        source=create_model.source,
         date_created="2023-01-01T00:00:00",
         date_modified="2023-01-01T00:00:00",
     )
+
+
+@pytest.mark.parametrize(
+    "source_fields, expected",
+    [
+        ({"csv_filename": "sample.csv"}, "sample.csv"),
+        ({"csv_filenames": ["one.csv", "two.csv"]}, "one.csv, two.csv"),
+        ({"source": "OPT query", "csv_filename": "old.csv"}, "OPT query"),
+    ],
+)
+def test_document_to_timetable_source(source_fields: dict, expected: str):
+    """Read legacy CSV metadata without replacing the current source."""
+    document = {
+        "id": 1, "name": "Test", "start_date": "2026-12-02",
+        "end_date": "2026-12-02", "proposals": [], **source_fields,
+    }
+    timetable = document_to_timetable_model(document)
+    assert timetable.source == expected
+    assert "csv_filename" not in timetable.model_dump()
+    assert "csv_filenames" not in timetable.model_dump()
+
+
+@pytest.mark.parametrize(
+    "operation, arguments",
+    [
+        (db.rename_timetable, (1, "Renamed")),
+        (db.update_timetable_visibility, (1, "Yes")),
+        (db.delete_timetable, (1,)),
+    ],
+)
+def test_mutations_return_legacy_source(operation, arguments: tuple, monkeypatch):
+    """Normalize old source metadata in mutation responses as well as reads."""
+    document = {
+        "id": 1, "name": "Test", "start_date": "2026-12-02",
+        "end_date": "2026-12-02", "proposals": [], "csv_filename": "sample.csv",
+    }
+    collection = Mock()
+    collection.find_one_and_update.return_value = document
+    collection.find_one_and_delete.return_value = document
+    monkeypatch.setattr(db, "timetable_collection", collection)
+    assert operation(*arguments).source == "sample.csv"
 
 
 @pytest.fixture(autouse=True)
@@ -297,7 +340,7 @@ def mock_authenticated_user():
                 "end_date": "2023-10-31",
                 "scheduling_method": "genetic_algorithm",
                 "created_by": "tester",
-                "csv_filename": "sample.csv",
+                "source": "sample.csv",
                 "proposals": jsonable_encoder(PROPOSAL_MODELS[:2]),
                 "unavailable_times": [],
             }
@@ -308,7 +351,7 @@ def mock_authenticated_user():
                 "end_date": "2024-11-30",
                 "scheduling_method": "genetic_algorithm",
                 "created_by": "tester",
-                "csv_filename": "sample2.csv",
+                "source": "sample2.csv",
                 "proposals": jsonable_encoder(PROPOSAL_MODELS),
                 "unavailable_times": [],
             }
@@ -319,7 +362,7 @@ def mock_authenticated_user():
                 "end_date": "2023-12-15",
                 "scheduling_method": "genetic_algorithm",
                 "created_by": "tester",
-                "csv_filename": "sample3.csv",
+                "source": "sample3.csv",
                 "proposals": jsonable_encoder([]),
                 "unavailable_times": [],
             }
@@ -331,7 +374,7 @@ def mock_authenticated_user():
                 "end_date": "2023-10-03",
                 "scheduling_method": "genetic_algorithm",
                 "created_by": "tester",
-                "csv_filename": "sample3.csv",
+                "source": "sample3.csv",
                 "proposals": jsonable_encoder(PROPOSAL_MODELS[:2]),
                 "unavailable_times": jsonable_encoder(UNAVAILABLE_TIMES),
             }
@@ -359,7 +402,7 @@ def test_create_timetable(create_timetable_json: str):
         assert data["end_date"] == parsed["end_date"]
         assert data["is_public"] == parsed["is_public"]
         assert data["created_by"] == parsed["created_by"]
-        assert data["csv_filename"] == parsed["csv_filename"]
+        assert data["source"] == parsed["source"]
         assert len(data["proposals"]) == len(parsed["proposals"])
         assert len(data["unavailable_times"]) == len(parsed["unavailable_times"])
 
@@ -372,7 +415,7 @@ def test_get_timetables():
             end_date="2023-10-31",
             proposals=PROPOSAL_MODELS[:2],
             created_by="tester",
-            csv_filename="sample.csv",
+            source="sample.csv",
         ),
         CreateTimetableModel(
             start_date="2024-11-01",
@@ -380,14 +423,14 @@ def test_get_timetables():
             proposals=PROPOSAL_MODELS,
             unavailable_times=UNAVAILABLE_TIMES,
             created_by="tester",
-            csv_filename="sample2.csv",
+            source="sample2.csv",
         ),
         CreateTimetableModel(
             start_date="2023-12-01",
             end_date="2023-12-15",
             proposals=[],
             created_by="tester",
-            csv_filename="sample3.csv",
+            source="sample3.csv",
         ),
     ]
 
@@ -428,21 +471,21 @@ def test_delete_timetable(timetable_id: int):
             end_date="2023-10-31",
             proposals=PROPOSAL_MODELS[:2],
             created_by="tester",
-            csv_filename="sample.csv",
+            source="sample.csv",
         ),
         CreateTimetableModel(
             start_date="2024-11-01",
             end_date="2024-11-30",
             proposals=PROPOSAL_MODELS,
             created_by="tester",
-            csv_filename="sample2.csv",
+            source="sample2.csv",
         ),
         CreateTimetableModel(
             start_date="2023-12-01",
             end_date="2023-12-15",
             proposals=[],
             created_by="tester",
-            csv_filename="sample3.csv",
+            source="sample3.csv",
         ),
     ]
 

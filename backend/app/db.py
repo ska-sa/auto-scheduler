@@ -31,10 +31,11 @@ def document_to_timetable_model(document: dict):
     if isinstance(document.get("is_public"), str):
         document["is_public"] = document["is_public"].capitalize()
 
-    if "csv_filename" not in document and "csv_filenames" in document:
-        document["csv_filename"] = ", ".join(document["csv_filenames"])
+    if "source" not in document:
+        source = document.get("csv_filename", document.get("csv_filenames", "")) or ""
+        document["source"] = ", ".join(source) if isinstance(source, list) else source
 
-    for property in ["created_by", "csv_filename", "created_at", "modified_at"]:
+    for property in ["created_by", "created_at", "modified_at"]:
         if property not in document:
             document[property] = ""
 
@@ -104,19 +105,21 @@ def insert_placeholder_timetable(placeholder_timetable: TimetableModel):
 
 
 def rename_timetable(timetable_id: int, new_name: str):
-    return timetable_collection.find_one_and_update(
+    document = timetable_collection.find_one_and_update(
         filter={"id": timetable_id},
         update={"$set": {"name": new_name}},
         return_document=ReturnDocument.AFTER,
     )
+    return document_to_timetable_model(document) if document else None
 
 
 def update_timetable_visibility(timetable_id: int, is_public: str):
-    return timetable_collection.find_one_and_update(
+    document = timetable_collection.find_one_and_update(
         filter={"id": timetable_id},
         update={"$set": {"is_public": is_public}},
         return_document=ReturnDocument.AFTER,
     )
+    return document_to_timetable_model(document) if document else None
 
 
 def set_timetable_status(timetable_id: int, status: TimetableStatus, info: str = ""):
@@ -128,7 +131,8 @@ def set_timetable_status(timetable_id: int, status: TimetableStatus, info: str =
 
 
 def delete_timetable(timetable_id: int):
-    return timetable_collection.find_one_and_delete({"id": timetable_id})
+    document = timetable_collection.find_one_and_delete({"id": timetable_id})
+    return document_to_timetable_model(document) if document else None
 
 
 def check_timetable_exists(timetable_id: int):

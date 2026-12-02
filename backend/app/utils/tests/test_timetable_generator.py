@@ -1,11 +1,14 @@
 from datetime import date, datetime, timedelta, timezone
+from unittest.mock import Mock
 import pytest
 
+from ...heuristics.data_models import timetable_to_observation_blocks
 from ...models.proposal_model import ProposalModel
 from ...models.timetable_model import CreateTimetableModel, TimetableModel
 from ...models.unavailable_time_model import UnavailableTimeModel
 from ..timetable_generator import generate_timetable, regenerate_timetable
-from ..conversion import parse_utc_datetime
+from ..conversion import parse_duration_seconds, parse_utc_datetime
+from .. import timetable_generator
 
 # Sample proposal models for testing
 PROPOSAL_MODELS: list[ProposalModel] = [
@@ -88,7 +91,7 @@ PROPOSAL_MODELS: list[ProposalModel] = [
                 is_public="Yes",
                 proposals=PROPOSAL_MODELS[:2],
                 created_by="tester",
-                csv_filename="sample.csv",
+                source="sample.csv",
             ),
             TimetableModel(
                 id=1,
@@ -98,7 +101,7 @@ PROPOSAL_MODELS: list[ProposalModel] = [
                 is_public="Yes",
                 proposals=PROPOSAL_MODELS[:2],
                 created_by="tester",
-                csv_filename="sample.csv",
+                source="sample.csv",
                 date_created="2023-01-01T00:00:00",
                 date_modified="2023-01-01T00:00:00",
             ),
@@ -109,7 +112,7 @@ PROPOSAL_MODELS: list[ProposalModel] = [
                 end_date="2023-09-05",
                 proposals=[],
                 created_by="tester",
-                csv_filename="sample2.csv",
+                source="sample2.csv",
             ),
             TimetableModel(
                 id=1,
@@ -118,7 +121,7 @@ PROPOSAL_MODELS: list[ProposalModel] = [
                 end_date="2023-09-05",
                 proposals=[],
                 created_by="tester",
-                csv_filename="sample2.csv",
+                source="sample2.csv",
                 date_created="2023-01-01T00:00:00",
                 date_modified="2023-01-01T00:00:00",
             ),
@@ -204,7 +207,7 @@ def test_generate_timetable_returns_unavailable_times():
         proposals=PROPOSAL_MODELS,
         unavailable_times=unavailable_times,
         created_by="tester",
-        csv_filename="sample.csv",
+        source="sample.csv",
     )
     generated_timetable = generate_timetable(1, "Test Timetable", create_timetable)
 
@@ -238,7 +241,7 @@ def test_generate_timetable_respects_unavailable_times():
         proposals=PROPOSAL_MODELS,
         unavailable_times=unavailable_times,
         created_by="tester",
-        csv_filename="sample.csv",
+        source="sample.csv",
     )
     generated_timetable = generate_timetable(1, "Test Timetable", create_timetable)
 
@@ -268,7 +271,7 @@ def test_generate_timetable_respects_unavailable_times():
             end_date="2023-10-31",
             proposals=PROPOSAL_MODELS[1:],
             created_by="tester",
-            csv_filename="sample.csv",
+            source="sample.csv",
             date_created="2023-01-01T00:00:00",
             date_modified="2023-01-01T00:00:00",
         ),
@@ -286,7 +289,7 @@ def test_generate_timetable_respects_unavailable_times():
                 ),
             ],
             created_by="tester",
-            csv_filename="sample2.csv",
+            source="sample2.csv",
             date_created="2023-01-01T00:00:00",
             date_modified="2023-01-01T00:00:00",
         ),
@@ -297,7 +300,7 @@ def test_generate_timetable_respects_unavailable_times():
             end_date="2023-12-15",
             proposals=[],
             created_by="tester",
-            csv_filename="sample3.csv",
+            source="sample3.csv",
             date_created="2023-01-01T00:00:00",
             date_modified="2023-01-01T00:00:00",
         ),
@@ -336,3 +339,82 @@ def test_regenerate_timetable(timetable: TimetableModel):
 
     # Assert that the regenerated timetable has fewer empty scheduled times
     assert regenerated_empty_count <= original_empty_count
+
+
+@pytest.mark.parametrize("value", ["NaN", "inf", "-inf", "None", "invalid", "", "0", "-1"])
+def test_parse_duration_seconds_rejects_invalid_values(value: str):
+    """Reject invalid durations with the field name and original value."""
+    with pytest.raises(ValueError) as error:
+        parse_duration_seconds(value)
+    assert f"simulated_duration={value!r}" in str(error.value)
+
+
+@pytest.mark.parametrize("value", ["60", "60.0", "60.5"])
+def test_parse_duration_seconds_accepts_finite_positive_values(value: str):
+    """Keep valid duration values in seconds."""
+    assert parse_duration_seconds(value) == float(value)
+
+
+@pytest.fixture
+def duration_timetable() -> TimetableModel:
+    """Provide one valid observation and one with an invalid duration."""
+    valid = PROPOSAL_MODELS[0].model_copy(update={"proposal_id": "SCI-20261101-AB-01"})
+    invalid = valid.model_copy(update={"id": "999", "simulated_duration": "NaN"})
+    return TimetableModel(
+        id=1, name="Duration validation", start_date="2026-12-02",
+        end_date="2026-12-02", proposals=[valid, invalid],
+        created_by="tester", source="OPT API: 2026-12-02 to 2026-12-02; states: approved",
+    )
+
+
+@pytest.mark.parametrize("scheduler", ["ga", "heuristic"])
+@pytest.mark.parametrize("all_invalid", [False, True])
+def test_invalid_duration_is_reported(
+    duration_timetable: TimetableModel, scheduler: str, all_invalid: bool, monkeypatch,
+):
+    """Report exclusions in either scheduler and fail clearly if none remain."""
+    timetable = duration_timetable
+    valid, invalid = timetable.proposals
+    globals_mock, ga_mock = Mock(), Mock()
+    ga_mock.return_value.run.return_value.schedules = [
+        timetable_generator.proposal_model_to_proposal(valid)
+    ]
+    monkeypatch.setattr(timetable_generator, "update_global_vars", globals_mock)
+    monkeypatch.setattr(timetable_generator, "Genetic_Algorithm", ga_mock)
+    if all_invalid:
+        timetable.proposals = [invalid]
+
+    def run():
+        if scheduler == "ga":
+            return generate_timetable(timetable.id, timetable.name, timetable)
+        return timetable_to_observation_blocks(timetable)
+
+    if all_invalid:
+        with pytest.raises(ValueError, match="No valid observations remain") as error:
+            run()
+        message = str(error.value)
+        globals_mock.assert_not_called()
+        ga_mock.assert_not_called()
+    else:
+        result = run()
+        if scheduler == "ga":
+            assert [p.id for p in result.proposals] == [valid.id]
+            assert result.source == timetable.source
+            assert len(globals_mock.call_args.kwargs["proposals"]) == 1
+            message = result.info
+        else:
+            assert [b.proposal_model.id for b in result] == [valid.id]
+            message = timetable.info
+    assert f"Excluded observation {invalid.id}" in message
+    assert "simulated_duration='NaN'" in message
+
+
+def test_heuristic_does_not_drop_invalid_preserved_observation(
+    duration_timetable: TimetableModel,
+):
+    """Fail instead of freeing an invalid observation's already occupied time."""
+    invalid = duration_timetable.proposals[1]
+    invalid.scheduled_start_datetime = "2026-12-02T01:00:00Z"
+    with pytest.raises(ValueError, match=f"Cannot preserve observation {invalid.id}") as error:
+        timetable_to_observation_blocks(duration_timetable)
+    assert "simulated_duration='NaN'" in str(error.value)
