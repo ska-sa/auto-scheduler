@@ -562,6 +562,21 @@ def get_unscheduled_reasons(
     observation_id: str,
     user: dict = Depends(get_current_user)
 ) -> list[UnscheduledReasonRange]:
+    
+    timetable = db.get_timetable(timetable_id=timetable_id, created_by=get_user_display_name(user))
+
+    if not timetable:
+        raise HTTPException(status_code=404, detail="Timetable not found")
+
+    observation = next((p for p in timetable.proposals if p.id == observation_id), None)
+
+    if not observation:
+        raise HTTPException(status_code=404, detail="Observation not found")
+
+    if observation.scheduled_start_datetime:
+        raise HTTPException(status_code=409, detail="Observation is scheduled")
+
+    # return observation.model_dump()
     raise HTTPException(status_code=501)
 
 @app.route('/api/v1/health')
