@@ -17,7 +17,7 @@ import calendar
 from starlette.middleware.sessions import SessionMiddleware
 
 from .models.proposal import Proposal
-from .models.unscheduled_reason import UnscheduledReason
+from .models.unscheduled_reason import UnscheduledReasonRange
 from .auth import router as auth_router
 from .dependencies import RequireRole, get_current_user
 
@@ -558,9 +558,11 @@ def get_lst_windows_utilization(
     dependencies=[Depends(RequireRole(TIMETABLE_READ))],
 )
 def get_unscheduled_reasons(
-    timetable_id: int, observation_id: str, user: dict = Depends(get_current_user)
-) -> list[tuple[datetime, UnscheduledReason]]:
-    raise HTTPException(status_Code=501)
+    timetable_id: int,
+    observation_id: str,
+    user: dict = Depends(get_current_user)
+) -> list[UnscheduledReasonRange]:
+    raise HTTPException(status_code=501)
 
 @app.route('/api/v1/health')
 def health_route():

@@ -1,4 +1,7 @@
+from datetime import datetime
 from enum import IntEnum
+
+from pydantic import BaseModel
 
 
 class UnscheduledReason(IntEnum):
@@ -21,3 +24,14 @@ class UnscheduledReason(IntEnum):
     BUSY = 12
     HELD_BACK = 13
     NO_GAP = 14
+
+
+class UnscheduledReasonRange(BaseModel):
+    """Represents a continuous range of timeslots that share an unscheduled reason.
+    If a reason is related to another observation (e.g. a clash) the id of that observation
+    goes in `related_observation_id`."""
+
+    reason: UnscheduledReason
+    start_datetime: datetime
+    end_datetime: datetime
+    related_observation_id: str | None = None
