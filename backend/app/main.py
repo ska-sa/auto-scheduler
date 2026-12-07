@@ -35,7 +35,7 @@ from .utils.timetable_generator import (
     regenerate_timetable,
 )
 from .utils.utilization_calculator import calculate_lst_windows_utilization
-from .heuristics.main import schedule_observations
+from .heuristics.main import get_unscheduled_observation_reasons, schedule_observations
 from .observation_api import get_observations
 
 
@@ -576,7 +576,19 @@ def get_unscheduled_reasons(
     if observation.scheduled_start_datetime:
         raise HTTPException(status_code=409, detail="Observation is scheduled")
 
-    # return observation.model_dump()
+    # Check that observation duration is valid
+    try:
+        duration = float(observation.simulated_duration)
+    except ValueError:
+        duration = 0
+
+    if duration <= 0:
+        raise HTTPException(status_code=400, detail="Observation has invalid duration")
+
+    unscheduled_reasons = get_unscheduled_observation_reasons(timetable, observation)
+
+    # return unscheduled_reasons
+
     raise HTTPException(status_code=501)
 
 @app.route('/api/v1/health')
