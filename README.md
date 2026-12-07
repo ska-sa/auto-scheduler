@@ -269,7 +269,7 @@ erDiagram
         string is_public "Yes | No"
         string scheduling_method "genetic_algorithm | simple heuristics"
         string status "pending | completed | failed"
-        string info "Failure or excluded observation details"
+        string info "Failure or status message"
         string created_by "Creator display name"
         string source "CSV filenames or OPT query details"
         string date_created

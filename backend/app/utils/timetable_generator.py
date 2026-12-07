@@ -1,4 +1,3 @@
-import logging
 from datetime import date
 
 from ..models.proposal import Proposal
@@ -12,8 +11,6 @@ from ..utils.conversion import (
 )
 from ..ga.main import Individual, Timetable, Genetic_Algorithm
 from katmlutils.utils import parse_time, update_global_vars
-
-logger = logging.getLogger(__name__)
 
 
 def proposal_model_to_proposal(proposal_model: ProposalModel) -> Proposal:
@@ -76,7 +73,7 @@ def generate_timetable(
     create_timetable: CreateTimetableModel,
     current_time: str = "",
 ) -> TimetableModel:
-    """Generate a timetable and record excluded observations in its info field.
+    """Generate a timetable using a genetic algorithm.
 
     Args:
         timetable_id (int): The unique identifier for the generated timetable.
@@ -88,21 +85,15 @@ def generate_timetable(
         TimetableModel: The generated timetable.
 
     Raises:
-        ValueError: If every observation fails conversion.
+        ValueError: If an observation cannot be converted for scheduling.
     """
     proposals: list[Proposal] = []
-    warnings: list[str] = []
     for p_model in create_timetable.proposals:
         try:
             p = proposal_model_to_proposal(p_model)
             proposals.append(p)
         except (ValueError, TypeError, OverflowError) as exc:
-            message = f"Excluded observation {p_model.id} ({p_model.proposal_id}): {exc}"
-            logger.warning(message)
-            warnings.append(message)
-
-    if not proposals and warnings:
-        raise ValueError("No valid observations remain. " + "\n".join(warnings))
+            raise ValueError(f"Observation {p_model.id} ({p_model.proposal_id}): {exc}") from exc
 
     # TODO: Remove this function by passing data to the GA directly instead of using global variables
     start_date = date.fromisoformat(create_timetable.start_date)
@@ -132,7 +123,6 @@ def generate_timetable(
         source=create_timetable.source,
         date_created=create_timetable.date_created,
         date_modified=current_time,
-        info="\n".join(warnings),
     )
 
     return generated_timetable
