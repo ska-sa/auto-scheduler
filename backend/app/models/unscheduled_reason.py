@@ -1,0 +1,23 @@
+from enum import IntEnum
+
+
+class UnscheduledReason(IntEnum):
+    """Represents the reason an observation wasn't scheduled."""
+
+    # Constraints (not reliant on other observations)
+    PREFERRED_DATES = 1
+    LST_WINDOW_TOO_NARROW = 2
+    LST_WINDOW = 3
+    NIGHT_OBSERVATION = 4
+    SUNRISE_SUNSET = 5
+    PAST_END = 6
+    UNAVAILABLE = 7
+    NO_TIME_FOR_BUILD = 8
+    NO_TIME_FOR_PHASE_UP = 9
+    NO_TIME_FOR_BUILD_AND_PHASE_UP = 10
+
+    # Schedule issues (only occur when observations interfere with each other)
+    HIGHER_RANKED = 11
+    BUSY = 12
+    HELD_BACK = 13
+    NO_GAP = 14
