@@ -244,7 +244,8 @@ export class TimetablesComponent implements OnInit, OnDestroy {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
 
-    this.csvErrorTimetableId = null;
+    this.csvError = '';
+    this.csvErrorTimetableId = timetableId;
 
     if (!file) {
       this.csvError = 'Please upload a CSV file.';
@@ -278,14 +279,24 @@ export class TimetablesComponent implements OnInit, OnDestroy {
         }
       return;
     }
-    const schedulableProposals = proposals.filter(proposal =>
-      getProposalSchedulability(
+    const warnings: string[] = [];
+    const schedulableProposals = proposals.filter(proposal => {
+      const result = getProposalSchedulability(
         proposal,
         timetable.start_date,
         timetable.end_date,
-      ).schedulable
-    );
-    if (schedulableProposals.length === 0) return;
+      );
+      if (!result.schedulable) {
+        warnings.push(`Excluded observation ${proposal.id} (${proposal.proposal_id}): ${Object.values(result.reasons).join(' ')}`);
+      }
+      return result.schedulable;
+    });
+    this.csvError = warnings.join('\n');
+    this.csvErrorTimetableId = timetableId;
+    if (schedulableProposals.length === 0) {
+      this.csvError ||= 'No observations available to add.';
+      return;
+    }
 
     const timetablesModel: TimetableModel = {
       id: timetable.id,
