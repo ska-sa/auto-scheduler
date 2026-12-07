@@ -58,7 +58,7 @@
               type="button"
               (click)="showUploadOptions = !showUploadOptions"
               [attr.aria-expanded]="showUploadOptions"
-              [disabled]="isLoading || isReadingCsv"
+              [disabled]="isLoading || isReadingCsv || isLoadingObservations"
             >
               Method
             </button>
@@ -68,7 +68,7 @@
                 <button
                   class="dropdown-item"
                   type="button"
-                  [disabled]="isLoading || isReadingCsv"
+                  [disabled]="isLoading || isReadingCsv || isLoadingObservations"
                   (click)="selectCsvUpload(); fileInput.click()"                >
                   Upload CSV file
                 </button>
@@ -95,7 +95,7 @@
             hidden
             (change)="handleCsvUpload($event)"
             (cancel)="generateTimetableForm.get('proposalCsv')?.markAsTouched()"
-            [disabled]="isLoading || isReadingCsv"
+            [disabled]="isLoading || isReadingCsv || isLoadingObservations"
           />
 
           @if (showCsvUpload) {
@@ -229,18 +229,13 @@
                         : 'Load observations'
                   }}
               </button>
-              <span class="ms-2" role="status">
-                @if (observationsLoaded && !isLoadingObservations && !observationApiForm.invalid) {
-                  <span class="badge text-bg-success">
-                    <i class="fas fa-check me-1" aria-hidden="true"></i>
-                    Observations loaded
-                  </span>
-                }
-              </span>
-
               @if (observationApiError) {
-                <div class="alert alert-danger small mt-2" role="alert">
+                <div #formErrors class="alert alert-danger small mt-2 p-2" role="alert" tabindex="-1">
                   {{ observationApiError }}
+                </div>
+              } @else if (observationsLoaded && !isLoadingObservations) {
+                <div class="alert alert-success small mt-2 p-2" role="status">
+                  {{ proposals.length }} observations loaded successfully.
                 </div>
               }
             </div>
@@ -263,6 +258,7 @@
             (click)="step1Next()"
             [disabled]="
               generateTimetableForm.invalid ||
+              proposals.length === 0 ||
               isLoading ||
               isReadingCsv ||
               (showObservationApi
@@ -436,6 +432,16 @@
                       />
                   }
                 </div>
+                @if (isHighlighted(i)) {
+                  <div class="col-12 mt-2">
+                    <div class="alert alert-danger small p-2 mb-0" role="alert">
+                      Observation {{ p.id }} will be excluded:
+                      @for (reason of isSchedulable(i).reasons | keyvalue; track reason.key) {
+                        <span class="d-block">{{ $index + 1 }}. {{ reason.value }}</span>
+                      }
+                    </div>
+                  </div>
+                }
               </div>
             }
             <div class="row mt-2">
@@ -448,13 +454,18 @@
               </div>
             </div>
           </div>
+          @if (selectedObservationCount === 0) {
+            <div #formErrors class="alert alert-danger mt-2" role="alert" tabindex="-1">
+              No valid observations are selected. Select a valid observation, or change the import or timetable dates.
+            </div>
+          }
           @if (step === 3) {
             <div class="text-end">
               <button type="button" class="btn btn-outline-secondary me-2" (click)="back()" [disabled]="isLoading ">
                 <i class="fa fa-arrow-left"></i> Back
               </button>
               <button type="button" class="btn btn-primary" (click)="step3Next()"
-                [disabled]="isLoading || isReadingCsv">
+                [disabled]="isLoading || isReadingCsv || isLoadingObservations || selectedObservationCount === 0">
                 Next <i class="fa fa-arrow-right ms-2"></i>
               </button>
             </div>
@@ -496,7 +507,7 @@
                   <i class="fa fa-arrow-left"></i> Back
                 </button>
                 <button type="submit" class="btn btn-success"
-                  [disabled]="isLoading|| isReadingCsv">
+                  [disabled]="isLoading || isReadingCsv || isLoadingObservations || selectedObservationCount === 0">
                   <i class="fa-solid fa-wand-magic-sparkles"></i> Generate
                 </button>
               </div>

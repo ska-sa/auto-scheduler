@@ -201,9 +201,9 @@ export function getProposalSchedulability(
     return { schedulable: true, reasons };
   }
 
-  if (proposal.simulated_duration <= 0) {
-    reasons['ZERO_DURATION'] =
-      `Simulated duration cannot be zero or negative. Value: ${proposal.simulated_duration}`;
+  if (!Number.isFinite(proposal.simulated_duration) || proposal.simulated_duration <= 0) {
+    reasons['INVALID_DURATION'] =
+      `Simulated duration must be a finite number greater than zero. Value: ${proposal.simulated_duration}`;
   }
 
   const starts = proposal.preferred_dates_start_date || [];
