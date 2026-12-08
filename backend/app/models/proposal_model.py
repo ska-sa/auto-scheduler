@@ -25,3 +25,4 @@ class ProposalModel(BaseModel):
     scheduled_start_datetime: str
     build_time: int = 0
     phase_up_time: int = 0  # Seconds; zero when phase-up is not required.
+    scheduling_run: int | None = None  # Heuristic run it was scheduled in, or added in if unscheduled; None if never heuristic-scheduled.

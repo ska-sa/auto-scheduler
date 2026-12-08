@@ -693,6 +693,7 @@ class AutoSchedulerEnv(gym.Env):
                 build_time=self.subarray_build_time * 60 if self.has_build_time[idx] else 0,
                 phase_up_time=self.phase_up_times[idx],
                 scheduled_start_datetime=self.get_scheduled_start_time(idx),
+                scheduling_run=block.proposal_model.scheduling_run,
             )
             for idx, block in enumerate(self.blocks)
         ]
