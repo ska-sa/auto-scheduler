@@ -1,4 +1,5 @@
 import { ProposalModel } from './proposal-model';
+import { ResourceAvailability } from './resource-availability-model';
 import { TimetableVisibility } from './timetable-visibility';
 import { UnavailableTimeModel } from './unavailable-time-model';
 
@@ -17,4 +18,5 @@ export interface TimetableModel {
     date_created?: string;
     date_modified?: string;
     info?: string;
+    resource_availability: ResourceAvailability;
 }

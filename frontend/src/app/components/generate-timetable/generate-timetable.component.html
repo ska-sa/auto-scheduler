@@ -248,6 +248,234 @@
 
         </div>
 
+        <!-- Resource Availability -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+
+          <div class="card-header bg-white border-0 p-3">
+
+            <button
+              type="button"
+              class="btn w-100 p-0 border-0 bg-transparent text-start"
+              (click)="isResourceExpanded = !isResourceExpanded"
+              [attr.aria-expanded]="isResourceExpanded"
+              aria-controls="resourceAvailability"
+            >
+
+              <div class="d-flex justify-content-between align-items-center">
+
+                <div>
+                  <h6 class="fw-semibold mb-1">
+                    Resource Availability
+                  </h6>
+
+                  <small class="text-muted d-block">
+                    Update telescope resources
+                  </small>
+                </div>
+
+                <div class="d-flex align-items-center gap-3">
+
+                  <span class="badge bg-light text-primary">
+                    Saved defaults
+                  </span>
+
+                  <i 
+                  class="fas fa-chevron-down collapse-icon"
+                  [class.rotated]="isResourceExpanded"
+                  ></i>
+
+                </div>
+
+              </div>
+
+            </button>
+
+          </div>
+
+          <!-- Collapsible Content -->
+          <div
+           id="resourceAvailability"
+           [class.d-none]="!isResourceExpanded"
+          >
+
+          <div class="card-body border-top p-4">
+
+            @if (isLoadingDefaults) {
+              <div class="text-center py-3">
+                <div class="spinner-border spinner-border-sm"></div>
+                <span class="ms-2 text-muted">
+                  Loading resource configuration...
+                </span>
+              </div>
+            } @else {
+
+            <form [formGroup]="resourceForm">
+
+              <!-- Override toggle -->
+              <div class="d-flex justify-content-between
+                          align-items-center mb-4">
+
+                <div>
+                  <h6 class="fw-semibold mb-1">
+                    Scheduling configuration
+                  </h6>
+
+                  <small class="text-muted">
+                    Use saved defaults or customise this run.
+                  </small>
+                </div>
+
+                <div class="form-check form-switch">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    id="resourceOverride"
+                    [checked]="useRunOverrides"
+                    (change)="toggleResourceOverrides(
+                      $any($event.target).checked
+                    )"
+                  />
+
+                  <label
+                    class="form-check-label small"
+                    for="resourceOverride"
+                  >
+                    Override defaults
+                  </label>
+                </div>
+
+              </div>
+
+              <!-- Instrument Pool Resources -->
+              <div class="mb-4">
+
+                <label class="form-label fw-semibold">
+                  Instrument Pool Resources
+                </label>
+
+                <div class="row">
+
+                  @for (
+                    resource of instrumentResources;
+                    track resource
+                  ) {
+                    <div class="col-md-4 mb-2">
+
+                      <div class="form-check">
+
+                        <input
+                          class="form-check-input"
+                          type="checkbox"
+                          [id]="'resource-' + resource"
+                          [checked]="resourceForm.value
+                            .instrument_pool_resources
+                            ?.includes(resource)"
+                          [disabled]="!useRunOverrides"
+                          (change)="onResourceChange(
+                            resource,
+                            $event
+                          )"
+                        />
+
+                        <label
+                          class="form-check-label"
+                          [for]="'resource-' + resource"
+                        >
+                          {{ resource }}
+                        </label>
+
+                      </div>
+
+                    </div>
+                  }
+
+                </div>
+
+              </div>
+
+              <!-- Minimum Antennas -->
+              <div class="mb-4">
+
+                <label class="form-label fw-semibold">
+                  Minimum Antennas
+                </label>
+
+                <input
+                  type="number"
+                  class="form-control"
+                  formControlName="minimum_antennas"
+                  min="1"
+                  max="64"
+                  [readonly]="!useRunOverrides"
+                />
+
+                @if (
+                  resourceForm.get('minimum_antennas')?.invalid &&
+                  resourceForm.get('minimum_antennas')?.touched
+                ) {
+                  <small class="text-danger">
+                    Enter a valid antenna count between 1 and 64.
+                  </small>
+                }
+
+              </div>
+
+              <!-- Instrument Band -->
+              <div class="mb-4">
+
+                <label class="form-label fw-semibold">
+                  Instrument Band
+                </label>
+
+                <select
+                  class="form-select"
+                  formControlName="instrument_band"
+                >
+                  @for (band of instrumentBands; track band) {
+                    <option [value]="band">
+                      {{ band }}
+                    </option>
+                  }
+                </select>
+
+              </div>
+
+              <!-- Actions -->
+              <div class="d-flex justify-content-between
+                          align-items-center flex-wrap gap-2">
+
+                <small class="text-muted">
+                  @if (useRunOverrides) {
+                    Changes apply to this scheduling run only.
+                  } @else {
+                    Using your saved resource defaults.
+                  }
+                </small>
+
+                @if (useRunOverrides) {
+
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary rounded-pill"
+                    [disabled]="resourceForm.invalid || isSavingDefaults"
+                    (click)="saveResourceDefaults()"
+                  >
+                    Save as defaults
+                  </button>
+
+                }
+
+              </div>
+
+            </form>
+            }
+
+          </div>
+
+        </div>
+
+        </div>
+
       </div>
       <div class="d-flex justify-content-between align-items-end w-100 flex-wrap">
 
@@ -376,7 +604,7 @@
         @if (step === 2) {
             <div class="text-end">
               <button type="button" class="btn btn-outline-secondary me-2" (click)="back()" [disabled]="isLoading">
-                <i class="fa fa-arrow-left"></i> Back
+                <i class="fa fa-arrow-right"></i> Back
               </button>
               <button type="button" class="btn btn-primary" (click)="step2Next()">
                 Next <i class="fa fa-arrow-right ms-2"></i>

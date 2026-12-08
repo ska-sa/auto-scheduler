@@ -127,6 +127,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
             date_modified: td.date_modified,
             status: td.status || "pending",
             info: td.info,
+            resource_availability: td.resource_availability,
           };
 
           this.timetables.push(newTimetable);
@@ -301,6 +302,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
       date_created: timetable.date_created,
       date_modified: timetable.date_modified,
       status: timetable.status,
+      resource_availability: timetable.resource_availability,
     };
     this.isLoading = true;
     this.timetableService.addObservationsToTimetable(timetableId, timetablesModel, csvFilename).pipe(
@@ -343,6 +345,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
       date_created: timetable.date_created,
       date_modified: timetable.date_modified,
       status: timetable.status,
+      resource_availability: timetable.resource_availability,
     };
     this.isLoading = true;
     this.timetableService.rerunTimetable(timetablesModel).subscribe({

@@ -24,3 +24,11 @@
 .unschedulable-proposal:hover {
   background-color: #f8d7da;
 }
+.collapse-icon {
+  transition: transform 0.25s ease;
+  color: #6c757d;
+}
+
+.collapse-icon.rotated {
+  transform: rotate(180deg);
+}

@@ -199,6 +199,26 @@ async def observations(
             detail="OPT returned an error.",
         ) from exc
 
+@app.get(
+    f"{router_url_prefix.rstrip('/')}/resource-defaults",
+    dependencies=[Depends(RequireRole(TIMETABLE_CREATE))],
+    status_code=status.HTTP_202_ACCEPTED,
+)
+def get_resource_defaults():
+    return {
+        "instrument_pool_resources": [],
+        "minimum_antennas": 58,
+        "instrument_band": []
+    }
+
+@app.put(
+    f"{router_url_prefix.rstrip('/')}/resource-defaults",
+    dependencies=[Depends(RequireRole(TIMETABLE_CREATE))],
+    status_code=status.HTTP_202_ACCEPTED,
+)
+def update_resource_defaults(configuration: dict[str, Any]):
+    return configuration
+
 @app.post(
     router_url_prefix,
     dependencies=[Depends(RequireRole(TIMETABLE_CREATE))],

@@ -12,7 +12,7 @@ import { UnavailableTime } from '../../interfaces/unavailable-time';
 import { AuthService } from '../../services/auth.service';
 import { customRepeatLabel, generateRepeatedUnavailableTimes, UnavailableTimeGenerator } from '../../interfaces/unavailable-time-generator';
 import { environment } from '../../../environments/environment';
-
+import { ResourceAvailability } from '../../interfaces/resource-availability-model';
 const DEFAULT_SCHEDULING_METHOD = 'reinforcement_learning';
 
 interface CustomRepeatDraft {
@@ -56,10 +56,79 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
 
   unavailableTimeGenerators: UnavailableTimeGenerator[] =
     Object.values(this.unavailableTimePresets).map(p => this.cloneUnavailableTimePreset(p));
+  
+  // resource availability 
+  resourceDefaults: ResourceAvailability = {
+    instrument_pool_resources: [],
+    minimum_antennas: 58,
+    instrument_band: 'l'
+  }
+
+  useRunOverrides = false;
+  isLoadingDefaults = false;
+  isSavingDefaults = false;
+  isResourceExpanded = false;
+
+  instrumentResources = [
+    'APSUSE_1',
+    'APSUSE_2',
+    'APSUSE_3',
+    'APSUSE_4',
+    'BLUSE_1',
+    'BLUSE_2',
+    'BLUSE_3',
+    'BLUSE_4',
+    'CBF_1',
+    'CBF_2',
+    'CBF_3',
+    'CBF_4',
+    'CBF_DEV_1',
+    'CBF_DEV_2',
+    'CBF_DEV_3',
+    'CBF_DEV_4',
+    'CBF_PLUS_DEV_1',
+    'CBF_PLUS_DEV_2',
+    'CBF_PLUS_DEV_3',
+    'CBF_PLUS_DEV_4',
+    'FBFUSE_1',
+    'FBFUSE_2',
+    'FBFUSE_3',
+    'FBFUSE_4',
+    'TUSE_1',
+    'TUSE_2',
+    'TUSE_3',
+    'TUSE_4',
+    'PTUSE_1',
+    'PTUSE_2',
+    'PTUSE_3',
+    'PTUSE_4',
+    'SDP_1',
+    'SDP_2',
+    'SDP_3',
+    'SDP_4',
+    'X089',
+    'E017',
+    'E018',
+    'E107',
+    'E110',
+    'E115',
+    'E116',
+    'E117',
+    'E118',
+    'E119',
+    'E121'
+  ];
+  instrumentBands = [
+    'l',
+    's',
+    'u'
+  ];
 
   // reactive form
   generateTimetableForm: FormGroup;
   observationApiForm: FormGroup;
+  resourceForm: FormGroup;
+
 
 
   // UI state
@@ -126,6 +195,28 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       validators: [this.dateRangeValidator]
     });
 
+    this.resourceForm = this.fb.nonNullable.group({
+      instrument_pool_resources: [
+        [] as string[], Validators.required
+      ],
+      minimum_antennas: [
+        {
+          value: 58,
+          disabled: !this.useRunOverrides
+        }, 
+        [
+          Validators.required, 
+          Validators.min(1), 
+          Validators.max(64)
+        ]
+      ],
+      instrument_band: [
+        'l',
+        Validators.required
+      ]
+
+    });
+
     // Add scheduling method control separately (not nested) so it's visible in step 3
     this.generateTimetableForm.addControl('schedulingMethod', this.fb.control(DEFAULT_SCHEDULING_METHOD, Validators.required));
   }
@@ -142,6 +233,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
         || user.email
         || 'Unknown user';
     });
+    this.loadResourceDefaults();
 
     // Recompute remainingHours whenever startDate/endDate changes
     this.formChangesSub = this.generateTimetableForm.valueChanges.subscribe(() => {
@@ -353,6 +445,91 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     if (this.fileInput?.nativeElement) this.fileInput.nativeElement.value = '';
     this.generateTimetableForm.patchValue({ proposalCsv: null });
   }
+  /* -------------------------
+    Resource Availability
+  ------------------------- */
+  loadResourceDefaults(): void {
+    this.isLoadingDefaults = true;
+
+    this.timetableService.getResourcesDefaults().subscribe({
+      next: (defaults) => {
+        this.resourceDefaults = defaults;
+        this.resourceForm.patchValue(defaults);
+        this.useRunOverrides = false;
+        this.isLoadingDefaults = false;
+      },
+      error: (error) => {
+        console.error('Failed to load resource defaults', error);
+        this.isLoadingDefaults = false;
+      }
+    });
+  }
+
+  toggleResourceOverrides(enabled: boolean): void {
+    this.useRunOverrides = enabled;
+
+    const controls = [
+      'minimumAntennas',
+      'instrumentPoolResources',
+      'instrumentBand'
+    ];
+
+    controls.forEach(controlName => {
+      const control = this.generateTimetableForm.get(controlName);
+
+      if (enabled) {
+        control?.enable();
+      } else {
+        control?.disable();
+      }
+    });
+  }
+
+  saveResourceDefaults(): void {
+    if (this.resourceForm.invalid) {
+      this.resourceForm.markAllAsTouched();
+      return;
+    }
+
+    this.isSavingDefaults = true;
+
+    const configuration = this.resourceForm.getRawValue() as ResourceAvailability;
+
+  this.timetableService.saveResourcesDefaults(configuration).subscribe({
+    next: (savedDefaults) => {
+      this.resourceDefaults = savedDefaults;
+      this.resourceForm.patchValue(savedDefaults);
+      this.useRunOverrides = false;
+      this.isSavingDefaults = false;
+    },
+    error: (error) => {
+      console.error('Failed to save resource defaults', error);
+      this.isSavingDefaults = false;
+    }
+  });
+  }
+
+  onResourceChange(resource: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+
+    const control = this.resourceForm.get(
+      'instrument_pool_resources'
+    );
+
+    const selectedResources: string[] = control?.value ?? [];
+
+    if (checked) {
+      control?.setValue([...selectedResources, resource]);
+    } else {
+      control?.setValue(
+        selectedResources.filter(item => item !== resource)
+      );
+    }
+
+    control?.markAsDirty();
+    control?.markAsTouched();
+  }
+  
 
   /* -------------------------
      Selection helpers
@@ -652,6 +829,17 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     const startDate = this.generateTimetableForm.get('startDate')?.value;
     const endDate = this.generateTimetableForm.get('endDate')?.value;
     let unavailableTimes: UnavailableTime[] = [];
+
+    // build resource availibility
+    if (this.resourceForm.invalid) {
+      this.resourceForm.markAllAsTouched();
+      return;
+    }
+    const resourceConfiguration: ResourceAvailability =
+      this.useRunOverrides
+        ? this.resourceForm.getRawValue() as ResourceAvailability
+        : this.resourceDefaults;
+
     
     // Generate unavailable times from the UI generators
     for (const generator of this.unavailableTimeGenerators) {
@@ -670,7 +858,10 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       created_by: this.createdBy,
       csv_filename: this.generateTimetableForm.get('proposalCsv')?.value?.name ?? '',
       status: "pending",
-    };
+      resource_availability: this.useRunOverrides
+        ? this.resourceForm.getRawValue()
+        : this.saveResourceDefaults
+        };
 
     // call backend
     this.timetableService.postTimetable(timetableData).subscribe({
