@@ -284,6 +284,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
         proposal,
         timetable.start_date,
         timetable.end_date,
+        timetable.resource_availability,
       ).schedulable
     );
     if (schedulableProposals.length === 0) return;

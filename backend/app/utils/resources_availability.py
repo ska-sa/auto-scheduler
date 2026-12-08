@@ -5,16 +5,13 @@ from ..models.resources import ResourceAvailability
 
 def available_resources() -> ResourceAvailability:
     instrument_resources = [
-        'APSUSE_1', 'APSUSE_2', 'APSUSE_3', 'APSUSE_4',
-        'BLUSE_1', 'BLUSE_2', 'BLUSE_3', 'BLUSE_4',
-        'CBF_1', 'CBF_2', 'CBF_3', 'CBF_4',
-        'CBF_DEV_1', 'CBF_DEV_2', 'CBF_DEV_3', 'CBF_DEV_4',
-        'CBF_PLUS_DEV_1', 'CBF_PLUS_DEV_2',
-        'CBF_PLUS_DEV_3', 'CBF_PLUS_DEV_4',
-        'FBFUSE_1', 'FBFUSE_2', 'FBFUSE_3', 'FBFUSE_4',
-        'TUSE_1', 'TUSE_2', 'TUSE_3', 'TUSE_4',
-        'PTUSE_1', 'PTUSE_2', 'PTUSE_3', 'PTUSE_4',
-        'SDP_1', 'SDP_2', 'SDP_3', 'SDP_4',
+        'APSUSE',
+        'BLUSE',
+        'CBF',
+        'FBFUSE',
+        'TUSE',
+        'PTUSE',
+        'SDP',
         'X089', 'E017', 'E018', 'E107', 'E110',
         'E115', 'E116', 'E117', 'E118', 'E119', 'E121'
     ]
