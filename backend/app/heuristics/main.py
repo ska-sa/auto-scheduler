@@ -135,6 +135,15 @@ def schedule_observations(request: ScheduleRequest) -> TimetableModel:
         except (ValueError, AttributeError):
             start_date = datetime.datetime.now()
     
+    # Calculate how many times more observations have been added
+    previous_runs = [p.scheduling_run for p in request.timetable.proposals if p.scheduling_run is not None]
+    current_run = max(previous_runs, default=0) + 1
+
+    # Then assign all observations added in this recent run the most recent run number
+    for proposal in request.timetable.proposals:
+        if proposal.scheduling_run is None:
+            proposal.scheduling_run = 0 if proposal.scheduled_start_datetime.strip() else current_run
+
     # Convert timetable to observation blocks
     try:
         observation_blocks = timetable_to_observation_blocks(request.timetable)
@@ -207,6 +216,10 @@ def schedule_observations(request: ScheduleRequest) -> TimetableModel:
     timetable_model = request.timetable
     timetable_model.proposals = env.export_schedule(request.timetable.id)
     
+    for idx, proposal in enumerate(timetable_model.proposals):
+        if env.block_schedule_statuses[idx] == 1 and idx not in env._scheduled_idxs:
+            proposal.scheduling_run = current_run
+
     env.close()
     
     return timetable_model
