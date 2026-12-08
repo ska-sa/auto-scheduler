@@ -230,7 +230,8 @@ def get_unscheduled_observation_reasons(timetable: TimetableModel, observation: 
         subarray_build_time=30,
 
         render_mode='not_human',
-        unavailable_times=to_unavailable_times(unavailable_time_models=timetable.unavailable_times, start_date=start_date)
+        unavailable_times=to_unavailable_times(unavailable_time_models=timetable.unavailable_times, start_date=start_date),
+        track_constraint_reasons=True,
     )
     
-    pass
+    return env.get_constraint_reasons()

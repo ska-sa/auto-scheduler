@@ -9,7 +9,7 @@ import pandas as pd
 
 from katmlutils.utils import get_UTC_sunrise_sunset_times, lst_to_utc
 
-from ..models.unscheduled_reason import UnscheduledReason
+from ..models.unscheduled_reason import UnscheduledReason, UnscheduledReasonRange
 
 from .data_models import ObservationBlock, UnavailableTime, ProposalModel
 from ..utils import build_block, phase_up
@@ -707,6 +707,44 @@ class AutoSchedulerEnv(gym.Env):
                 return format_utc_datetime(self.start_date + datetime.timedelta(minutes=int(np.where(self.schedule_grid[block_idx] == self.ScheduleType.OBSERVATION.value)[0][0]*self.minutes_per_slot)))
         else:
             return ""
+
+    def get_constraint_reasons(self, block_idx: int = 0) -> list[UnscheduledReasonRange] | None:
+        """Get the reasons an observation block can't start at each timeslot, grouped into ranges of consecutive timeslots with the same reason.
+
+        Args:
+            block_idx (int, optional): The observation block to get the reasons for. Defaults to 0.
+
+        Returns:
+            list[UnscheduledReasonRange] | None: The ranges of timeslots that have a reason, in order. Timeslots that are valid starts are left out. None if the environment wasn't created with track_constraint_reasons.
+        """
+        if not self.track_constraint_reasons:
+            return None
+
+        grouped_reasons: list[UnscheduledReasonRange] = []
+
+        reasons = self.constraint_reasons[block_idx].tolist()
+
+        current_range_start = 0
+
+        for i in range(1, self.num_slots + 1):
+            if i >= self.num_slots or reasons[i] != reasons[current_range_start]:
+                if reasons[current_range_start] != 0:
+                    start_datetime = self.start_date + datetime.timedelta(minutes=self.minutes_per_slot * current_range_start)
+                    end_datetime = self.start_date + datetime.timedelta(minutes=self.minutes_per_slot * i)
+
+                    # Set timezones for datetimes
+                    start_datetime = start_datetime.replace(tzinfo=datetime.timezone.utc)
+                    end_datetime = end_datetime.replace(tzinfo=datetime.timezone.utc)
+
+                    grouped_reasons.append(UnscheduledReasonRange(
+                        reason=reasons[current_range_start],
+                        start_datetime=start_datetime,
+                        end_datetime=end_datetime,
+                    ))
+
+                current_range_start = i
+
+        return grouped_reasons
 
     gym.register(
         id='SKAScheduling-v1',
