@@ -4,6 +4,7 @@ import { ProposalModel } from './interfaces/proposal-model';
 import { UnavailableTime } from './interfaces/unavailable-time';
 import { UnavailableTimeModel } from './interfaces/unavailable-time-model';
 import Papa from 'papaparse';
+import { ResourceAvailability } from './interfaces/resource-availability-model';
 
 type CsvRow = Record<string, unknown>;
 
@@ -194,6 +195,7 @@ export function getProposalSchedulability(
   proposal: Proposal | undefined,
   startDate?: string | Date | null,
   endDate?: string | Date | null,
+  resources_availability?: ResourceAvailability | undefined,
 ) {
   const reasons: Record<string, string> = {};
 
@@ -205,7 +207,74 @@ export function getProposalSchedulability(
     reasons['ZERO_DURATION'] =
       `Simulated duration cannot be zero or negative. Value: ${proposal.simulated_duration}`;
   }
+  if (
+    resources_availability &&
+    proposal.minimum_antennas > resources_availability.minimum_antennas
+  ) {
+      reasons['INSUFFICIENT_ANTENNAS'] = (
+        `Proposal requires at least ${proposal.minimum_antennas} antennas, ` +
+        `but the configured minimum is ${resources_availability.minimum_antennas}.`
+      )
+    }
+  if (resources_availability && proposal.instrument_pool_resources) {
+    const proposalResources = new Set(
+      proposal.instrument_pool_resources
+        .split(',')
+        .map(resource => resource.toLowerCase().trim())
+        .filter(resource => resource.length > 0)
+    );
 
+
+    const availableResources = new Set(
+      resources_availability.instrument_pool_resources.map(
+        resource => resource.toLowerCase().trim()
+      )
+    );
+
+    const unavailableResources = [...proposalResources].filter(
+      resource => !availableResources.has(resource)
+    );
+
+    if (unavailableResources.length > 0) {
+      reasons['UNAVAILABLE_INSTRUMENT_POOL_RESOURCES'] =
+        `Proposal requires unavailable instrument pool resources: ` +
+        `'${unavailableResources.join(', ')}'. ` +
+        `Available resources are '${[...availableResources].join(', ')}'.`;
+    }
+  
+  }
+  if (resources_availability && proposal.instrument_band) {
+
+    const proposalBands = new Set(
+      (Array.isArray(proposal.instrument_band)
+        ? proposal.instrument_band
+        : proposal.instrument_band.split(',')
+      )
+        .map(band => band.toLowerCase().trim())
+        .filter(band => band.length > 0)
+    );
+
+    const availableBands = new Set(
+      (Array.isArray(resources_availability.instrument_band)
+        ? resources_availability.instrument_band
+        : resources_availability.instrument_band.split(',')
+      )
+        .map(band => band.toLowerCase().trim())
+        .filter(band => band.length > 0)
+    );
+
+
+    const unavailableBands = [...proposalBands].filter(
+      band => !availableBands.has(band)
+    );
+
+    if (unavailableBands.length > 0) {
+      reasons['UNAVAILABLE_INSTRUMENT_BAND'] =
+        `Proposal requires unavailable instrument bands: ` +
+        `'${unavailableBands.join(', ')}'. ` +
+        `Available bands are '${[...availableBands].join(', ')}'.`;
+    }
+  }
   const starts = proposal.preferred_dates_start_date || [];
   const ends = proposal.preferred_dates_end_date || [];
 

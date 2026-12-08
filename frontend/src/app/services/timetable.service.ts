@@ -5,6 +5,7 @@ import { environment } from '../../environments/environment';
 import { TimetableModel } from '../interfaces/timetable-model';
 import { TimetableVisibility } from '../interfaces/timetable-visibility';
 import { ProposalModel } from '../interfaces/proposal-model';
+import { ResourceAvailability } from '../interfaces/resource-availability-model';
 
 @Injectable({
   providedIn: 'root'
@@ -33,19 +34,28 @@ export class TimetableService {
     return this.httpClient.get<TimetableModel[]>(this.url, this.requestOptions);
   }
 
-getObservationsAPI(obsStartDate: string, obsEndDate: string, states: string[], size?: number | null): Observable<ProposalModel[]> {
-  const params = {
-    start_date: obsStartDate,
-    end_date: obsEndDate,
-    state: states,
-    size: size ?? '',
-  };
+  getObservationsAPI(obsStartDate: string, obsEndDate: string, states: string[], size?: number | null): Observable<ProposalModel[]> {
+    const params = {
+      start_date: obsStartDate,
+      end_date: obsEndDate,
+      state: states,
+      size: size ?? '',
+    };
 
-  return this.httpClient.get<ProposalModel[]>(`${this.url}observations`, {
-    withCredentials: true,
-    params,
-  });
-}
+    return this.httpClient.get<ProposalModel[]>(`${this.url}observations`, {
+      withCredentials: true,
+      params,
+    });
+  }
+
+  getResourcesDefaults() {
+    return this.httpClient.get<ResourceAvailability>(`${this.url}resource-defaults`, { withCredentials: true});
+  }
+
+  saveResourcesDefaults(configuration: ResourceAvailability) {
+    return this.httpClient.put<ResourceAvailability>(`${this.url}resource-defaults`, configuration, { withCredentials: true});
+  }
+
 
   renameTimetable(timetableId: number, timetableName: string): Observable<TimetableModel> {
     return this.httpClient.patch<TimetableModel>( `${this.url}rename/${timetableId}`, {timetable_name: timetableName}, this.requestOptions);

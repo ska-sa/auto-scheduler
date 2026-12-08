@@ -1,3 +1,4 @@
+import { ResourceAvailability } from './../../interfaces/resource-availability-model';
 import { Component, OnInit, ChangeDetectionStrategy, TemplateRef, ViewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgbModal, NgbModalRef, NgbToast } from '@ng-bootstrap/ng-bootstrap';
@@ -308,6 +309,8 @@ loadTimetable(): void {
         proposals: proposals,
         scheduling_method: timetableModel.scheduling_method,
         status: timetableModel.status,
+        resource_availability: timetableModel.resource_availability,
+
       };
       this.calendarEvents = events;
       this.proposals = proposals;
