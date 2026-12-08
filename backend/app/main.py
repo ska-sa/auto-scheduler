@@ -16,6 +16,8 @@ from datetime import datetime
 import calendar
 from starlette.middleware.sessions import SessionMiddleware
 
+from .models.resources import ResourceAvailability
+
 from .models.proposal import Proposal
 from .auth import router as auth_router
 from .dependencies import RequireRole, get_current_user
@@ -34,6 +36,7 @@ from .utils.timetable_generator import (
     regenerate_timetable,
 )
 from .utils.utilization_calculator import calculate_lst_windows_utilization
+from .utils.resources_availability import available_resources, update_resource_defaults
 from .heuristics.main import schedule_observations
 from .observation_api import get_observations
 
@@ -205,19 +208,15 @@ async def observations(
     status_code=status.HTTP_202_ACCEPTED,
 )
 def get_resource_defaults():
-    return {
-        "instrument_pool_resources": [],
-        "minimum_antennas": 58,
-        "instrument_band": []
-    }
+    return available_resources() 
 
 @app.put(
     f"{router_url_prefix.rstrip('/')}/resource-defaults",
     dependencies=[Depends(RequireRole(TIMETABLE_CREATE))],
     status_code=status.HTTP_202_ACCEPTED,
 )
-def update_resource_defaults(configuration: dict[str, Any]):
-    return configuration
+def update_resource_defaults_route(configuration: ResourceAvailability):
+    return update_resource_defaults
 
 @app.post(
     router_url_prefix,

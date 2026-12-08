@@ -53,7 +53,7 @@ export class TimetableService {
   }
 
   saveResourcesDefaults(configuration: ResourceAvailability) {
-    return this.httpClient.put<ResourceAvailability>(`${this.url}resource-defaults`, { withCredentials: true, configuration});
+    return this.httpClient.put<ResourceAvailability>(`${this.url}resource-defaults`, configuration, { withCredentials: true});
   }
 
 

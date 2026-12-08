@@ -68,6 +68,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   isLoadingDefaults = false;
   isSavingDefaults = false;
   isResourceExpanded = false;
+  resourceDefaultsSaved = false
 
   instrumentResources = [
     'APSUSE_1',
@@ -128,7 +129,6 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   generateTimetableForm: FormGroup;
   observationApiForm: FormGroup;
   resourceForm: FormGroup;
-
 
 
   // UI state
@@ -201,8 +201,8 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       ],
       minimum_antennas: [
         {
-          value: 58,
-          disabled: !this.useRunOverrides
+          value: 58
+          // disabled: !this.useRunOverrides
         }, 
         [
           Validators.required, 
@@ -492,6 +492,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     }
 
     this.isSavingDefaults = true;
+    this.resourceDefaultsSaved = false;
 
     const configuration = this.resourceForm.getRawValue() as ResourceAvailability;
 
@@ -500,34 +501,46 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       this.resourceDefaults = savedDefaults;
       this.resourceForm.patchValue(savedDefaults);
       this.useRunOverrides = false;
+      this.resourceDefaultsSaved = true;
       this.isSavingDefaults = false;
     },
     error: (error) => {
       console.error('Failed to save resource defaults', error);
       this.isSavingDefaults = false;
+      this.resourceDefaultsSaved = false;
     }
   });
   }
 
-  onResourceChange(resource: string, event: Event): void {
+  onCheckboxChange(
+    controlName: string,
+    value: string,
+    event: Event
+  ): void {
     const checked = (event.target as HTMLInputElement).checked;
 
-    const control = this.resourceForm.get(
-      'instrument_pool_resources'
-    );
+    const control = this.resourceForm.get(controlName);
 
-    const selectedResources: string[] = control?.value ?? [];
+    if (!control) {
+      return;
+    }
+
+    const selectedValues: string[] = control.value ?? [];
 
     if (checked) {
-      control?.setValue([...selectedResources, resource]);
+      control.setValue(
+        selectedValues.includes(value)
+          ? selectedValues
+          : [...selectedValues, value]
+      );
     } else {
-      control?.setValue(
-        selectedResources.filter(item => item !== resource)
+      control.setValue(
+        selectedValues.filter(item => item !== value)
       );
     }
 
-    control?.markAsDirty();
-    control?.markAsTouched();
+    control.markAsDirty();
+    control.markAsTouched();
   }
   
 
@@ -839,7 +852,6 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       this.useRunOverrides
         ? this.resourceForm.getRawValue() as ResourceAvailability
         : this.resourceDefaults;
-
     
     // Generate unavailable times from the UI generators
     for (const generator of this.unavailableTimeGenerators) {

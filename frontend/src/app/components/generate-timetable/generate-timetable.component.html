@@ -269,7 +269,7 @@
                   </h6>
 
                   <small class="text-muted d-block">
-                    Update telescope resources
+                    available telescope resources
                   </small>
                 </div>
 
@@ -316,12 +316,8 @@
                           align-items-center mb-4">
 
                 <div>
-                  <h6 class="fw-semibold mb-1">
-                    Scheduling configuration
-                  </h6>
-
                   <small class="text-muted">
-                    Use saved defaults or customise this run.
+                    Use saved defaults or update telescope resources.
                   </small>
                 </div>
 
@@ -340,7 +336,7 @@
                     class="form-check-label small"
                     for="resourceOverride"
                   >
-                    Override defaults
+                    Update resources
                   </label>
                 </div>
 
@@ -367,14 +363,9 @@
                           class="form-check-input"
                           type="checkbox"
                           [id]="'resource-' + resource"
-                          [checked]="resourceForm.value
-                            .instrument_pool_resources
-                            ?.includes(resource)"
+                          [checked]="resourceForm.get('instrument_pool_resources')?.value?.includes(resource)"
                           [disabled]="!useRunOverrides"
-                          (change)="onResourceChange(
-                            resource,
-                            $event
-                          )"
+                          (change)="onCheckboxChange('instrument_pool_resources', resource, $event)"
                         />
 
                         <label
@@ -407,6 +398,7 @@
                   min="1"
                   max="64"
                   [readonly]="!useRunOverrides"
+                  
                 />
 
                 @if (
@@ -427,18 +419,37 @@
                   Instrument Band
                 </label>
 
-                <select
-                  class="form-select"
-                  formControlName="instrument_band"
-                >
-                  @for (band of instrumentBands; track band) {
-                    <option [value]="band">
-                      {{ band }}
-                    </option>
-                  }
-                </select>
+                <div class="row">
 
-              </div>
+                  @for (band of instrumentBands; track band) {
+                    <div class="col-md-4 mb-2">
+
+                      <div class="form-check">
+
+                        <input
+                          class="form-check-input"
+                          type="checkbox"
+                          [id]="'band-' + band"
+                          [checked]="resourceForm.get('instrument_band')?.value?.includes(band)"
+                          [disabled]="!useRunOverrides"
+                          (change)="onCheckboxChange('instrument_band', band, $event)"
+                        />
+
+                        <label
+                          class="form-check-label text-uppercase"
+                          [for]="'band-' + band"
+                        >
+                          {{ band }}-Band
+                        </label>
+
+                      </div>
+
+                    </div>
+                  }
+
+                </div>
+
+</div>
 
               <!-- Actions -->
               <div class="d-flex justify-content-between
@@ -454,14 +465,21 @@
 
                 @if (useRunOverrides) {
 
-                  <button
-                    type="button"
-                    class="btn btn-outline-primary rounded-pill"
-                    [disabled]="resourceForm.invalid || isSavingDefaults"
-                    (click)="saveResourceDefaults()"
-                  >
+                <button
+                  type="button"
+                  class="btn btn-outline-primary rounded-pill"
+                  [disabled]="resourceForm.invalid || isSavingDefaults"
+                  (click)="saveResourceDefaults()"
+                >
+                  @if (isSavingDefaults) {
+                    Saving...
+                  } @else if (resourceDefaultsSaved) {
+                    <i class="bi bi-check-circle-fill me-1"></i>
+                    Saved
+                  } @else {
                     Save as defaults
-                  </button>
+                  }
+                </button>
 
                 }
 
