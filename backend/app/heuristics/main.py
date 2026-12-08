@@ -8,6 +8,7 @@ from .environment import AutoSchedulerEnv, UnavailableTime
 from ..models.schedule_request import ScheduleRequest
 from .data_models import ObservationBlock, ProposalModel, TimetableModel, order_by, timetable_to_observation_blocks
 from .simple_heuristic import HeuristicAgent
+from .calculate_unscheduled_reasons import calculate_unscheduled_reasons
 from ..models.unavailable_time_model import UnavailableTimeModel
 from ..models.unscheduled_reason import UnscheduledReason, UnscheduledReasonRange
 
@@ -246,5 +247,5 @@ def get_unscheduled_observation_reasons(timetable: TimetableModel, observation: 
         unavailable_times=to_unavailable_times(unavailable_time_models=timetable.unavailable_times, start_date=start_date),
         track_constraint_reasons=True,
     )
-    
-    return env.get_constraint_reasons()
+
+    return calculate_unscheduled_reasons(timetable, observation, env)
