@@ -35,7 +35,7 @@
       <div
         class="fc-event-tooltip h-100"
         data-bs-toggle="tooltip"
-        [attr.title]="getTooltipContent(arg)"
+        [attr.title]="unscheduledReasons ? null : getTooltipContent(arg)"
         >
         <b>{{ arg.timeText }}</b>
         <i class="text-wrap">{{ arg.event.title }}</i>
