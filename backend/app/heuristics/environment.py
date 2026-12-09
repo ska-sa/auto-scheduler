@@ -681,7 +681,7 @@ class AutoSchedulerEnv(gym.Env):
                 proposal_id=block.proposal_model.proposal_id,
                 owner_email=block.proposal_model.owner_email,
                 instrument_product=block.config["product"] if block.config is not None else "",
-                instrument_integration_time = str(self.subarray_build_time) if self.subarray_build_time is not None else "0",
+                instrument_integration_time=block.proposal_model.instrument_integration_time,
                 instrument_band=block.config["instrument_band"] if block.config is not None else "",
                 instrument_pool_resources=str(block.config["instrument_pool_resources"] if block.config is not None else set()),
                 instrument_center_freq=block.proposal_model.instrument_center_freq,

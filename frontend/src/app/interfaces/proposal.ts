@@ -41,7 +41,7 @@ export function proposalsToCSV(observations: Proposal[]): string {
             "proposal_id": obs.proposal_id.toString(),
             "owner_email": obs.owner_email,
             "instrument_product": obs.instrument_product,
-            "instrument_integration_time": obs.build_time.toString(),
+            "instrument_integration_time": obs.instrument_integration_time.toString(),
             "instrument_band": obs.instrument_band,
             "instrument_center_freq": obs.instrument_center_freq,
             "instrument_pool_resources": '"' + (obs.instrument_pool_resources as string).slice(1, -1).replaceAll("'", '').replaceAll(', ', ',') + '"',
