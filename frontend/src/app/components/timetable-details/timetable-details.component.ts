@@ -1,7 +1,7 @@
 import { Component, OnInit, ChangeDetectionStrategy, TemplateRef, ViewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgbModal, NgbModalRef, NgbToast } from '@ng-bootstrap/ng-bootstrap';
-import { catchError, finalize, from, map, mergeMap, of, toArray } from 'rxjs';
+import { Subscription, catchError, finalize, from, map, mergeMap, of, toArray } from 'rxjs';
 import { CalendarComponent } from '../calendar/calendar.component';
 import { ActivatedRoute, ParamMap, RouterLink } from '@angular/router';
 import { Timetable } from '../../interfaces/timetable';
@@ -50,6 +50,7 @@ export class TimetableDetailsComponent implements OnInit{
 
   selectedUnscheduledProposal: string | null = null;
   unscheduledReasons: UnscheduledReasons | null = null;
+  private unscheduledReasonsRequest?: Subscription;
 
   canExport = false;
   selectedObservation: Proposal | null = null;
@@ -90,6 +91,7 @@ export class TimetableDetailsComponent implements OnInit{
 
 loadTimetable(): void {
   this.setSelectionMode(false);
+  this.unscheduledReasonsRequest?.unsubscribe();
   this.unscheduledReasons = null;
   this.unscheduledProposals = {};
   this.numUnscheduledProposals = 0;
@@ -344,6 +346,7 @@ loadTimetable(): void {
   }
 
   showUnscheduledReasons(observation: Proposal): void {
+    this.unscheduledReasonsRequest?.unsubscribe();
     if (this.unscheduledReasons?.observation.id === observation.id) {
       this.unscheduledReasons = null;
       return;
@@ -355,7 +358,7 @@ loadTimetable(): void {
     };
     const timetableEnd = new Date(this.timetable!.end_date.getTime() + 24 * 60 * 60 * 1000);
 
-    this.timetableService.getUnscheduledReasons(this.id, observation.id).subscribe({
+    this.unscheduledReasonsRequest = this.timetableService.getUnscheduledReasons(this.id, observation.id).subscribe({
       next: (ranges) => this.unscheduledReasons = {
         observation,
         startWindows: getStartWindows(observation, this.timetable!.start_date, this.timetable!.end_date),
@@ -413,6 +416,7 @@ loadTimetable(): void {
     }
     this.selectionMode = enabled;
     if (enabled) {
+      this.unscheduledReasonsRequest?.unsubscribe();
       this.unscheduledReasons = null;
     } else {
       this.clearSelection();
