@@ -60,11 +60,35 @@
             <div>{{ proposal.value[0].description.length < 50 ? proposal.value[0].description : proposal.value[0].description.slice(0, 47) + "..." }}<i>{{proposal.value.length > 1 ? ` + ${proposal.value.length - 1} more` : ""}}</i></div>
           }
           @if (proposal.key === selectedUnscheduledProposal) {
-            <div class="mt-2 small">
-              @for (observation of proposal.value; track observation) {
-                <div class="observation-details">
-                  <b class="reasons-observation" [class.text-primary]="unscheduledReasons?.observation?.id === observation.id" title="Show on calendar" (click)="$event.stopPropagation(); showUnscheduledReasons(observation)"><i class="fas fa-calendar-alt"></i> {{observation.description}}</b>
-                  <pre class="unscheduled-proposal-details" (click)="$event.stopPropagation()">{{ observation | json }}</pre>
+            <!-- Clicks in here shouldn't collapse the proposal -->
+            <div class="mt-2 small" (click)="$event.stopPropagation()">
+              @for (observation of proposal.value; track observation.id) {
+                <div class="reasons-observation bg-white mb-2 p-2 rounded" [class.selected]="unscheduledReasons?.observation?.id === observation.id" title="Show on calendar" (click)="showUnscheduledReasons(observation)">
+                  <div class="fw-semibold"><i class="fas fa-calendar-alt text-primary"></i> {{ observation.description }} <span class="text-muted fw-normal">#{{ observation.id }}</span></div>
+                  <dl class="row g-0 mb-0 mt-1">
+                    <dt class="col-6 fw-normal text-muted">LST start</dt>
+                    <dd class="col-6 mb-0">{{ observation.lst_start_time }} - {{ observation.lst_start_end_time }}</dd>
+                    <dt class="col-6 fw-normal text-muted">Duration</dt>
+                    <dd class="col-6 mb-0">{{ observation.simulated_duration / 3600 | number:'1.2-2' }} hours</dd>
+                    <dt class="col-6 fw-normal text-muted">Night obs</dt>
+                    <dd class="col-6 mb-0">{{ observation.night_obs ? 'Yes' : 'No' }}</dd>
+                    <dt class="col-6 fw-normal text-muted">Avoid sunrise/sunset</dt>
+                    <dd class="col-6 mb-0">{{ observation.avoid_sunrise_sunset ? 'Yes' : 'No' }}</dd>
+                    <dt class="col-6 fw-normal text-muted">Preferred dates</dt>
+                    <dd class="col-6 mb-0">
+                      @for (start of observation.preferred_dates_start_date; track $index) {
+                        <div>{{ start | date:'yyyy-MM-dd':'UTC' }} - {{ observation.preferred_dates_end_date[$index] | date:'yyyy-MM-dd':'UTC' }}</div>
+                      } @empty {
+                        -
+                      }
+                    </dd>
+                    <dt class="col-6 fw-normal text-muted">Product / band</dt>
+                    <dd class="col-6 mb-0 text-break">{{ observation.instrument_product }} / {{ observation.instrument_band }}</dd>
+                    <dt class="col-6 fw-normal text-muted">Min antennas</dt>
+                    <dd class="col-6 mb-0">{{ observation.minimum_antennas }}</dd>
+                    <dt class="col-6 fw-normal text-muted">Comments</dt>
+                    <dd class="col-6 mb-0 text-break">{{ observation.general_comments || '-' }}</dd>
+                  </dl>
                 </div>
               }
             </div>
