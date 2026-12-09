@@ -52,3 +52,8 @@
     </ng-template>
   </full-calendar>
 }
+@if (hover?.message; as message) {
+  <div class="reason-tooltip" [style.left.px]="hover!.x + 12" [style.top.px]="hover!.y + 12">
+    Can't schedule here because:<br>{{ message }}
+  </div>
+}
