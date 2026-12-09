@@ -33,6 +33,7 @@
   flex: 1;
 }
 
-.selected-observation {
+.selected-observation,
+.reasons-observation {
   cursor: pointer;
 }

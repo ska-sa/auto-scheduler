@@ -89,3 +89,15 @@
   background: var(--bs-danger);
   border-color: #fff;
 }
+
+:host ::ng-deep .fc-bg-event.start-window {
+  background: rgba(224, 0, 224, 0.08);
+  border: 3px dashed #e000e0;
+  opacity: 1;
+}
+
+/* Background events go over the observations, so they're visible and don't push them aside */
+:host.showing-reasons ::ng-deep .fc-timegrid-col-bg {
+  z-index: 4;
+  pointer-events: none;
+}

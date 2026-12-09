@@ -63,7 +63,7 @@
             <div class="mt-2 small">
               @for (observation of proposal.value; track observation) {
                 <div class="observation-details">
-                  <b>{{observation.description}}</b>
+                  <b class="reasons-observation" [class.text-primary]="unscheduledReasons?.observation?.id === observation.id" title="Show on calendar" (click)="$event.stopPropagation(); showUnscheduledReasons(observation)"><i class="fas fa-calendar-alt"></i> {{observation.description}}</b>
                   <pre class="unscheduled-proposal-details" (click)="$event.stopPropagation()">{{ observation | json }}</pre>
                 </div>
               }
@@ -112,10 +112,19 @@
         </div>
       }
 
+      @if (unscheduledReasons && activeTab === 'calendar') {
+        <div class="d-flex align-items-center gap-2 px-3 py-2 bg-primary-subtle border-bottom border-primary flex-shrink-0">
+          <i class="fas fa-calendar-alt text-primary"></i>
+          <span><b>{{ unscheduledReasons.observation.description }}</b> · LST start windows</span>
+          <span class="text-muted small d-none d-md-inline">Hover over the calendar to see why it couldn't start there.</span>
+          <button type="button" class="btn-close ms-auto" aria-label="Hide start windows" (click)="showUnscheduledReasons(unscheduledReasons.observation)"></button>
+        </div>
+      }
+
       <!-- Tab Content -->
       <div class="flex-grow-1 overflow-hidden">
         @if (activeTab === 'calendar') {
-          <app-calendar [legend]="calendarLegend" [calendarEvents]="calendarEvents" (observationClicked)="openObservationModal(observationModal, $event)" [selectionMode]="selectionMode" [selectedIds]="selectedIds" [failedExports]="failedExports" (observationToggled)="toggleObservationSelected($event)" (rangeSelected)="addObservationsToSelection($event)" class="h-100 d-block overflow-y-auto"></app-calendar>
+          <app-calendar [legend]="calendarLegend" [calendarEvents]="calendarEvents" (observationClicked)="openObservationModal(observationModal, $event)" [selectionMode]="selectionMode" [selectedIds]="selectedIds" [failedExports]="failedExports" (observationToggled)="toggleObservationSelected($event)" (rangeSelected)="addObservationsToSelection($event)" [unscheduledReasons]="unscheduledReasons" class="h-100 d-block overflow-y-auto"></app-calendar>
         } @else {
           <app-bar-chart class="h-100 d-block" [timetableModelId]="id"></app-bar-chart>
         }

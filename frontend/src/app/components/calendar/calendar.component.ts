@@ -7,6 +7,7 @@ import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import listPlugin from '@fullcalendar/list';
 import { Proposal } from '../../interfaces/proposal';
+import { UnscheduledReasons } from '../../interfaces/unscheduled-reason';
 
 @Component({
   selector: 'app-calendar',
@@ -16,7 +17,10 @@ import { Proposal } from '../../interfaces/proposal';
   ],
   templateUrl: './calendar.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
-  host: { '[class.selection-mode]': 'selectionMode' },
+  host: {
+    '[class.selection-mode]': 'selectionMode',
+    '[class.showing-reasons]': '!!unscheduledReasons',
+  },
   styleUrls: ['./calendar.component.css']
 })
 export class CalendarComponent {
@@ -27,6 +31,7 @@ export class CalendarComponent {
   @Input() selectionMode = false;
   @Input() selectedIds: ReadonlySet<number> = new Set();
   @Input() failedExports: ReadonlyMap<number, string> = new Map();
+  @Input() unscheduledReasons: UnscheduledReasons | null = null;
   @Output() observationClicked = new EventEmitter<number>();
   @Output() observationToggled = new EventEmitter<number>();
   @Output() rangeSelected = new EventEmitter<number[]>();
@@ -66,6 +71,9 @@ export class CalendarComponent {
     eventClick: this.handleEventClick.bind(this),
     eventsSet: this.handleEvents.bind(this),
     eventDidMount: (info) => {
+      if (info.el.classList.contains('fc-bg-event')) {
+        return;
+      }
       const borderWidth = info.event.extendedProps['borderWidth'] || 1;
       info.el.style.borderWidth = borderWidth + 'px';
       info.el.style.borderStyle = 'solid';
@@ -92,6 +100,28 @@ export class CalendarComponent {
         // A new function reference makes FullCalendar re-render events with the updated classes.
         eventClassNames: this.getEventClassNames.bind(this),
       }));
+    }
+
+    if (changes['unscheduledReasons']) {
+      this.showStartWindows();
+    }
+  }
+
+  showStartWindows() {
+    const startWindows = this.unscheduledReasons?.startWindows ?? [];
+    // Merged into `events`: changing the `eventSources` option makes FullCalendar drop the `events` source
+    this.calendarOptions.update(options => ({
+      ...options,
+      events: [
+        ...this.calendarEvents,
+        ...startWindows.map(window => ({ start: window.start, end: window.end, display: 'background', classNames: ['start-window'] })),
+      ],
+    }));
+
+    // Jump to the first start window if none are in view
+    const view = this.fullCalendar?.getApi().view;
+    if (view && startWindows.length > 0 && !startWindows.some(window => window.start < view.activeEnd && window.end > view.activeStart)) {
+      this.goToDate(startWindows[0].start);
     }
   }
 
