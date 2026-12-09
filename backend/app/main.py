@@ -589,8 +589,6 @@ def get_unscheduled_reasons(
 
     return unscheduled_reasons
 
-    # raise HTTPException(status_code=501)
-
 @app.route('/api/v1/health')
 def health_route():
     return {"status": "ok", "timestamp": time.time()}
