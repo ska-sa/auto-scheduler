@@ -223,12 +223,15 @@ class AutoSchedulerEnv(gym.Env):
 
             duration_in_slots = math.ceil(block.duration / self.minutes_per_slot)
 
+            # A window can run past midnight, so the day-level reasons below must skip slots the previous day's window opened
+            opened_until = 0
+
             for j in range(self.num_days):
                 current_date = self.start_date + datetime.timedelta(days=j)
 
                 # do not add a valid start time if the time is outside of the observation's preferred dates
                 if block.has_preferred_dates and not current_date.date() in preferred_days:
-                    self._update_constraint_reason(i, UnscheduledReason.PREFERRED_DATES, j * self.num_slots_per_day, (j + 1) * self.num_slots_per_day)
+                    self._update_constraint_reason(i, UnscheduledReason.PREFERRED_DATES, max(j * self.num_slots_per_day, opened_until), (j + 1) * self.num_slots_per_day)
                     continue
 
                 window_start_time_UTC = lst_to_utc(current_date, block.window_start_time)
@@ -243,7 +246,7 @@ class AutoSchedulerEnv(gym.Env):
                 if start_slot > end_slot and preferred_start_minutes > preferred_end_minutes:
                     end_slot += self.num_slots_per_day
                 elif start_slot > end_slot and preferred_start_minutes < preferred_end_minutes:
-                    self._update_constraint_reason(i, UnscheduledReason.LST_WINDOW_TOO_NARROW, j * self.num_slots_per_day, (j + 1) * self.num_slots_per_day)
+                    self._update_constraint_reason(i, UnscheduledReason.LST_WINDOW_TOO_NARROW, max(j * self.num_slots_per_day, opened_until), (j + 1) * self.num_slots_per_day)
                     # if ceil/floor causes start_slot to be greater than end_slot
                     # and preferred_start is not greater than preferred_end then
                     # there is no valid start time for the observation
@@ -254,6 +257,7 @@ class AutoSchedulerEnv(gym.Env):
                 block_valid_start_times[i, day_offset + start_slot : day_offset + end_slot + 1] = 1
                 if self.track_constraint_reasons:
                     self.constraint_reasons[i, day_offset + start_slot : day_offset + end_slot + 1] = 0
+                opened_until = day_offset + end_slot + 1
 
                 if block.has_preferred_dates:
                     block_last_schedulable_slots[i].append(min(day_offset + end_slot, self.num_slots - 1))
