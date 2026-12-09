@@ -1,4 +1,3 @@
-import logging
 from datetime import date
 
 from ..models.proposal import Proposal
@@ -8,15 +7,15 @@ from ..utils.conversion import (
     unavailable_time_model_to_unavailable_time, 
     parse_utc_datetime,
     format_utc_datetime,
+    parse_duration_seconds,
 )
 from ..ga.main import Individual, Timetable, Genetic_Algorithm
 from katmlutils.utils import parse_time, update_global_vars
 
-logger = logging.getLogger(__name__)
-
 
 def proposal_model_to_proposal(proposal_model: ProposalModel) -> Proposal:
     """Converts a ProposalModel instance to a Proposal instance."""
+    parse_duration_seconds(proposal_model.simulated_duration)
     return Proposal(
         id=int(proposal_model.id),
         description=proposal_model.description,
@@ -84,14 +83,17 @@ def generate_timetable(
 
     Returns:
         TimetableModel: The generated timetable.
+
+    Raises:
+        ValueError: If an observation cannot be converted for scheduling.
     """
     proposals: list[Proposal] = []
     for p_model in create_timetable.proposals:
         try:
             p = proposal_model_to_proposal(p_model)
             proposals.append(p)
-        except Exception:
-            logger.exception("Failed to parse proposal ID %s; skipping it", p_model.id)
+        except (ValueError, TypeError, OverflowError) as exc:
+            raise ValueError(f"Observation {p_model.id} ({p_model.proposal_id}): {exc}") from exc
 
     # TODO: Remove this function by passing data to the GA directly instead of using global variables
     start_date = date.fromisoformat(create_timetable.start_date)
@@ -118,7 +120,7 @@ def generate_timetable(
         unavailable_times=create_timetable.unavailable_times,
         scheduling_method=create_timetable.scheduling_method,
         created_by=create_timetable.created_by,
-        csv_filename=create_timetable.csv_filename,
+        source=create_timetable.source,
         date_created=create_timetable.date_created,
         date_modified=current_time,
     )

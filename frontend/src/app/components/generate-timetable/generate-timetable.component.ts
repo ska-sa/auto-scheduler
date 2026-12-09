@@ -4,7 +4,7 @@ import { AbstractControl, FormArray, FormBuilder, FormGroup, FormsModule, Reacti
 import { TimetableService } from '../../services/timetable.service';
 import { TimetableModel } from '../../interfaces/timetable-model';
 import { Proposal } from '../../interfaces/proposal';
-import { finalize, Subscription } from 'rxjs';
+import { finalize, map, Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { NgbDropdownModule, NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { getProposalSchedulability, proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseProposalCsv, proposalModelToProposal} from '../../utils';
@@ -38,8 +38,9 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   @ViewChild('fileInput') fileInput!: ElementRef<HTMLInputElement>;
   @ViewChild('formErrors') formErrors?: ElementRef<HTMLDivElement>;
 
-  // proposals loaded from CSV
+  // proposals and their source from the last successful CSV/API import
   proposals: Proposal[] = [];
+  source = '';
   // checkbox state per proposal (true = selected)
   proposalsSelection: boolean[] = [];
   remainingHours: number = 0.0;
@@ -212,6 +213,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   }
 
   selectObservationApi(): void {
+    if (!this.showObservationApi) this.clearObservations();
     this.showObservationApi = true;
     this.showCsvUpload = false;
     this.showUploadOptions = false;
@@ -223,6 +225,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   }
 
   selectCsvUpload(): void {
+    if (!this.showCsvUpload) this.clearObservations();
     this.showObservationApi = false;
     this.showCsvUpload = true;
     this.showUploadOptions = false;
@@ -233,6 +236,18 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     csvControl?.updateValueAndValidity();
   }
 
+  private clearObservations(): void {
+    this.step = 1;
+    this.showModelSelection = false;
+    this.proposals = [];
+    this.proposalsSelection = [];
+    this.source = '';
+    this.observationsLoaded = false;
+    this.showProposalsList = false;
+    this.rebuildProposalsFormArray();
+    this.clearFileInput();
+  }
+
   /* -------------------------
      File handling (CSV)
   ------------------------- */
@@ -241,10 +256,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     this.csvError = null;
-    this.proposals = [];
-    this.proposalsSelection = [];
-    this.rebuildProposalsFormArray();
-    this.generateTimetableForm.patchValue({ proposalCsv: null });
+    this.clearObservations();
     this.generateTimetableForm.get('proposalCsv')?.markAsTouched();
 
     try {
@@ -252,6 +264,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       if (!file.name.toLowerCase().endsWith('.csv')) throw new Error('Please choose a .csv file.');
       this.isReadingCsv = true;
       this.proposals = await parseProposalCsv(file);
+      this.source = file.name;
       
       this.proposalsSelection =
         new Array(this.proposals.length).fill(true);
@@ -281,6 +294,10 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     );
   }
 
+  get selectedObservationCount(): number {
+    return this.proposals.filter((_, index) => this.proposalsSelection[index] && !this.isHighlighted(index)).length;
+  }
+
   showUploadOptions = false;
   showCsvUpload = false;
 
@@ -302,28 +319,35 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       this.observationApiForm.getRawValue();
 
     const requestedSize = size || null;
+    const requestedSource = `OPT API: ${obsStartDate} to ${obsEndDate}; states: ${states.join(', ')}`
+      + (requestedSize ? `; limit: ${requestedSize}` : '');
 
+    this.clearObservations();
     this.isLoadingObservations = true;
     this.observationApiError = '';
 
     this.timetableService
       .getObservationsAPI(obsStartDate, obsEndDate, states, requestedSize)
       .pipe(
+        map(observations => observations.map(proposalModelToProposal)),
         finalize(() => {
           this.isLoadingObservations = false;
         }),
       )
       .subscribe({
-        next: observations => {
-          this.proposals = observations.map(proposalModelToProposal);
+        next: proposals => {
+          this.proposals = proposals;
+          this.source = requestedSource;
           this.proposalsSelection =
             new Array(this.proposals.length).fill(true);
 
           this.rebuildProposalsFormArray();
           this.showProposalsList = true;
           this.recomputeRemainingHours();
-          console.log('Observations received:', observations);
-          this.observationsLoaded = true;
+          this.observationsLoaded = proposals.length > 0;
+          if (!this.observationsLoaded) {
+            this.observationApiError = 'No observations found. Change the observation dates or states and try again.';
+          }
           this.isLoadingObservations = false;
         },
         error: error => {
@@ -332,7 +356,9 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
           this.observationApiError =
             typeof detail === 'string'
               ? detail
-              : 'Could not load observations.';
+              : error instanceof Error
+                ? `Could not load observations: ${error.message}`
+                : 'Could not load observations.';
         },
       });
   }
@@ -452,6 +478,15 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     // validate dates and csv presence first
     if (this.generateTimetableForm.invalid) {
       this.generateTimetableForm.markAllAsTouched();
+      this.focusFormErrors();
+      return;
+    }
+    if (this.proposals.length === 0) {
+      if (this.showObservationApi) {
+        this.observationApiError = 'Load observations before continuing.';
+      } else {
+        this.csvError = 'Upload an observations CSV file before continuing.';
+      }
       this.focusFormErrors();
       return;
     }
@@ -592,7 +627,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   // Next from proposals -> model selection
   step3Next(): void {
     this.generateTimetableForm.markAllAsTouched();
-    if (this.generateTimetableForm.invalid) {
+    if (this.generateTimetableForm.invalid || this.selectedObservationCount === 0) {
       this.focusFormErrors();
       return;
     }
@@ -611,15 +646,11 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     this.generateTimetableForm.reset();
     // reset scheduling method default
     this.generateTimetableForm.patchValue({ schedulingMethod: DEFAULT_SCHEDULING_METHOD });
-    this.proposals = [];
-    this.proposalsSelection = [];
-    this.showProposalsList = false;
+    this.clearObservations();
     this.showModelSelection = false;
     this.remainingHours = 0;
     this.csvError = null;
     this.submissionError = null;
-    // clear file input
-    this.clearFileInput();
   }
 
   /* -------------------------
@@ -627,10 +658,16 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   ------------------------- */
 
   async generateTimetable(): Promise<void> {
-    if (this.isLoading || this.isReadingCsv) return;
+    if (this.isLoading || this.isReadingCsv || this.isLoadingObservations) return;
     this.submissionError = null;
     this.generateTimetableForm.markAllAsTouched();
     if (this.generateTimetableForm.invalid) {
+      this.focusFormErrors();
+      return;
+    }
+    if (this.selectedObservationCount === 0) {
+      this.step = this.proposals.length ? 3 : 1;
+      this.showModelSelection = false;
       this.focusFormErrors();
       return;
     }
@@ -668,7 +705,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       proposals: selectedProposals,
       scheduling_method: this.generateTimetableForm.get('schedulingMethod')?.value ?? DEFAULT_SCHEDULING_METHOD,
       created_by: this.createdBy,
-      csv_filename: this.generateTimetableForm.get('proposalCsv')?.value?.name ?? '',
+      source: this.source,
       status: "pending",
     };
 

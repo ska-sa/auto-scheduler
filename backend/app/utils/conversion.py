@@ -1,6 +1,29 @@
 from datetime import datetime, timezone
+import math
 from ..models.unavailable_time import UnavailableTime
 from ..models.unavailable_time_model import UnavailableTimeModel
+
+
+def parse_duration_seconds(value: str) -> float:
+    """Parse an observation's duration without accepting NaN or infinity.
+
+    Args:
+        value (str): The simulated_duration value supplied for an observation.
+
+    Returns:
+        float: A finite, positive duration in seconds.
+
+    Raises:
+        ValueError: If simulated_duration is not a finite, positive number.
+    """
+    message = f"simulated_duration={value!r} must be a finite number greater than zero"
+    try:
+        duration = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(message) from exc
+    if not math.isfinite(duration) or duration <= 0:
+        raise ValueError(message)
+    return duration
 
 
 def parse_utc_datetime(str_datetime: str) -> datetime:

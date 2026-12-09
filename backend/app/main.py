@@ -223,7 +223,7 @@ async def create_timetable(create_timetable: CreateTimetableModel, background_ta
         unavailable_times=create_timetable.unavailable_times,
         scheduling_method=create_timetable.scheduling_method,
         created_by=create_timetable.created_by,
-        csv_filename=create_timetable.csv_filename,
+        source=create_timetable.source,
         date_created=now,
         date_modified=now,
         status=TimetableStatus.PENDING
@@ -381,14 +381,14 @@ async def rerun_timetable(timetable_id: int, timetable: TimetableModel):
     response_model=TimetableModel | None,
     dependencies=[Depends(RequireRole(TIMETABLE_UPDATE))],
 )
-async def add_observations_to_timetable(timetable_id: int, timetable: TimetableModel, background_tasks: BackgroundTasks, added_csv_filename: str = ""):
+async def add_observations_to_timetable(timetable_id: int, timetable: TimetableModel, background_tasks: BackgroundTasks, added_source: str = ""):
     """
     Add more observations to an existing timetable.
 
     Args:
         timetable_id (int): ID of the timetable to be updated.
         timetable (TimetableModel): Updated timetable data.
-        added_csv_filename (str): Name of the CSV file the new observations came from.
+        added_source (str): Source of the newly added observations.
 
     Returns:
         JSON object of the updated timetable.
@@ -418,7 +418,7 @@ async def add_observations_to_timetable(timetable_id: int, timetable: TimetableM
             unavailable_times=timetable.unavailable_times,
             scheduling_method=timetable.scheduling_method,
             created_by=timetable.created_by,
-            csv_filename=timetable.csv_filename,
+            source=timetable.source,
             date_created=timetable.date_created,
             date_modified=now,
             status=TimetableStatus.PENDING
@@ -446,7 +446,7 @@ async def add_observations_to_timetable(timetable_id: int, timetable: TimetableM
                 timetable_id=timetable.id,
                 current_time=now,
                 rollback_on_failure=True,
-                added_csv_filename=added_csv_filename,
+                added_source=added_source,
             )
 
             return timetable
@@ -458,7 +458,7 @@ async def add_observations_to_timetable(timetable_id: int, timetable: TimetableM
                 timetable_id=timetable.id,
                 current_time=now,
                 rollback_on_failure=True,
-                added_csv_filename=added_csv_filename,
+                added_source=added_source,
             )
 
             return timetable

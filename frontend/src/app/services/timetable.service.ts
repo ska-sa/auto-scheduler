@@ -63,8 +63,8 @@ getObservationsAPI(obsStartDate: string, obsEndDate: string, states: string[], s
     return this.httpClient.patch<TimetableModel>(`${this.url}rerun/${timetable.id}`, timetable, this.requestOptions);
   }
 
-  addObservationsToTimetable(timetableId: number, timetable: TimetableModel, addedCsvFilename: string): Observable<TimetableModel> {
-    return this.httpClient.patch<TimetableModel>(`${this.url}${timetableId}`, timetable, {...this.requestOptions, params: {added_csv_filename: addedCsvFilename}});
+  addObservationsToTimetable(timetableId: number, timetable: TimetableModel, addedSource: string): Observable<TimetableModel> {
+    return this.httpClient.patch<TimetableModel>(`${this.url}${timetableId}`, timetable, {...this.requestOptions, params: {added_source: addedSource}});
   }
 
   deleteTimetable(timetableId: number): Observable<TimetableModel> {

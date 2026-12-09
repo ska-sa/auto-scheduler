@@ -24,7 +24,7 @@ def run_timetable_generation(
     timetable_id: int,
     current_time: str,
     rollback_on_failure: bool = False,
-    added_csv_filename: str = "",
+    added_source: str = "",
 ):
     try:
         start_date = date.fromisoformat(create_timetable.start_date)
@@ -40,7 +40,7 @@ def run_timetable_generation(
                 proposals=create_timetable.proposals,
                 unavailable_times=create_timetable.unavailable_times,
                 created_by=create_timetable.created_by,
-                csv_filename=create_timetable.csv_filename,
+                source=create_timetable.source,
                 date_created=create_timetable.date_created,
                 date_modified=current_time,
             )
@@ -83,7 +83,7 @@ def run_timetable_generation(
                 db.set_timetable_status(
                     timetable_id,
                     TimetableStatus.COMPLETED,
-                    info=f"{added_csv_filename}: {err}" if added_csv_filename else str(err),
+                    info=f"{added_source}: {err}" if added_source else str(err),
                 )
             except Exception:
                 logger.exception(
@@ -102,7 +102,7 @@ def run_timetable_generation(
                     unavailable_times=create_timetable.unavailable_times,
                     scheduling_method=create_timetable.scheduling_method,
                     created_by=create_timetable.created_by,
-                    csv_filename=create_timetable.csv_filename,
+                    source=create_timetable.source,
                     date_created=create_timetable.date_created,
                     date_modified=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                     status=TimetableStatus.FAILED,

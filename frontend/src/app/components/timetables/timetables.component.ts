@@ -122,7 +122,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
               label: ut.label || ''
             })),
             created_by: td.created_by,
-            csv_filename: td.csv_filename,
+            source: td.source,
             date_created: td.date_created,
             date_modified: td.date_modified,
             status: td.status || "pending",
@@ -244,7 +244,8 @@ export class TimetablesComponent implements OnInit, OnDestroy {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
 
-    this.csvErrorTimetableId = null;
+    this.csvError = '';
+    this.csvErrorTimetableId = timetableId;
 
     if (!file) {
       this.csvError = 'Please upload a CSV file.';
@@ -269,7 +270,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   addObservationsToTimetable(
     timetableId: number,
     proposals: Proposal[],
-    csvFilename: string,
+    addedSource: string,
   ): void {
     const timetable = this.timetables.find(t => t.id == timetableId);
     if (!timetable) {
@@ -278,14 +279,24 @@ export class TimetablesComponent implements OnInit, OnDestroy {
         }
       return;
     }
-    const schedulableProposals = proposals.filter(proposal =>
-      getProposalSchedulability(
+    const warnings: string[] = [];
+    const schedulableProposals = proposals.filter(proposal => {
+      const result = getProposalSchedulability(
         proposal,
         timetable.start_date,
         timetable.end_date,
-      ).schedulable
-    );
-    if (schedulableProposals.length === 0) return;
+      );
+      if (!result.schedulable) {
+        warnings.push(`Excluded observation ${proposal.id} (${proposal.proposal_id}): ${Object.values(result.reasons).join(' ')}`);
+      }
+      return result.schedulable;
+    });
+    this.csvError = warnings.join('\n');
+    this.csvErrorTimetableId = timetableId;
+    if (schedulableProposals.length === 0) {
+      this.csvError ||= 'No observations available to add.';
+      return;
+    }
 
     const timetablesModel: TimetableModel = {
       id: timetable.id,
@@ -297,13 +308,13 @@ export class TimetablesComponent implements OnInit, OnDestroy {
       proposals: [...timetable.proposals, ...schedulableProposals].map(p => proposalToProposalModel(p)),
       scheduling_method: timetable.scheduling_method,
       created_by: timetable.created_by,
-      csv_filename: [timetable.csv_filename, csvFilename].filter(Boolean).join(', '),
+      source: [timetable.source, addedSource].filter(Boolean).join(', '),
       date_created: timetable.date_created,
       date_modified: timetable.date_modified,
       status: timetable.status,
     };
     this.isLoading = true;
-    this.timetableService.addObservationsToTimetable(timetableId, timetablesModel, csvFilename).pipe(
+    this.timetableService.addObservationsToTimetable(timetableId, timetablesModel, addedSource).pipe(
       finalize(() => {
         this.isLoading = false;
       })
@@ -339,7 +350,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
       proposals: timetable.proposals.map(p => proposalToProposalModel(p)),
       scheduling_method: timetable.scheduling_method,
       created_by: timetable.created_by,
-      csv_filename: timetable.csv_filename,
+      source: timetable.source,
       date_created: timetable.date_created,
       date_modified: timetable.date_modified,
       status: timetable.status,

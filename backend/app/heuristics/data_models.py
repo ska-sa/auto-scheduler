@@ -2,6 +2,7 @@ import datetime
 from typing import List
 from ..models.proposal_model import ProposalModel
 from ..models.timetable_model import TimetableModel
+from ..utils.conversion import parse_duration_seconds
 from katmlutils.utils import parse_time
 
 
@@ -186,26 +187,22 @@ def timetable_to_observation_blocks(timetable: TimetableModel) -> List[Observati
     
     Returns:
         List[ObservationBlock]: A list of observation blocks created from the timetable's proposals.
+
+    Raises:
+        ValueError: If an observation has an invalid duration.
     """
     
     blocks = []
     
     for proposal in timetable.proposals:
+        try:
+            duration_minutes = parse_duration_seconds(proposal.simulated_duration) / 60
+        except ValueError as exc:
+            raise ValueError(f"Observation {proposal.id} ({proposal.proposal_id}): {exc}") from exc
+
         # Parse LST times
         lst_start = parse_time(proposal.lst_start)
         lst_end = parse_time(proposal.lst_start_end)
-        
-        # Parse duration from string (assuming it's in seconds)
-        try:
-            duration_sec = float(proposal.simulated_duration)
-            duration_minutes = duration_sec / 60
-        except (ValueError, TypeError):
-            # Skip proposals with invalid duration
-            continue
-        
-        # Skip observations with zero duration
-        if duration_minutes == 0:
-            continue
         
         # Parse boolean flags
         night_obs = proposal.night_obs.strip().lower() == "yes"

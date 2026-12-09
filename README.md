@@ -271,7 +271,7 @@ erDiagram
         string status "pending | completed | failed"
         string info "Failure or status message"
         string created_by "Creator display name"
-        string csv_filename
+        string source "CSV filenames or OPT query details"
         string date_created
         string date_modified
     }

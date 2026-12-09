@@ -28,7 +28,7 @@ class CreateTimetableModel(BaseModel):
         "genetic_algorithm"  # "genetic_algorithm" or "reinforcement_learning"
     )
     created_by: str
-    csv_filename: str
+    source: str
     date_created: str = ""
     date_modified: str = ""
 
