@@ -15,7 +15,7 @@ import { BarChartComponent } from '../bar-chart/bar-chart.component';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../services/auth.service';
 import { User } from '../../interfaces/user';
-import { UnscheduledReasons, getStartWindows, unscheduledReasonMessage } from '../../interfaces/unscheduled-reason';
+import { UnscheduledReason, UnscheduledReasons, getStartWindows, unscheduledReasonMessage } from '../../interfaces/unscheduled-reason';
 
 @Component({
   selector: 'app-timetable-details',
@@ -349,19 +349,29 @@ loadTimetable(): void {
       return;
     }
 
+    const outsideTimetable = {
+      reason: UnscheduledReason.OUTSIDE_TIMETABLE,
+      message: unscheduledReasonMessage(UnscheduledReason.OUTSIDE_TIMETABLE, null),
+    };
+    const timetableEnd = new Date(this.timetable!.end_date.getTime() + 24 * 60 * 60 * 1000);
+
     this.timetableService.getUnscheduledReasons(this.id, observation.id).subscribe({
       next: (ranges) => this.unscheduledReasons = {
         observation,
         startWindows: getStartWindows(observation, this.timetable!.start_date, this.timetable!.end_date),
-        ranges: ranges.map(range => {
-          const related = this.proposals.find(p => String(p.id) === range.related_observation_id);
-          return {
-            reason: range.reason,
-            start: new Date(range.start_datetime),
-            end: new Date(range.end_datetime),
-            message: unscheduledReasonMessage(range.reason, related ? `${related.proposal_id}: ${related.description}` : null),
-          };
-        }),
+        ranges: [
+          { ...outsideTimetable, start: new Date(-8.64e15), end: this.timetable!.start_date },
+          ...ranges.map(range => {
+            const related = this.proposals.find(p => String(p.id) === range.related_observation_id);
+            return {
+              reason: range.reason,
+              start: new Date(range.start_datetime),
+              end: new Date(range.end_datetime),
+              message: unscheduledReasonMessage(range.reason, related ? `${related.proposal_id}: ${related.description}` : null),
+            };
+          }),
+          { ...outsideTimetable, start: timetableEnd, end: new Date(8.64e15) },
+        ],
       },
       error: (error: HttpErrorResponse) => {
         console.error('Loading unscheduled reasons failed: ', error);

@@ -2,6 +2,7 @@ import { Proposal } from './proposal';
 
 // Matches UnscheduledReason in the backend: lower values win when several apply to a timeslot.
 export enum UnscheduledReason {
+    OUTSIDE_TIMETABLE = 0, // Frontend only: the backend only gives reasons within the timetable
     PREFERRED_DATES = 1,
     LST_WINDOW_TOO_NARROW = 2,
     LST_WINDOW = 3,
@@ -49,6 +50,7 @@ const SIDEREAL_DAYS_PER_SOLAR_DAY = 1.00273790935;
 export function unscheduledReasonMessage(reason: UnscheduledReason, related: string | null): string {
     const blockedBy = related ?? 'unavailable time';
     switch (reason) {
+        case UnscheduledReason.OUTSIDE_TIMETABLE: return "Outside the timetable's dates";
         case UnscheduledReason.PREFERRED_DATES: return 'Outside its preferred dates';
         case UnscheduledReason.LST_WINDOW_TOO_NARROW: return 'Its LST start window is too narrow to start in on this day';
         case UnscheduledReason.LST_WINDOW: return 'Outside its LST start window';
