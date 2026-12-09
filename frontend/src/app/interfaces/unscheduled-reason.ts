@@ -63,7 +63,7 @@ export function unscheduledReasonMessage(reason: UnscheduledReason, related: str
         case UnscheduledReason.NO_TIME_FOR_BUILD_AND_PHASE_UP: return `No time to build the subarray and phase up (blocked by ${blockedBy})`;
         case UnscheduledReason.HIGHER_RANKED: return `${related} was scheduled here instead (higher ranked)`;
         case UnscheduledReason.BUSY: return `Would clash with ${related}`;
-        case UnscheduledReason.HELD_BACK: return `Held back so that ${related} could be scheduled`;
+        case UnscheduledReason.HELD_BACK: return `Held back so that higher-ranked ${related} could be scheduled`;
         case UnscheduledReason.NO_GAP: return `Not enough gap after ${related ?? 'the previous observation'}`;
     }
 }
