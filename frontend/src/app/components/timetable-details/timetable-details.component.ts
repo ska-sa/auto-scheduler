@@ -1,7 +1,7 @@
 import { Component, OnInit, ChangeDetectionStrategy, TemplateRef, ViewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgbModal, NgbModalRef, NgbToast } from '@ng-bootstrap/ng-bootstrap';
-import { catchError, finalize, from, map, mergeMap, of, toArray } from 'rxjs';
+import { Subscription, catchError, finalize, from, map, mergeMap, of, toArray } from 'rxjs';
 import { CalendarComponent } from '../calendar/calendar.component';
 import { ActivatedRoute, ParamMap, RouterLink } from '@angular/router';
 import { Timetable } from '../../interfaces/timetable';
@@ -15,6 +15,7 @@ import { BarChartComponent } from '../bar-chart/bar-chart.component';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../services/auth.service';
 import { User } from '../../interfaces/user';
+import { UnscheduledReason, UnscheduledReasons, getStartWindows, unscheduledReasonMessage } from '../../interfaces/unscheduled-reason';
 
 @Component({
   selector: 'app-timetable-details',
@@ -48,6 +49,8 @@ export class TimetableDetailsComponent implements OnInit{
   proposals: Proposal[] = [];
 
   selectedUnscheduledProposal: string | null = null;
+  unscheduledReasons: UnscheduledReasons | null = null;
+  private unscheduledReasonsRequest?: Subscription;
 
   canExport = false;
   selectedObservation: Proposal | null = null;
@@ -88,6 +91,8 @@ export class TimetableDetailsComponent implements OnInit{
 
 loadTimetable(): void {
   this.setSelectionMode(false);
+  this.unscheduledReasonsRequest?.unsubscribe();
+  this.unscheduledReasons = null;
   this.unscheduledProposals = {};
   this.numUnscheduledProposals = 0;
   this.timetableService.getTimetable(this.id).subscribe({
@@ -340,6 +345,44 @@ loadTimetable(): void {
       this.selectedUnscheduledProposal = proposalId;
   }
 
+  showUnscheduledReasons(observation: Proposal): void {
+    this.unscheduledReasonsRequest?.unsubscribe();
+    if (this.unscheduledReasons?.observation.id === observation.id) {
+      this.unscheduledReasons = null;
+      return;
+    }
+
+    const outsideTimetable = {
+      reason: UnscheduledReason.OUTSIDE_TIMETABLE,
+      message: unscheduledReasonMessage(UnscheduledReason.OUTSIDE_TIMETABLE, null),
+    };
+    const timetableEnd = new Date(this.timetable!.end_date.getTime() + 24 * 60 * 60 * 1000);
+
+    this.unscheduledReasonsRequest = this.timetableService.getUnscheduledReasons(this.id, observation.id).subscribe({
+      next: (ranges) => this.unscheduledReasons = {
+        observation,
+        startWindows: getStartWindows(observation, this.timetable!.start_date, this.timetable!.end_date),
+        ranges: [
+          { ...outsideTimetable, start: new Date(-8.64e15), end: this.timetable!.start_date },
+          ...ranges.map(range => {
+            const related = this.proposals.find(p => String(p.id) === range.related_observation_id);
+            return {
+              reason: range.reason,
+              start: new Date(range.start_datetime),
+              end: new Date(range.end_datetime),
+              message: unscheduledReasonMessage(range.reason, related ? `${related.proposal_id}: ${related.description}` : null),
+            };
+          }),
+          { ...outsideTimetable, start: timetableEnd, end: new Date(8.64e15) },
+        ],
+      },
+      error: (error: HttpErrorResponse) => {
+        console.error('Loading unscheduled reasons failed: ', error);
+        this.exportResults.push({ id: this.nextToastId++, message: `Failed to load reasons for "${observation.id}": ${error.error?.detail ?? 'Unknown error'}`, success: false });
+      }
+    });
+  }
+
   openObservationModal(content: TemplateRef<any>, observationId: number): void {
     const observation = this.proposals.find(p => p.id === observationId);
     if (!observation) {
@@ -372,7 +415,10 @@ loadTimetable(): void {
       return;
     }
     this.selectionMode = enabled;
-    if (!enabled) {
+    if (enabled) {
+      this.unscheduledReasonsRequest?.unsubscribe();
+      this.unscheduledReasons = null;
+    } else {
       this.clearSelection();
     }
   }

@@ -17,6 +17,7 @@ import calendar
 from starlette.middleware.sessions import SessionMiddleware
 
 from .models.proposal import Proposal
+from .models.unscheduled_reason import UnscheduledReasonRange
 from .auth import router as auth_router
 from .dependencies import RequireRole, get_current_user
 
@@ -34,7 +35,7 @@ from .utils.timetable_generator import (
     regenerate_timetable,
 )
 from .utils.utilization_calculator import calculate_lst_windows_utilization
-from .heuristics.main import schedule_observations
+from .heuristics.main import get_unscheduled_observation_reasons, schedule_observations
 from .observation_api import get_observations
 
 
@@ -551,6 +552,42 @@ def get_lst_windows_utilization(
     bins = calculate_lst_windows_utilization(timetable_model=timetable, lst_window_duration=lst_window_duration, bin_boundaries=bin_boundaries)
 
     return {"bin_labels": bin_labels, "utilization_windows": bins}
+
+@app.get(
+    router_url_prefix + "{timetable_id:int}/unscheduled_reasons/{observation_id}",
+    dependencies=[Depends(RequireRole(TIMETABLE_READ))],
+)
+def get_unscheduled_reasons(
+    timetable_id: int,
+    observation_id: str,
+    user: dict = Depends(get_current_user)
+) -> list[UnscheduledReasonRange]:
+    
+    timetable = db.get_timetable(timetable_id=timetable_id, created_by=get_user_display_name(user))
+
+    if not timetable:
+        raise HTTPException(status_code=404, detail="Timetable not found")
+
+    observation = next((p for p in timetable.proposals if p.id == observation_id), None)
+
+    if not observation:
+        raise HTTPException(status_code=404, detail="Observation not found")
+
+    if observation.scheduled_start_datetime:
+        raise HTTPException(status_code=409, detail="Observation is scheduled")
+
+    # Check that observation duration is valid
+    try:
+        duration = float(observation.simulated_duration)
+    except ValueError:
+        duration = 0
+
+    if duration <= 0:
+        raise HTTPException(status_code=400, detail="Observation has invalid duration")
+
+    unscheduled_reasons = get_unscheduled_observation_reasons(timetable, observation)
+
+    return unscheduled_reasons
 
 @app.route('/api/v1/health')
 def health_route():

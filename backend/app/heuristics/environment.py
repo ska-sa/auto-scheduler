@@ -9,6 +9,8 @@ import pandas as pd
 
 from katmlutils.utils import get_UTC_sunrise_sunset_times, lst_to_utc
 
+from ..models.unscheduled_reason import UnscheduledReason
+
 from .data_models import ObservationBlock, UnavailableTime, ProposalModel
 from ..utils import build_block, phase_up
 from ..utils.conversion import parse_utc_datetime, format_utc_datetime
@@ -54,6 +56,7 @@ class AutoSchedulerEnv(gym.Env):
         skip_impossible_times=False,
         reward_compactness=False,
         must_schedule_threshold=60,
+        track_constraint_reasons=False,
     ):
         """Create a new AutoSchedulerEnv environment.
 
@@ -70,6 +73,7 @@ class AutoSchedulerEnv(gym.Env):
             skip_impossible_times (bool, optional): Whether the environment automatically skips time slots. Defaults to False.
             reward_compactness (bool, optional): Whether to scale rewards based on how tightly observations are scheduled. Defaults to False.
             must_schedule_threshold (int, optional): How short of a start window an observation block must have before it takes preference over others, in minutes. Defaults to 60.
+            track_constraint_reasons (bool, optional): Whether to keep track of reasons a timeslot is invalid for each observation. Only used for getting unscheduled reasons. Defaults to False.
         """
         super().__init__()
         
@@ -92,11 +96,17 @@ class AutoSchedulerEnv(gym.Env):
         self.skip_impossible_times = skip_impossible_times
         self.reward_compactness = reward_compactness
         self.must_schedule_threshold = math.ceil(must_schedule_threshold / minutes_per_slot)
+        self.track_constraint_reasons = track_constraint_reasons
         
         # Ensure slots fit perfectly into one hour
         assert 60 % self.minutes_per_slot == 0
         self.num_slots_per_day = 24*60 // self.minutes_per_slot
         self.num_slots = self.num_days * self.num_slots_per_day # num_slots (for the week) = number of minutes in a week / minutes per slot
+
+        if track_constraint_reasons:
+            self.constraint_reasons = np.full((self.num_blocks, self.num_slots), UnscheduledReason.LST_WINDOW, dtype=np.int8)
+        else:
+            self.constraint_reasons = None
 
         # Action space: one action for each block, plus one action for "do nothing"
         # Action `i` (where 0 <= i < num_blocks) corresponds to scheduling block `i`.
@@ -110,7 +120,10 @@ class AutoSchedulerEnv(gym.Env):
             'schedule': spaces.MultiDiscrete(np.full((self.num_blocks, self.num_slots), len(self.ScheduleType))), # 1st dim = block, 2nd dim when the block has been scheduled
             'current_timestep': spaces.Discrete(self.num_slots + 1) # Represents the current time slot
         })
+
         self._scheduled_idxs = []
+        """List of observation indices that already had a scheduled_start_datetime when they were given to the environment (i.e. from a previous run)."""
+
         self.last_observation: ProposalModel | None = None
 
         self._init_prescheduled_observation_unavailable_times()
@@ -141,6 +154,25 @@ class AutoSchedulerEnv(gym.Env):
         ]
         self.current_timestep = 0
         self.earliest_free_time_slot = 0
+
+    def _update_constraint_reason(self, block_idx: int, new_reason: UnscheduledReason, start: int, end: int | None = None):
+        """Update the constraint reason for a specific block at a timeslot, or range of timeslots, if it is higher priority.
+
+        Args:
+            block_idx (int): Observation block to update the reason for
+            new_reason (UnscheduledReason): Reason the observation can't be scheduled at that time
+            start (int): Timeslot to update the reason at, or the first timeslot of the range
+            end (int | None, optional): End of the range (exclusive). Defaults to None, which only updates the start timeslot.
+        """
+
+        if not self.track_constraint_reasons:
+            return
+
+        if end is None:
+            end = start + 1
+
+        slots = self.constraint_reasons[block_idx, start:end]
+        slots[(slots == 0) | (slots > new_reason)] = new_reason
 
     def _init_prescheduled_observation_unavailable_times(self):
         """Initialise all of the observations that already have scheduled_datetime"""
@@ -189,11 +221,17 @@ class AutoSchedulerEnv(gym.Env):
             else:
                 preferred_days = set()
 
+            duration_in_slots = math.ceil(block.duration / self.minutes_per_slot)
+
+            # A window can run past midnight, so the day-level reasons below must skip slots the previous day's window opened
+            opened_until = 0
+
             for j in range(self.num_days):
                 current_date = self.start_date + datetime.timedelta(days=j)
 
                 # do not add a valid start time if the time is outside of the observation's preferred dates
                 if block.has_preferred_dates and not current_date.date() in preferred_days:
+                    self._update_constraint_reason(i, UnscheduledReason.PREFERRED_DATES, max(j * self.num_slots_per_day, opened_until), (j + 1) * self.num_slots_per_day)
                     continue
 
                 window_start_time_UTC = lst_to_utc(current_date, block.window_start_time)
@@ -208,15 +246,18 @@ class AutoSchedulerEnv(gym.Env):
                 if start_slot > end_slot and preferred_start_minutes > preferred_end_minutes:
                     end_slot += self.num_slots_per_day
                 elif start_slot > end_slot and preferred_start_minutes < preferred_end_minutes:
+                    self._update_constraint_reason(i, UnscheduledReason.LST_WINDOW_TOO_NARROW, max(j * self.num_slots_per_day, opened_until), (j + 1) * self.num_slots_per_day)
                     # if ceil/floor causes start_slot to be greater than end_slot
                     # and preferred_start is not greater than preferred_end then
                     # there is no valid start time for the observation
                     continue
 
                 day_offset = j*self.num_slots_per_day
-                duration_in_slots = math.ceil(block.duration / self.minutes_per_slot)
                 # A block is valid to start between the start_slot and end_slot
                 block_valid_start_times[i, day_offset + start_slot : day_offset + end_slot + 1] = 1
+                if self.track_constraint_reasons:
+                    self.constraint_reasons[i, day_offset + start_slot : day_offset + end_slot + 1] = 0
+                opened_until = day_offset + end_slot + 1
 
                 if block.has_preferred_dates:
                     block_last_schedulable_slots[i].append(min(day_offset + end_slot, self.num_slots - 1))
@@ -233,13 +274,18 @@ class AutoSchedulerEnv(gym.Env):
                             # if the sunrise/sunset occurs between block_start and block_end then sum >= 1
                             if self.sunrise_sunset_schedule[block_start:block_end].sum() >= 1:
                                 block_valid_start_times[i, slot] = 0
-                                continue
+                                self._update_constraint_reason(i, UnscheduledReason.SUNRISE_SUNSET, slot)
                 
                         if block.night_observation:
                             # if the duration of the block is not completely in the night time then it
                             # doesn't meet night time constraint
                             if self.night_time_schedule[block_start:block_end].sum() != duration_in_slots:
                                 block_valid_start_times[i, slot] = 0
+                                self._update_constraint_reason(i, UnscheduledReason.NIGHT_OBSERVATION, slot)
+
+            # Check if observation goes past the timetable end
+            block_valid_start_times[i, max(0, self.num_slots - duration_in_slots + 1): self.num_slots] = 0
+            self._update_constraint_reason(i, UnscheduledReason.PAST_END, max(0, self.num_slots - duration_in_slots + 1), self.num_slots)
                 
         # add unavailable times
         for unavailable_time in self.unavailable_times:
@@ -252,7 +298,8 @@ class AutoSchedulerEnv(gym.Env):
                 # have to take into account the duration of each block
 
                 duration_in_slots = math.ceil(block.duration / self.minutes_per_slot)
-                block_valid_start_times[i, max(0, unavailable_start_slot - duration_in_slots) + 1:unavailable_end_slot] = 0
+                block_valid_start_times[i, max(0, unavailable_start_slot - duration_in_slots + 1):unavailable_end_slot] = 0
+                self._update_constraint_reason(i, UnscheduledReason.UNAVAILABLE, max(0, unavailable_start_slot - duration_in_slots + 1), unavailable_end_slot)
 
         self._timesteps_until_end_of_next_start_window = np.full((self.num_blocks, self.num_slots), -1)
 
@@ -265,6 +312,10 @@ class AutoSchedulerEnv(gym.Env):
                 elif time_until_must_schedule != -1:
                     time_until_must_schedule += 1
                 self._timesteps_until_end_of_next_start_window[block_idx, i] = time_until_must_schedule
+
+        # Remove any unscheduled reasons for timeslots that are actually valid
+        if self.track_constraint_reasons:
+            self.constraint_reasons[block_valid_start_times == 1] = 0
 
         return block_valid_start_times
 
@@ -630,7 +681,7 @@ class AutoSchedulerEnv(gym.Env):
                 proposal_id=block.proposal_model.proposal_id,
                 owner_email=block.proposal_model.owner_email,
                 instrument_product=block.config["product"] if block.config is not None else "",
-                instrument_integration_time = str(self.subarray_build_time) if self.subarray_build_time is not None else "0",
+                instrument_integration_time=block.proposal_model.instrument_integration_time,
                 instrument_band=block.config["instrument_band"] if block.config is not None else "",
                 instrument_pool_resources=str(block.config["instrument_pool_resources"] if block.config is not None else set()),
                 instrument_center_freq=block.proposal_model.instrument_center_freq,
@@ -646,6 +697,7 @@ class AutoSchedulerEnv(gym.Env):
                 build_time=self.subarray_build_time * 60 if self.has_build_time[idx] else 0,
                 phase_up_time=self.phase_up_times[idx],
                 scheduled_start_datetime=self.get_scheduled_start_time(idx),
+                scheduling_run=block.proposal_model.scheduling_run,
             )
             for idx, block in enumerate(self.blocks)
         ]

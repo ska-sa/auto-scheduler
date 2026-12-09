@@ -16,13 +16,6 @@
   font-weight: 600;
 }
 
-.unscheduled-proposal-details {
-  background-color: rgb(230, 230, 230);
-  padding: 1rem;
-  border-radius: 0.6rem;
-  margin-top: 0.5rem;
-}
-
 .unscheduled-proposal-header {
   display: flex;
   padding-bottom: 5px;
@@ -33,6 +26,20 @@
   flex: 1;
 }
 
-.selected-observation {
+.selected-observation,
+.reasons-observation {
   cursor: pointer;
+}
+
+.reasons-observation {
+  border: 1px solid rgb(221, 221, 221);
+}
+
+.reasons-observation:hover,
+.reasons-observation.selected {
+  border-color: var(--bs-primary);
+}
+
+.reasons-observation.selected {
+  background-color: var(--bs-primary-bg-subtle) !important;
 }

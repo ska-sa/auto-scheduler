@@ -7,6 +7,10 @@ import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import listPlugin from '@fullcalendar/list';
 import { Proposal } from '../../interfaces/proposal';
+import { BUILD_SECONDS, PHASE_UP_SECONDS, UnscheduledReason, UnscheduledReasons } from '../../interfaces/unscheduled-reason';
+
+const CALENDAR_SLOT_MINUTES = 30; // FullCalendar's default slotDuration
+const SCHEDULER_SLOT_MINUTES = 5;
 
 @Component({
   selector: 'app-calendar',
@@ -16,7 +20,12 @@ import { Proposal } from '../../interfaces/proposal';
   ],
   templateUrl: './calendar.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
-  host: { '[class.selection-mode]': 'selectionMode' },
+  host: {
+    '[class.selection-mode]': 'selectionMode',
+    '[class.showing-reasons]': '!!unscheduledReasons',
+    '(mousemove)': 'handleMouseMove($event)',
+    '(mouseleave)': 'clearHover()',
+  },
   styleUrls: ['./calendar.component.css']
 })
 export class CalendarComponent {
@@ -27,6 +36,8 @@ export class CalendarComponent {
   @Input() selectionMode = false;
   @Input() selectedIds: ReadonlySet<number> = new Set();
   @Input() failedExports: ReadonlyMap<number, string> = new Map();
+  @Input() unscheduledReasons: UnscheduledReasons | null = null;
+  hover: { start: Date; message?: string; x: number; y: number } | null = null;
   @Output() observationClicked = new EventEmitter<number>();
   @Output() observationToggled = new EventEmitter<number>();
   @Output() rangeSelected = new EventEmitter<number[]>();
@@ -66,6 +77,9 @@ export class CalendarComponent {
     eventClick: this.handleEventClick.bind(this),
     eventsSet: this.handleEvents.bind(this),
     eventDidMount: (info) => {
+      if (info.el.classList.contains('fc-bg-event')) {
+        return;
+      }
       const borderWidth = info.event.extendedProps['borderWidth'] || 1;
       info.el.style.borderWidth = borderWidth + 'px';
       info.el.style.borderStyle = 'solid';
@@ -93,6 +107,84 @@ export class CalendarComponent {
         eventClassNames: this.getEventClassNames.bind(this),
       }));
     }
+
+    if (changes['unscheduledReasons']) {
+      this.showStartWindows();
+    }
+  }
+
+  showStartWindows() {
+    this.clearHover();
+    const startWindows = this.unscheduledReasons?.startWindows ?? [];
+    // Merged into `events`: changing the `eventSources` option makes FullCalendar drop the `events` source
+    this.calendarOptions.update(options => ({
+      ...options,
+      events: [
+        ...this.calendarEvents,
+        ...startWindows.map(window => ({ start: window.start, end: window.end, display: 'background', classNames: ['start-window'] })),
+      ],
+    }));
+
+    // Jump to the first start window if none are in view
+    const view = this.fullCalendar?.getApi().view;
+    if (view && startWindows.length > 0 && !startWindows.some(window => window.start < view.activeEnd && window.end > view.activeStart)) {
+      this.goToDate(startWindows[0].start);
+    }
+  }
+
+  // Shows why the selected observation couldn't start at the hovered time, with a ghost of it starting there
+  handleMouseMove(event: MouseEvent) {
+    const api = this.fullCalendar?.getApi();
+    if (!api || !this.unscheduledReasons) {
+      return;
+    }
+
+    const elements = document.elementsFromPoint(event.clientX, event.clientY) as HTMLElement[];
+    const column = elements.find(element => element.matches('.fc-timegrid-col[data-date]'));
+    const slot = elements.find(element => element.matches('.fc-timegrid-slot-lane[data-time]'));
+    if (!column || !slot) {
+      this.clearHover();
+      return;
+    }
+
+    const rect = slot.getBoundingClientRect();
+    const minutesIntoSlot = Math.floor((event.clientY - rect.top) / rect.height * CALENDAR_SLOT_MINUTES / SCHEDULER_SLOT_MINUTES) * SCHEDULER_SLOT_MINUTES;
+    const start = new Date(new Date(`${column.dataset['date']}T${slot.dataset['time']}Z`).getTime() + minutesIntoSlot * 60 * 1000);
+
+    if (this.hover?.start.getTime() === start.getTime()) {
+      this.hover = { ...this.hover, x: event.clientX, y: event.clientY };
+      return;
+    }
+
+    const range = this.unscheduledReasons.ranges.find(range => range.start <= start && start < range.end);
+    this.hover = { start, message: range?.message, x: event.clientX, y: event.clientY };
+
+    const observation = this.unscheduledReasons.observation;
+    const ghosts: any[] = [{
+      start,
+      end: new Date(start.getTime() + observation.simulated_duration * 1000),
+      title: observation.proposal_id,
+      color: observation.night_obs ? '#0000a3' : '#ffa400',
+    }];
+
+    // Preparation order: build -> phase-up -> observation, only drawn when it's why the observation couldn't start
+    const phaseUpSeconds = range?.reason === UnscheduledReason.NO_TIME_FOR_PHASE_UP || range?.reason === UnscheduledReason.NO_TIME_FOR_BUILD_AND_PHASE_UP ? PHASE_UP_SECONDS : 0;
+    const buildSeconds = range?.reason === UnscheduledReason.NO_TIME_FOR_BUILD || range?.reason === UnscheduledReason.NO_TIME_FOR_BUILD_AND_PHASE_UP ? BUILD_SECONDS : 0;
+    const phaseUpStart = new Date(start.getTime() - phaseUpSeconds * 1000);
+    if (phaseUpSeconds > 0) {
+      ghosts.push({ start: phaseUpStart, end: start, color: '#198754' });
+    }
+    if (buildSeconds > 0) {
+      ghosts.push({ start: new Date(phaseUpStart.getTime() - buildSeconds * 1000), end: phaseUpStart, color: '#808080' });
+    }
+
+    api.getEventSourceById('ghost')?.remove();
+    api.addEventSource({ id: 'ghost', display: 'background', classNames: ['ghost'], events: ghosts });
+  }
+
+  clearHover() {
+    this.hover = null;
+    this.fullCalendar?.getApi().getEventSourceById('ghost')?.remove();
   }
 
   handleCalendarToggle() {

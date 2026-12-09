@@ -8,11 +8,22 @@ from .environment import AutoSchedulerEnv, UnavailableTime
 from ..models.schedule_request import ScheduleRequest
 from .data_models import ObservationBlock, ProposalModel, TimetableModel, order_by, timetable_to_observation_blocks
 from .simple_heuristic import HeuristicAgent
+from .calculate_unscheduled_reasons import calculate_unscheduled_reasons
 from ..models.unavailable_time_model import UnavailableTimeModel
+from ..models.unscheduled_reason import UnscheduledReason, UnscheduledReasonRange
 
 # Initialize logging
 setup_logging()
 logger = logging.getLogger(__name__)
+
+SORT_FIELDS = [
+    "-cadence",
+    "priority",
+    "-night_observation",
+    "-avoid_sunrise_sunset",
+    "-has_preferred_dates",
+    "-duration",
+]
 
 
 class ScheduledBlock(BaseModel):
@@ -72,6 +83,45 @@ def create_default_proposal_model() -> ProposalModel:
     )
 
 
+def to_unavailable_times(unavailable_time_models: list[UnavailableTimeModel], start_date: datetime.datetime) -> list[UnavailableTime]:
+    """Helper function that converts unavailable times into a format that can be used by the environment.
+
+    Args:
+        unavailable_time_models (list[UnavailableTimeModel]): List of unavailable times
+        start_date (datetime.datetime): Start date of the scheduling period
+
+    Raises:
+        Exception: Raised if the unavailable time is in the wrong format.
+
+    Returns:
+        list[UnavailableTime]: A list of unavailable times that the environment can use
+    """
+
+    unavailable_times: list[UnavailableTime] = []
+
+    for ut in unavailable_time_models:
+        try:
+            start_dt = datetime.datetime.fromisoformat(ut.start_datetime)
+            end_dt = datetime.datetime.fromisoformat(ut.end_datetime)
+            if start_dt.tzinfo is not None:
+                start_dt = start_dt.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+            if end_dt.tzinfo is not None:
+                end_dt = end_dt.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+        except ValueError as e:
+            raise Exception(f"Invalid unavailable time format: {str(e)}")
+        print(f"Adding unavailable time: {start_dt.time()} to {end_dt.time()} on days {(start_dt.date() - start_date.date()).days} to {(end_dt.date() - start_date.date()).days}")
+        unavailable_times.append(
+            UnavailableTime(
+                start_time=start_dt.time(),
+                end_time=end_dt.time(),
+                start_day=(start_dt.date() - start_date.date()).days,
+                end_day=(end_dt.date() - start_date.date()).days,
+            )
+        )
+
+    return unavailable_times
+
+
 def schedule_observations(request: ScheduleRequest) -> TimetableModel:
     """
     Run heuristic scheduling for the provided observation blocks.
@@ -95,6 +145,15 @@ def schedule_observations(request: ScheduleRequest) -> TimetableModel:
         except (ValueError, AttributeError):
             start_date = datetime.datetime.now()
     
+    # Calculate how many times more observations have been added
+    previous_runs = [p.scheduling_run for p in request.timetable.proposals if p.scheduling_run is not None]
+    current_run = max(previous_runs, default=0) + 1
+
+    # Then assign all observations added in this recent run the most recent run number
+    for proposal in request.timetable.proposals:
+        if proposal.scheduling_run is None:
+            proposal.scheduling_run = 0 if proposal.scheduled_start_datetime.strip() else current_run
+
     # Convert timetable to observation blocks
     try:
         observation_blocks = timetable_to_observation_blocks(request.timetable)
@@ -109,27 +168,7 @@ def schedule_observations(request: ScheduleRequest) -> TimetableModel:
     logger.debug(request.model_dump_json())
     
     # Unavailable time due to maintenance, or flight windows
-    unavailable_times: list[UnavailableTime] = []
-
-    for ut in request.unavailable_times:
-        try:
-            start_dt = datetime.datetime.fromisoformat(ut.start_datetime)
-            end_dt = datetime.datetime.fromisoformat(ut.end_datetime)
-            if start_dt.tzinfo is not None:
-                start_dt = start_dt.astimezone(datetime.timezone.utc).replace(tzinfo=None)
-            if end_dt.tzinfo is not None:
-                end_dt = end_dt.astimezone(datetime.timezone.utc).replace(tzinfo=None)
-        except ValueError as e:
-            raise Exception(f"Invalid unavailable time format: {str(e)}")
-        print(f"Adding unavailable time: {start_dt.time()} to {end_dt.time()} on days {(start_dt.date() - start_date.date()).days} to {(end_dt.date() - start_date.date()).days}")
-        unavailable_times.append(
-            UnavailableTime(
-                start_time=start_dt.time(),
-                end_time=end_dt.time(),
-                start_day=(start_dt.date() - start_date.date()).days,
-                end_day=(end_dt.date() - start_date.date()).days,
-            )
-        )
+    unavailable_times = to_unavailable_times(request.unavailable_times, start_date)
 
     # Sort the blocks using the order_by function
     sorted_blocks = order_by(observation_blocks, request.sort_fields)
@@ -187,6 +226,48 @@ def schedule_observations(request: ScheduleRequest) -> TimetableModel:
     timetable_model = request.timetable
     timetable_model.proposals = env.export_schedule(request.timetable.id)
     
+    for idx, proposal in enumerate(timetable_model.proposals):
+        if env.block_schedule_statuses[idx] == 1 and idx not in env._scheduled_idxs:
+            proposal.scheduling_run = current_run
+
     env.close()
     
     return timetable_model
+
+def get_unscheduled_observation_reasons(timetable: TimetableModel, observation: ProposalModel) -> list[UnscheduledReasonRange]:
+
+    # Observations from the same run that the scheduler ranked above this one
+    higher_ranked: list[ProposalModel] = []
+    if observation.scheduling_run is not None:
+        for block in order_by(timetable_to_observation_blocks(timetable), SORT_FIELDS):
+            if block.proposal_model.id == observation.id:
+                break
+            if block.proposal_model.scheduling_run == observation.scheduling_run:
+                higher_ranked.append(block.proposal_model)
+
+    # Get constraints from the environment. The higher-ranked observations with preferred dates go after this one, since
+    # only they can hold it back; their start times are cleared so the environment doesn't fix them in place.
+    observation_blocks = timetable_to_observation_blocks(
+        timetable.model_copy(update={"proposals": [observation] + [
+            proposal.model_copy(update={"scheduled_start_datetime": ""})
+            for proposal in higher_ranked if proposal.preferred_dates_start_date
+        ]})
+    )
+
+    start_date = datetime.datetime.strptime(timetable.start_date, "%Y-%m-%d")
+
+    env = AutoSchedulerEnv(
+        blocks=observation_blocks,
+        start_date=start_date,
+        num_days=(datetime.date.fromisoformat(timetable.end_date) - datetime.date.fromisoformat(timetable.start_date)).days + 1,
+
+        # these are the default values for ScheduleRequest
+        minutes_per_slot=5,
+        subarray_build_time=30,
+
+        render_mode='not_human',
+        unavailable_times=to_unavailable_times(unavailable_time_models=timetable.unavailable_times, start_date=start_date),
+        track_constraint_reasons=True,
+    )
+
+    return calculate_unscheduled_reasons(timetable, observation, env, higher_ranked)
