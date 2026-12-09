@@ -16,6 +16,15 @@ from ..models.unscheduled_reason import UnscheduledReason, UnscheduledReasonRang
 setup_logging()
 logger = logging.getLogger(__name__)
 
+SORT_FIELDS = [
+    "-cadence",
+    "priority",
+    "-night_observation",
+    "-avoid_sunrise_sunset",
+    "-has_preferred_dates",
+    "-duration",
+]
+
 
 class ScheduledBlock(BaseModel):
     """Output model for a scheduled observation block."""
@@ -226,10 +235,23 @@ def schedule_observations(request: ScheduleRequest) -> TimetableModel:
     return timetable_model
 
 def get_unscheduled_observation_reasons(timetable: TimetableModel, observation: ProposalModel) -> list[UnscheduledReasonRange]:
-    
-    # Get constraints from the environment
+
+    # Observations from the same run that the scheduler ranked above this one
+    higher_ranked: list[ProposalModel] = []
+    if observation.scheduling_run is not None:
+        for block in order_by(timetable_to_observation_blocks(timetable), SORT_FIELDS):
+            if block.proposal_model.id == observation.id:
+                break
+            if block.proposal_model.scheduling_run == observation.scheduling_run:
+                higher_ranked.append(block.proposal_model)
+
+    # Get constraints from the environment. The higher-ranked observations with preferred dates go after this one, since
+    # only they can hold it back; their start times are cleared so the environment doesn't fix them in place.
     observation_blocks = timetable_to_observation_blocks(
-        timetable.model_copy(update={"proposals": [observation]})
+        timetable.model_copy(update={"proposals": [observation] + [
+            proposal.model_copy(update={"scheduled_start_datetime": ""})
+            for proposal in higher_ranked if proposal.preferred_dates_start_date
+        ]})
     )
 
     start_date = datetime.datetime.strptime(timetable.start_date, "%Y-%m-%d")
@@ -248,4 +270,4 @@ def get_unscheduled_observation_reasons(timetable: TimetableModel, observation: 
         track_constraint_reasons=True,
     )
 
-    return calculate_unscheduled_reasons(timetable, observation, env)
+    return calculate_unscheduled_reasons(timetable, observation, env, higher_ranked)
