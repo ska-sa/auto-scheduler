@@ -48,7 +48,7 @@ const MEERKAT_LONGITUDE_HOURS = 21.4430 / 15;
 const SIDEREAL_DAYS_PER_SOLAR_DAY = 1.00273790935;
 
 export function unscheduledReasonMessage(reason: UnscheduledReason, related: string | null): string {
-    const blockedBy = related ?? 'unavailable time';
+    const blockedBy = related ? ` (blocked by ${related})` : '';
     switch (reason) {
         case UnscheduledReason.OUTSIDE_TIMETABLE: return "Outside the timetable's dates";
         case UnscheduledReason.PREFERRED_DATES: return 'Outside its preferred dates';
@@ -58,9 +58,9 @@ export function unscheduledReasonMessage(reason: UnscheduledReason, related: str
         case UnscheduledReason.NIGHT_OBSERVATION: return 'Night observation would run outside the night';
         case UnscheduledReason.SUNRISE_SUNSET: return 'Would run during sunrise or sunset';
         case UnscheduledReason.UNAVAILABLE: return 'Would run during unavailable time';
-        case UnscheduledReason.NO_TIME_FOR_BUILD: return `No time to build the subarray (blocked by ${blockedBy})`;
-        case UnscheduledReason.NO_TIME_FOR_PHASE_UP: return `No time for phase-up (blocked by ${blockedBy})`;
-        case UnscheduledReason.NO_TIME_FOR_BUILD_AND_PHASE_UP: return `No time to build the subarray and phase up (blocked by ${blockedBy})`;
+        case UnscheduledReason.NO_TIME_FOR_BUILD: return `No time to build the subarray${blockedBy}`;
+        case UnscheduledReason.NO_TIME_FOR_PHASE_UP: return `No time for phase-up${blockedBy}`;
+        case UnscheduledReason.NO_TIME_FOR_BUILD_AND_PHASE_UP: return `No time to build the subarray and phase up${blockedBy}`;
         case UnscheduledReason.HIGHER_RANKED: return `${related} was scheduled here instead (higher ranked)`;
         case UnscheduledReason.BUSY: return `Would clash with ${related}`;
         case UnscheduledReason.HELD_BACK: return `Held back so that higher-ranked ${related} could be scheduled`;
