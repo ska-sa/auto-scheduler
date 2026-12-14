@@ -323,7 +323,24 @@ class AutoSchedulerEnv(gym.Env):
         """How many timesteps until the last timestep this block can be scheduled."""
 
         return self._timesteps_until_end_of_next_start_window[block_idx, self.current_timestep]
-    
+
+    def must_schedule_before(self, block_id: int, timestep: int) -> int:
+        """How many timesteps from the timestep until the block must be chosen to still fit in its next start window,
+        assuming it needs building and phase-up time.
+
+        Args:
+            block_id (int): The ID of the observation block.
+            timestep (int): The timestep to count from.
+
+        Returns:
+            int: The number of timesteps, negative if the block can't make its next start window.
+        """
+        return (
+            self._timesteps_until_end_of_next_start_window[block_id, timestep]
+            - self.build_time_num_slots
+            - self._get_phase_up_slots(block_id)
+        )
+
     def _init_block_durations(self):
         """Initializes the durations for each block."""
         block_durations = np.zeros((self.num_blocks,), dtype=np.float32)
@@ -422,9 +439,21 @@ class AutoSchedulerEnv(gym.Env):
         Returns:
             bool: True if the subarray must be built, False otherwise.
         """
+        return self._requires_build(block_id, self.last_observation)
+
+    def _requires_build(self, block_id: int, previous_observation: ProposalModel | None) -> bool:
+        """Check whether the subarray must be built for the block after the previous observation.
+
+        Args:
+            block_id (int): The ID of the observation block.
+            previous_observation (ProposalModel | None): The observation scheduled before it, or None if there isn't one.
+
+        Returns:
+            bool: True if the subarray must be built, False otherwise.
+        """
         block = self.blocks[block_id]
         current = block.proposal_model if block.config is not None else None
-        return build_block.requires_build(self.last_observation, current)
+        return build_block.requires_build(previous_observation, current)
     
     def _get_phase_up_time(self, block_id: int) -> int:
         """Return phase-up time based on the block's instrument product.
@@ -438,6 +467,62 @@ class AutoSchedulerEnv(gym.Env):
         instrument_product = self.blocks[block_id].proposal_model.instrument_product
         return phase_up.PHASE_UP_DURATION if phase_up.requires_phase_up(instrument_product) else 0
 
+    def _get_phase_up_slots(self, block_id: int) -> int:
+        """Return the number of timeslots needed for the block's phase-up, or zero when it is not required."""
+        return math.ceil(self._get_phase_up_time(block_id) / (60 * self.minutes_per_slot))
+
+    def preparation_slots(self, block_id: int, previous_observation: ProposalModel | None) -> tuple[int, int]:
+        """Return the build and phase-up timeslots needed before the block can start.
+
+        Args:
+            block_id (int): The ID of the observation block.
+            previous_observation (ProposalModel | None): The observation scheduled before it, or None if there isn't one.
+
+        Returns:
+            tuple[int, int]: Build timeslots and phase-up timeslots.
+        """
+        build_slots = self.build_time_num_slots if self._requires_build(block_id, previous_observation) else 0
+        return build_slots, self._get_phase_up_slots(block_id)
+
+    def preparation_reason(
+        self,
+        block_id: int,
+        timestep: int,
+        earliest_free_time_slot: int,
+        previous_observation: ProposalModel | None,
+        unavailable_time_schedule: np.ndarray,
+    ) -> UnscheduledReason | None:
+        """Check that build and phase-up time fit before the block starts at the timestep.
+
+        Args:
+            block_id (int): The ID of the observation block.
+            timestep (int): The timestep the block would start at.
+            earliest_free_time_slot (int): The first timeslot after the previous block.
+            previous_observation (ProposalModel | None): The observation scheduled before it, or None if there isn't one.
+            unavailable_time_schedule (np.ndarray): 1 where the telescope is unavailable.
+
+        Returns:
+            UnscheduledReason | None: NO_GAP or NO_TIME_FOR_*, or None if preparation fits.
+        """
+        build_slots, phase_up_slots = self.preparation_slots(block_id, previous_observation)
+        preparation_slots = build_slots + phase_up_slots
+
+        if preparation_slots == 0:
+            if timestep - earliest_free_time_slot >= self.min_slots_between_blocks:
+                return None
+            return UnscheduledReason.NO_GAP
+
+        preparation_start = timestep - preparation_slots
+        # Checked before unavailable time, which also keeps a negative preparation_start from wrapping the slice
+        if preparation_start >= earliest_free_time_slot and not unavailable_time_schedule[preparation_start:timestep].any():
+            return None
+
+        if build_slots and phase_up_slots:
+            return UnscheduledReason.NO_TIME_FOR_BUILD_AND_PHASE_UP
+        if build_slots:
+            return UnscheduledReason.NO_TIME_FOR_BUILD
+        return UnscheduledReason.NO_TIME_FOR_PHASE_UP
+
     def _enough_time_for_building_subarray(self, block_id: int) -> bool:
         """Check that build and phase-up time fit before the current timestep.
 
@@ -447,18 +532,13 @@ class AutoSchedulerEnv(gym.Env):
         Returns:
             bool: True if preparation fits without overlapping another block or unavailable time.
         """
-        phase_up_time = self._get_phase_up_time(block_id)
-        phase_up_slots = math.ceil(phase_up_time / (60 * self.minutes_per_slot))
-        build_slots = self.build_time_num_slots if self._must_build_subarray(block_id) else 0
-        preparation_slots = build_slots + phase_up_slots
-
-        if preparation_slots == 0:
-            return self.current_timestep - self.earliest_free_time_slot >= self.min_slots_between_blocks
-
-        preparation_start = self.current_timestep - preparation_slots
-        if preparation_start < self.earliest_free_time_slot:
-            return False
-        return not self.unavailable_time_schedule[preparation_start:self.current_timestep].any()
+        return self.preparation_reason(
+            block_id,
+            self.current_timestep,
+            self.earliest_free_time_slot,
+            self.last_observation,
+            self.unavailable_time_schedule,
+        ) is None
 
 
     def reset(self, seed=None, options=None):

@@ -6,7 +6,7 @@ import numpy as np
 from .data_models import TimetableModel, ProposalModel
 from ..models.unscheduled_reason import UnscheduledReason, UnscheduledReasonRange
 from .environment import AutoSchedulerEnv
-from ..utils import build_block
+from .simple_heuristic import is_held_back, update_duration_limit
 from ..utils.conversion import parse_utc_datetime
 
 
@@ -83,8 +83,6 @@ def calculate_unscheduled_reasons(
         # unavailable_before[i] = number of unavailable slots before slot i
         unavailable_before = np.concatenate(([0], np.cumsum(unavailable)))
 
-        # Replays AutoSchedulerEnv._enough_time_for_building_subarray at every slot
-        phase_up_slots = to_slots(env._get_phase_up_time(0))
         previous_idx = -1
         for slot in range(num_slots):
             while previous_idx + 1 < len(same_run) and same_run[previous_idx + 1][2] <= slot:
@@ -100,28 +98,16 @@ def calculate_unscheduled_reasons(
             else:
                 previous_observation = None
 
-            build_slots = env.build_time_num_slots if build_block.requires_build(previous_observation, observation) else 0
-            preparation_slots = build_slots + phase_up_slots
-
-            if preparation_slots == 0:
-                if slot - earliest_free < env.min_slots_between_blocks:
-                    apply(UnscheduledReason.NO_GAP, slot, slot + 1, previous_id)
+            reason = env.preparation_reason(0, slot, earliest_free, previous_observation, unavailable)
+            if reason is None:
                 continue
 
-            preparation_start = slot - preparation_slots
-            if preparation_start < earliest_free:
+            preparation_start = slot - sum(env.preparation_slots(0, previous_observation))
+            if reason == UnscheduledReason.NO_GAP or preparation_start < earliest_free:
                 blocking_id = previous_id
-            elif unavailable_before[slot] - unavailable_before[preparation_start] > 0:
+            else:
                 blocking_id = next((fixed_ids[i] for i in range(preparation_start, slot) if fixed_ids[i] is not None), None)
-            else:
-                continue
 
-            if build_slots and phase_up_slots:
-                reason = UnscheduledReason.NO_TIME_FOR_BUILD_AND_PHASE_UP
-            elif build_slots:
-                reason = UnscheduledReason.NO_TIME_FOR_BUILD
-            else:
-                reason = UnscheduledReason.NO_TIME_FOR_PHASE_UP
             apply(reason, slot, slot + 1, blocking_id)
 
         # HIGHER_RANKED outranks BUSY, so only apply it where nothing else stopped this observation
@@ -133,7 +119,6 @@ def calculate_unscheduled_reasons(
         # Replays HeuristicAgent.select_action holding observations back: unscheduled higher-ranked observations that are
         # running out of time to start (only ones with preferred dates) limit how long the chosen observation can be
         start_slots = {proposal.id: start for _, start, _, proposal in same_run}
-        limit = 24 * 60 / minutes_per_slot
         for slot in range(num_slots):
             if reasons[slot] != 0:
                 continue
@@ -146,20 +131,15 @@ def calculate_unscheduled_reasons(
                     continue
 
                 block_duration_slots = math.ceil(env.block_durations[block_id] / minutes_per_slot)
-                if slot + block_duration_slots > num_slots or (duration_limit is not None and block_duration_slots >= duration_limit):
+                if slot + block_duration_slots > num_slots or is_held_back(block_duration_slots, duration_limit):
                     continue
 
-                must_schedule_before = (
-                    env._timesteps_until_end_of_next_start_window[block_id, slot]
-                    - env.build_time_num_slots
-                    - to_slots(env._get_phase_up_time(block_id))
-                )
-                # Like the agent, a limit of 0 is replaced rather than kept
-                if -1 < must_schedule_before <= limit and (not duration_limit or must_schedule_before < duration_limit):
-                    duration_limit = must_schedule_before
+                new_limit = update_duration_limit(duration_limit, env.must_schedule_before(block_id, slot), minutes_per_slot)
+                if new_limit != duration_limit:
+                    duration_limit = new_limit
                     held_back_for = proposal.id
 
-            if duration_limit is not None and duration_slots >= duration_limit:
+            if is_held_back(duration_slots, duration_limit):
                 apply(UnscheduledReason.HELD_BACK, slot, slot + 1, held_back_for)
 
         for prep_start, _, end, proposal in same_run:
