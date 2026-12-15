@@ -52,6 +52,16 @@ def timetable_model_to_document(timetable_model: TimetableModel):
 def add_timetable(timetable: TimetableModel):
     return timetable_collection.insert_one(timetable_model_to_document(timetable))
 
+def get_timetable_count(created_by: str):
+    return timetable_collection.count_documents(
+        {
+            "$or": [
+                {"is_public": {"$in": ["Yes", "yes"]}},
+                {"created_by": created_by},
+            ]
+        }
+    )
+
 def get_timetables(created_by: str, page: int = 0, page_size: int = 0):
     return [
         document_to_timetable_model(t)
