@@ -149,7 +149,7 @@ def get_timetables(
     page: int = Query(0, ge=0),
     page_size: int = Query(20, ge=0),
     user: dict = Depends(get_current_user)
-    ):
+):
     """
     Gets timetables that are either public or owned by the
     currently signed-in user, newest first.
