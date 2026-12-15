@@ -31,6 +31,8 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   timetables: Timetable[] = [];
 
   timetableCount = 0;
+  timetablesPerPage = 20;
+  currentPage = 0;
 
   timetableStats: Record<string, Stats>[] = [];
   isLoading: boolean = true;
@@ -107,7 +109,7 @@ export class TimetablesComponent implements OnInit, OnDestroy {
         this.timetableCount = timetableCount;
       }
     })
-    this.timetableService.getTimetables().subscribe({
+    this.timetableService.getTimetables(this.currentPage, this.timetablesPerPage).subscribe({
       next: (timetableData: TimetableModel[]) => {
         this.timetables = []; 
         this.timetableStats = [];
