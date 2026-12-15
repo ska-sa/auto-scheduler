@@ -316,7 +316,8 @@ Timetable endpoints are protected by Keycloak client roles. The visibility endpo
 | GET | `/auth/callback` | Keycloak redirect target; creates the session | Public |
 | GET | `/auth/me` | Get the logged-in user | Logged in |
 | GET | `/auth/logout` | Clear the session and log out of Keycloak | Public |
-| GET | `/api/v1/timetables/` | List public timetables and the user's own | `timetable-read` |
+| GET | `/api/v1/timetables/` | List public timetables and the user's own, newest first (query: `page` from 0, `page_size` default 20, 0 for all) | `timetable-read` |
+| GET | `/api/v1/timetables/count` | Count the timetables the list endpoint can return | `timetable-read` |
 | GET | `/api/v1/timetables/{timetable_id}` | Get one timetable | `timetable-read` |
 | GET | `/api/v1/timetables/{timetable_id}/lst_windows_utilization` | LST window utilisation (query: `lst_window_duration`, `group_by`) | `timetable-read` |
 | GET | `/api/v1/health` | Health check | Public |
