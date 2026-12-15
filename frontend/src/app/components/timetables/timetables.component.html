@@ -16,7 +16,8 @@
   </div>
 </div>
 @if (!isLoading) {
-  <div class="container-fluid">
+  <ng-container *ngTemplateOutlet="pageControls" />
+  <div class="container-fluid" [class.opacity-50]="isPageLoading">
     <div class="row fw-bold border px-1 py-2">
       <div class="col-1">
         ID
@@ -166,7 +167,51 @@
       </div>
     }
   </div>
+  <ng-container *ngTemplateOutlet="pageControls" />
 }
+<ng-template #pageControls>
+  <div class="d-flex justify-content-between align-items-center px-3 py-2">
+    <div class="d-flex align-items-center gap-2 text-secondary small">
+      <label class="d-flex align-items-center gap-2 mb-0">
+        Show
+        <select
+          #pageSizeSelect
+          class="form-select form-select-sm w-auto"
+          (change)="setPageSize(+pageSizeSelect.value)"
+        >
+          @for (size of pageSizeOptions; track size) {
+            <option [value]="size" [selected]="size === timetablesPerPage">{{ size === 0 ? 'All' : size }}</option>
+          }
+        </select>
+        per page
+      </label>
+      @if (timetableCount > 0) {
+        <span>·</span>
+        @if (timetablesPerPage === 0) {
+          <span>Showing all {{ timetableCount }}</span>
+        } @else {
+          <span>
+            Showing {{ currentPage * timetablesPerPage + 1 }}–{{ currentPage * timetablesPerPage + timetables.length }}
+            of {{ timetableCount }}
+          </span>
+        }
+      }
+    </div>
+    @if (timetablesPerPage > 0 && timetableCount > timetablesPerPage) {
+      <ngb-pagination
+        class="mb-0"
+        size="sm"
+        [collectionSize]="timetableCount"
+        [pageSize]="timetablesPerPage"
+        [page]="currentPage + 1"
+        (pageChange)="setPage($event)"
+        [maxSize]="5"
+        [rotate]="true"
+        [boundaryLinks]="true"
+      />
+    }
+  </div>
+</ng-template>
 @if (isLoading) {
   <div class="container-fluid text-center">
     <span class="fa fa-5x">

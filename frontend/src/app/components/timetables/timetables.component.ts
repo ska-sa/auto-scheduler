@@ -1,27 +1,30 @@
 import { Component, OnDestroy, OnInit, TemplateRef, ChangeDetectionStrategy } from '@angular/core';
-import { Router, RouterOutlet } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router, RouterOutlet } from '@angular/router';
 import { Timetable } from '../../interfaces/timetable';
 import { TimetableService } from '../../services/timetable.service';
 import { CommonModule } from '@angular/common';
 import { Proposal } from '../../interfaces/proposal';
 import { TimetableModel } from '../../interfaces/timetable-model';
 import { getProposalSchedulability, proposalModelToProposal, proposalToProposalModel, unavailableTimeToUnavailableTimeModel, parseUtcDateTime, parseProposalCsv } from '../../utils';
-import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
-import { interval, Subscription, finalize } from 'rxjs';
+import { NgbModal, NgbPagination } from '@ng-bootstrap/ng-bootstrap';
+import { interval, Subscription, finalize, forkJoin } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { User } from '../../interfaces/user';
 import { environment } from '../../../environments/environment';
 
 interface Stats{ 
   summary: string;
-  tooltip: string 
+  tooltip: string
 }
+
+const DEFAULT_PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-timetables',
   imports: [
     RouterOutlet,
     CommonModule,
+    NgbPagination,
   ],
   templateUrl: './timetables.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -31,8 +34,10 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   timetables: Timetable[] = [];
 
   timetableCount = 0;
-  timetablesPerPage = 20;
+  timetablesPerPage = DEFAULT_PAGE_SIZE;
   currentPage = 0;
+  readonly pageSizeOptions = [10, 20, 50, 0];  // 0 = All
+  isPageLoading = false;
 
   timetableStats: Record<string, Stats>[] = [];
   isLoading: boolean = true;
@@ -44,12 +49,15 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   fullName: string = '';  
 
   private pollSub?: Subscription;
+  private queryParamSub?: Subscription;
+  private reloadSub?: Subscription;
   csvError: string = '';
   csvErrorTimetableId: Timetable['id'] | null = null;
 
   constructor(
     private timetableService: TimetableService,
     public router: Router,
+    private route: ActivatedRoute,
     private modalService: NgbModal,
     private authService: AuthService,
   ) { }
@@ -70,12 +78,50 @@ export class TimetablesComponent implements OnInit, OnDestroy {
           || '';
       }
     );
-    this.loadTimetables();
+    this.queryParamSub = this.route.queryParamMap.subscribe((params: ParamMap) => {
+      this.currentPage = this.parsePage(params.get('page')) - 1;
+      this.timetablesPerPage = this.parsePageSize(params.get('size'));
+      this.isPageLoading = true;
+      this.reloadTimetables();
+    });
     this.startPolling();
   }
 
   ngOnDestroy(): void {
     this.pollSub?.unsubscribe();
+    this.queryParamSub?.unsubscribe();
+    this.reloadSub?.unsubscribe();
+  }
+
+  private parsePage(param: string | null): number {
+    const page = Number(param);
+    return Number.isInteger(page) && page >= 1 ? page : 1;
+  }
+
+  private parsePageSize(param: string | null): number {
+    if (param === 'all') {
+      return 0;
+    }
+    return this.pageSizeOptions.find(size => size > 0 && String(size) === param) ?? DEFAULT_PAGE_SIZE;
+  }
+
+  setPage(page: number): void {
+    this.router.navigate([], {
+      queryParams: { page: page === 1 ? null : page },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  setPageSize(size: number): void {
+    this.router.navigate([], {
+      queryParams: {
+        page: null,
+        size: size === DEFAULT_PAGE_SIZE ? null : size === 0 ? 'all' : size,
+      },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   copyToClipboard(text?: string): void {
@@ -104,14 +150,23 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   }
 
   reloadTimetables(): void {
-    this.timetableService.getTimetableCount().subscribe({
-      next: (timetableCount: number) => {
+    this.reloadSub?.unsubscribe();
+    this.reloadSub = forkJoin({
+      timetableCount: this.timetableService.getTimetableCount(),
+      timetableData: this.timetableService.getTimetables(this.currentPage, this.timetablesPerPage),
+    }).subscribe({
+      next: ({ timetableCount, timetableData }) => {
         this.timetableCount = timetableCount;
-      }
-    })
-    this.timetableService.getTimetables(this.currentPage, this.timetablesPerPage).subscribe({
-      next: (timetableData: TimetableModel[]) => {
-        this.timetables = []; 
+
+        const lastPage = this.timetablesPerPage === 0
+          ? 0
+          : Math.max(0, Math.ceil(timetableCount / this.timetablesPerPage) - 1);
+        if (this.currentPage > lastPage) {
+          this.setPage(lastPage + 1);
+          return;
+        }
+
+        this.timetables = [];
         this.timetableStats = [];
 
         for (const td of timetableData) {
@@ -144,8 +199,10 @@ export class TimetablesComponent implements OnInit, OnDestroy {
           this.timetableStats.push(this.getTimetableStats(newTimetable));
         }
         this.isLoading = false;
+        this.isPageLoading = false;
       },
       error: (error) => {
+        this.isPageLoading = false;
         if (!environment.production) {
           console.error('Error loading timetables:', error);
         }
