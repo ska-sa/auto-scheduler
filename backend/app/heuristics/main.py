@@ -10,7 +10,7 @@ from .data_models import ObservationBlock, ProposalModel, TimetableModel, order_
 from .simple_heuristic import HeuristicAgent
 from .calculate_unscheduled_reasons import calculate_unscheduled_reasons
 from ..models.unavailable_time_model import UnavailableTimeModel
-from ..models.unscheduled_reason import UnscheduledReason, UnscheduledReasonRange
+from ..models.unscheduled_reason import UnscheduledReason, UnscheduledReasons
 
 # Initialize logging
 setup_logging()
@@ -234,7 +234,7 @@ def schedule_observations(request: ScheduleRequest) -> TimetableModel:
     
     return timetable_model
 
-def get_unscheduled_observation_reasons(timetable: TimetableModel, observation: ProposalModel) -> list[UnscheduledReasonRange]:
+def get_unscheduled_observation_reasons(timetable: TimetableModel, observation: ProposalModel) -> UnscheduledReasons:
 
     # Observations from the same run that the scheduler ranked above this one
     higher_ranked: list[ProposalModel] = []

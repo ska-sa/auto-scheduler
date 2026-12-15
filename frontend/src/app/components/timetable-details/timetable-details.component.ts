@@ -15,7 +15,7 @@ import { BarChartComponent } from '../bar-chart/bar-chart.component';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../services/auth.service';
 import { User } from '../../interfaces/user';
-import { UnscheduledReason, UnscheduledReasons, getStartWindows, unscheduledReasonMessage } from '../../interfaces/unscheduled-reason';
+import { UnscheduledReason, UnscheduledReasons, unscheduledReasonMessage } from '../../interfaces/unscheduled-reason';
 
 @Component({
   selector: 'app-timetable-details',
@@ -359,12 +359,12 @@ loadTimetable(): void {
     const timetableEnd = new Date(this.timetable!.end_date.getTime() + 24 * 60 * 60 * 1000);
 
     this.unscheduledReasonsRequest = this.timetableService.getUnscheduledReasons(this.id, observation.id).subscribe({
-      next: (ranges) => this.unscheduledReasons = {
+      next: (response) => this.unscheduledReasons = {
         observation,
-        startWindows: getStartWindows(observation, this.timetable!.start_date, this.timetable!.end_date),
+        startWindows: response.start_windows.map(window => ({ start: new Date(window.start_datetime), end: new Date(window.end_datetime) })),
         ranges: [
           { ...outsideTimetable, start: new Date(-8.64e15), end: this.timetable!.start_date },
-          ...ranges.map(range => {
+          ...response.reasons.map(range => {
             const related = this.proposals.find(p => String(p.id) === range.related_observation_id);
             return {
               reason: range.reason,

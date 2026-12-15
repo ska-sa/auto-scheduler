@@ -5,7 +5,7 @@ import { environment } from '../../environments/environment';
 import { TimetableModel } from '../interfaces/timetable-model';
 import { TimetableVisibility } from '../interfaces/timetable-visibility';
 import { ProposalModel } from '../interfaces/proposal-model';
-import { UnscheduledReasonRangeModel } from '../interfaces/unscheduled-reason';
+import { UnscheduledReasonsModel } from '../interfaces/unscheduled-reason';
 
 @Injectable({
   providedIn: 'root'
@@ -56,8 +56,8 @@ getObservationsAPI(obsStartDate: string, obsEndDate: string, states: string[], s
     return this.httpClient.post<void>(`${this.url}optexport/${timetableId}/${observationId}`, null, this.requestOptions);
   }
 
-  getUnscheduledReasons(timetableId: number, observationId: number): Observable<UnscheduledReasonRangeModel[]> {
-    return this.httpClient.get<UnscheduledReasonRangeModel[]>(`${this.url}${timetableId}/unscheduled_reasons/${observationId}`, this.requestOptions);
+  getUnscheduledReasons(timetableId: number, observationId: number): Observable<UnscheduledReasonsModel> {
+    return this.httpClient.get<UnscheduledReasonsModel>(`${this.url}${timetableId}/unscheduled_reasons/${observationId}`, this.requestOptions);
   }
 
   updateTimetableVisibility(timetableId: number, isPublic: TimetableVisibility): Observable<TimetableModel> {

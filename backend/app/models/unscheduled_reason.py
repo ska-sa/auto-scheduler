@@ -35,3 +35,17 @@ class UnscheduledReasonRange(BaseModel):
     start_datetime: datetime
     end_datetime: datetime
     related_observation_id: str | None = None
+
+
+class StartWindow(BaseModel):
+    """Represents a continuous range of timeslots the observation's LST window and preferred dates let it start in."""
+
+    start_datetime: datetime
+    end_datetime: datetime
+
+
+class UnscheduledReasons(BaseModel):
+    """The reasons an unscheduled observation couldn't start at each timeslot, and the windows it could have started in."""
+
+    start_windows: list[StartWindow]
+    reasons: list[UnscheduledReasonRange]

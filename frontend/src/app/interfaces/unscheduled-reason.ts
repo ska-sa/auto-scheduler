@@ -26,6 +26,11 @@ export interface UnscheduledReasonRangeModel {
     related_observation_id: string | null;
 }
 
+export interface UnscheduledReasonsModel {
+    start_windows: { start_datetime: string; end_datetime: string }[];
+    reasons: UnscheduledReasonRangeModel[];
+}
+
 export interface UnscheduledReasonRange {
     reason: UnscheduledReason;
     start: Date;
@@ -42,10 +47,6 @@ export interface UnscheduledReasons {
 // Hardcoded to the scheduler's defaults for now.
 export const BUILD_SECONDS = 30 * 60;
 export const PHASE_UP_SECONDS = 15 * 60;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-const MEERKAT_LONGITUDE_HOURS = 21.4430 / 15;
-const SIDEREAL_DAYS_PER_SOLAR_DAY = 1.00273790935;
 
 export function unscheduledReasonMessage(reason: UnscheduledReason, related: string | null): string {
     const blockedBy = related ? ` (blocked by ${related})` : '';
@@ -66,37 +67,4 @@ export function unscheduledReasonMessage(reason: UnscheduledReason, related: str
         case UnscheduledReason.HELD_BACK: return `Held back so that higher-ranked ${related} could be scheduled`;
         case UnscheduledReason.NO_GAP: return `Not enough gap after ${related ?? 'the previous observation'}`;
     }
-}
-
-// Approximates katmlutils.lst_to_utc: the UTC time on `date` (midnight UTC) when the LST at MeerKAT is `lst` ("HH:MM[:SS]").
-function lstToUtc(date: Date, lst: string): Date {
-    const [hours, minutes, seconds = 0] = lst.split(':').map(Number);
-    const daysSinceJ2000 = (date.getTime() - Date.UTC(2000, 0, 1, 12)) / DAY_MS;
-    const lstAtMidnight = 18.697374558 + 24.06570982441908 * daysSinceJ2000 + MEERKAT_LONGITUDE_HOURS;
-    const siderealHoursAfterMidnight = (((hours + minutes / 60 + seconds / 3600 - lstAtMidnight) % 24) + 24) % 24;
-    return new Date(date.getTime() + siderealHoursAfterMidnight / SIDEREAL_DAYS_PER_SOLAR_DAY * 60 * 60 * 1000);
-}
-
-// The observation's LST start window on each timetable day within its preferred dates, like the heuristic scheduler.
-export function getStartWindows(observation: Proposal, timetableStart: Date, timetableEnd: Date): { start: Date; end: Date }[] {
-    const toDay = (date: Date) => date.toISOString().slice(0, 10);
-    const windows: { start: Date; end: Date }[] = [];
-
-    for (let day = timetableStart.getTime(); day <= timetableEnd.getTime(); day += DAY_MS) {
-        const date = new Date(day);
-        const isPreferred = observation.preferred_dates_start_date.length === 0 || observation.preferred_dates_start_date.some(
-            (start, i) => toDay(start) <= toDay(date) && toDay(date) <= toDay(observation.preferred_dates_end_date[i])
-        );
-        if (!isPreferred) {
-            continue;
-        }
-
-        const start = lstToUtc(date, observation.lst_start_time);
-        let end = lstToUtc(date, observation.lst_start_end_time);
-        if (end < start) {
-            end = new Date(end.getTime() + DAY_MS);
-        }
-        windows.push({ start, end });
-    }
-    return windows;
 }

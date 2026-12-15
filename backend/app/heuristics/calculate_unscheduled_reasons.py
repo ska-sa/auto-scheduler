@@ -4,7 +4,7 @@ import math
 import numpy as np
 
 from .data_models import TimetableModel, ProposalModel
-from ..models.unscheduled_reason import UnscheduledReason, UnscheduledReasonRange
+from ..models.unscheduled_reason import StartWindow, UnscheduledReason, UnscheduledReasonRange, UnscheduledReasons
 from .environment import AutoSchedulerEnv
 from .simple_heuristic import is_held_back, update_duration_limit
 from ..utils.conversion import parse_utc_datetime
@@ -15,8 +15,8 @@ def calculate_unscheduled_reasons(
     observation: ProposalModel,
     env: AutoSchedulerEnv,
     higher_ranked: list[ProposalModel],
-) -> list[UnscheduledReasonRange]:
-    """Get the reasons an unscheduled observation can't start at each timeslot, grouped into ranges.
+) -> UnscheduledReasons:
+    """Get the reasons an unscheduled observation can't start at each timeslot, grouped into ranges, and its start windows.
 
     Scheduling reasons describe the run the observation was added in: observations scheduled in earlier runs were
     fixed (unavailable time to the scheduler), observations scheduled in the same run competed with it, and later runs are ignored.
@@ -29,12 +29,29 @@ def calculate_unscheduled_reasons(
         higher_ranked (list[ProposalModel]): Observations from the same run that the scheduler ranked above this one, in order
 
     Returns:
-        list[UnscheduledReasonRange]: Ranges of consecutive timeslots with the same reason and related observation, in order. Valid timeslots are left out.
+        UnscheduledReasons: Start windows from the observation's LST window and preferred dates, and ranges of consecutive
+            timeslots with the same reason and related observation, in order. Valid timeslots are left out of the ranges.
     """
     num_slots = env.num_slots
     minutes_per_slot = env.minutes_per_slot
 
+    def slot_datetime(slot: int) -> datetime.datetime:
+        return (env.start_date + datetime.timedelta(minutes=minutes_per_slot * slot)).replace(tzinfo=datetime.timezone.utc)
+
     reasons: list[int] = env.constraint_reasons[0].tolist()
+
+    # The environment only replaces a higher-numbered reason with a lower one, so the slots it opened in the LST window
+    # are exactly those left at 0 or given a reason after LST_WINDOW
+    start_windows: list[StartWindow] = []
+    window_start = None
+    for slot in range(num_slots + 1):
+        if slot < num_slots and (reasons[slot] == 0 or reasons[slot] > UnscheduledReason.LST_WINDOW):
+            if window_start is None:
+                window_start = slot
+        elif window_start is not None:
+            start_windows.append(StartWindow(start_datetime=slot_datetime(window_start), end_datetime=slot_datetime(slot)))
+            window_start = None
+
     related: list[str | None] = [None] * num_slots
 
     def apply(reason: UnscheduledReason, start: int, end: int, related_id: str | None = None):
@@ -151,16 +168,13 @@ def calculate_unscheduled_reasons(
     for i in range(1, num_slots + 1):
         if i >= num_slots or reasons[i] != reasons[range_start] or related[i] != related[range_start]:
             if reasons[range_start] != 0:
-                start_datetime = env.start_date + datetime.timedelta(minutes=minutes_per_slot * range_start)
-                end_datetime = env.start_date + datetime.timedelta(minutes=minutes_per_slot * i)
-
                 grouped_reasons.append(UnscheduledReasonRange(
                     reason=reasons[range_start],
-                    start_datetime=start_datetime.replace(tzinfo=datetime.timezone.utc),
-                    end_datetime=end_datetime.replace(tzinfo=datetime.timezone.utc),
+                    start_datetime=slot_datetime(range_start),
+                    end_datetime=slot_datetime(i),
                     related_observation_id=related[range_start],
                 ))
 
             range_start = i
 
-    return grouped_reasons
+    return UnscheduledReasons(start_windows=start_windows, reasons=grouped_reasons)

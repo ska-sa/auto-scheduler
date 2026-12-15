@@ -17,7 +17,7 @@ import calendar
 from starlette.middleware.sessions import SessionMiddleware
 
 from .models.proposal import Proposal
-from .models.unscheduled_reason import UnscheduledReasonRange
+from .models.unscheduled_reason import UnscheduledReasons
 from .auth import router as auth_router
 from .dependencies import RequireRole, get_current_user
 
@@ -561,7 +561,7 @@ def get_unscheduled_reasons(
     timetable_id: int,
     observation_id: str,
     user: dict = Depends(get_current_user)
-) -> list[UnscheduledReasonRange]:
+) -> UnscheduledReasons:
     
     timetable = db.get_timetable(timetable_id=timetable_id, created_by=get_user_display_name(user))
 
