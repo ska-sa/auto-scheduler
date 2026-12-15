@@ -30,6 +30,8 @@ interface Stats{
 export class TimetablesComponent implements OnInit, OnDestroy {
   timetables: Timetable[] = [];
 
+  timetableCount = 0;
+
   timetableStats: Record<string, Stats>[] = [];
   isLoading: boolean = true;
   selectedTimetable: Timetable | null = null;
@@ -100,6 +102,11 @@ export class TimetablesComponent implements OnInit, OnDestroy {
   }
 
   reloadTimetables(): void {
+    this.timetableService.getTimetableCount().subscribe({
+      next: (timetableCount: number) => {
+        this.timetableCount = timetableCount;
+      }
+    })
     this.timetableService.getTimetables().subscribe({
       next: (timetableData: TimetableModel[]) => {
         this.timetables = []; 
