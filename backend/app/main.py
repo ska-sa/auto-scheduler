@@ -133,12 +133,16 @@ app.add_middleware(
     response_model=list[TimetableModel],
     dependencies=[Depends(RequireRole(TIMETABLE_READ))],
 )
-def get_timetables(user: dict = Depends(get_current_user)):
+def get_timetables(
+    page: int = Query(0, ge=0),
+    page_size: int = Query(20, ge=0),
+    user: dict = Depends(get_current_user)
+    ):
     """
     Gets timetables that are either public or owned by the
     currently signed-in user.
     """
-    return db.get_timetables(get_user_display_name(user))
+    return db.get_timetables(get_user_display_name(user), page, page_size)
 
 @app.get(
     router_url_prefix+"{timetable_id:int}",

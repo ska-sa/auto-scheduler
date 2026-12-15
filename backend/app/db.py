@@ -52,7 +52,7 @@ def timetable_model_to_document(timetable_model: TimetableModel):
 def add_timetable(timetable: TimetableModel):
     return timetable_collection.insert_one(timetable_model_to_document(timetable))
 
-def get_timetables(created_by: str):
+def get_timetables(created_by: str, page: int = 0, page_size: int = 0):
     return [
         document_to_timetable_model(t)
         for t in timetable_collection.find(
@@ -63,6 +63,9 @@ def get_timetables(created_by: str):
                 ]
             }
         )
+        .sort("id", -1)
+        .skip(page * page_size)
+        .limit(page_size)
     ]
 
 def get_timetable(
