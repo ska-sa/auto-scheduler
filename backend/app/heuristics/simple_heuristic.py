@@ -9,6 +9,39 @@ from .data_models import ObservationBlock, order_by
 
 logger = logging.getLogger(__name__)
 
+URGENT_WITHIN_MINUTES = 24 * 60 # prioritize upcoming high-priority observations coming up in the next 24 hours
+
+
+def is_held_back(duration_in_slots: int, duration_limit: int | None) -> bool:
+    """Check whether a block is too long to start now without a more urgent block missing its start window.
+
+    Args:
+        duration_in_slots (int): The block's duration in timeslots.
+        duration_limit (int | None): The duration limit from update_duration_limit, or None if there isn't one.
+
+    Returns:
+        bool: True if the block is held back.
+    """
+    return duration_limit is not None and duration_in_slots >= duration_limit
+
+
+def update_duration_limit(duration_limit: int | None, must_schedule_before: int, minutes_per_slot: int) -> int | None:
+    """Limit how long a chosen block can be, if an unscheduled block ranked above it must be chosen soon.
+
+    Args:
+        duration_limit (int | None): The current duration limit, or None if there isn't one.
+        must_schedule_before (int): Timesteps until the higher-ranked block must be chosen (AutoSchedulerEnv.must_schedule_before).
+        minutes_per_slot (int): Minutes per timeslot.
+
+    Returns:
+        int | None: The new duration limit.
+    """
+    # check p1.latest_start - now > p2.duration ( - 1?)
+    if not -1 < must_schedule_before <= URGENT_WITHIN_MINUTES / minutes_per_slot:
+        return duration_limit
+    # A limit of 0 is falsy, so it's replaced rather than kept
+    return min(duration_limit, must_schedule_before) if duration_limit else must_schedule_before
+
 
 class HeuristicAgent:
     """A simple agent that uses a predefined heuristic to select actions."""
@@ -28,34 +61,23 @@ class HeuristicAgent:
 
         # Loop through all blocks to find one to schedule
         duration_limit = None
-        LIMIT = 24 * 60 / env.minutes_per_slot # prioritize upcoming high-priority observations coming up in the next 24 hours
-        BUILD_TIME = env.build_time_num_slots
         for block_id in range(self.num_blocks):
             is_unscheduled = obs['block_schedule_statuses'][block_id] == 0
             is_valid_start = obs['block_valid_start_times'][block_id, current_timestep] == 1
             is_enough_build_time = env._enough_time_for_building_subarray(block_id)
 
-            # check if the highest priority observation can be scheduled within some number of blocks (i.e. it's coming up soon)
-            # then keep looping through and schedule the first observation block that is shorter than that (i.e. would still allow the higher priority observation to be scheduled later)
-            # check p1.latest_start - now > p2.duration ( - 1?)
-
-            phase_up_time = env._get_phase_up_time(block_id)
-            phase_up_slots = math.ceil(phase_up_time / (60 * env.minutes_per_slot))
-            must_schedule_before = env.timesteps_left_until_unschedulable(block_id) - BUILD_TIME - phase_up_slots
-
             duration_in_slots = math.ceil(env.block_durations[block_id] / env.minutes_per_slot)
-            is_enough_time = (env.current_timestep + duration_in_slots) <= env.num_slots
+            is_enough_time = (env.current_timestep + duration_in_slots) <= env.num_slots and not is_held_back(duration_in_slots, duration_limit)
 
-            if duration_limit is not None and duration_in_slots >= duration_limit:
-                is_enough_time = False
-            
             if is_unscheduled and is_valid_start and is_enough_build_time and is_enough_time:
                 # Found a valid block to schedule, return its ID as the action
                 logger.debug(f"Scheduling {block_id}")
                 return block_id
-            elif is_unscheduled and is_enough_time and must_schedule_before <= LIMIT and must_schedule_before > -1:
-                logger.debug(f"Want to schedule {block_id} in {must_schedule_before} timesteps")
-                duration_limit = min(duration_limit, must_schedule_before) if duration_limit else must_schedule_before
+            elif is_unscheduled and is_enough_time:
+                # check if the highest priority observation can be scheduled within some number of blocks (i.e. it's coming up soon)
+                # then keep looping through and schedule the first observation block that is shorter than that (i.e. would still allow the higher priority observation to be scheduled later)
+                must_schedule_before = env.must_schedule_before(block_id, env.current_timestep)
+                duration_limit = update_duration_limit(duration_limit, must_schedule_before, env.minutes_per_slot)
         
         # If the loop completes, no block could be scheduled at this time.
         # Return the 'do nothing' action.

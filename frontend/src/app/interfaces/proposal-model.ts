@@ -20,4 +20,5 @@ export interface ProposalModel {
     scheduled_start_datetime: string;
     build_time?: number;
     phase_up_time?: number;
+    scheduling_run?: number | null;
 }
