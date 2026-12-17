@@ -26,12 +26,22 @@ export class TimetableService {
     return this.httpClient.post<null>(this.url, timetable, this.requestOptions);
   }
 
+  getTimetableCount(): Observable<number> {
+    return this.httpClient.get<number>(`${this.url}count`, this.requestOptions);
+  }
+
   getTimetable(timetableId: number): Observable<TimetableModel> {
     return this.httpClient.get<TimetableModel>(`${this.url}${timetableId}`, this.requestOptions);
   }
 
-  getTimetables(): Observable<TimetableModel[]> {
-    return this.httpClient.get<TimetableModel[]>(this.url, this.requestOptions);
+  getTimetables(page: number, pageSize: number): Observable<TimetableModel[]> {
+    return this.httpClient.get<TimetableModel[]>(this.url, {
+      ...this.requestOptions,
+      params: {
+        page,
+        page_size: pageSize,
+      }
+    });
   }
 
 getObservationsAPI(obsStartDate: string, obsEndDate: string, states: string[], size?: number | null): Observable<ProposalModel[]> {
