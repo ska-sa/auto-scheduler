@@ -2,7 +2,7 @@ from datetime import date, datetime
 from fastapi import HTTPException, logger
 
 from app import db
-from app.heuristics.main import schedule_observations
+from app.heuristics.main import SORT_FIELDS, schedule_observations
 from app.models.schedule_request import ScheduleRequest
 from app.models.timetable_model import (
     CreateTimetableModel,
@@ -49,14 +49,7 @@ def run_timetable_generation(
                 ScheduleRequest(
                     timetable=temp_timetable,
                     num_days=num_days,
-                    sort_fields=[
-                        "-cadence",
-                        "priority",
-                        "-night_observation",
-                        "-avoid_sunrise_sunset",
-                        "-has_preferred_dates",
-                        "-duration",
-                    ],
+                    sort_fields=SORT_FIELDS,
                     unavailable_times=create_timetable.unavailable_times,
                 )
             )

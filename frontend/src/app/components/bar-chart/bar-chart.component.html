@@ -1,6 +1,6 @@
 <div class="chart-wrapper">
   <div class="chart-controls">
-    <div class="row">
+    <div class="control-row">
       <div class="control-group">
         <label for="windowSize">LST Window:</label>
         <select id="windowSize" [(ngModel)]="selectedWindowMinutes" (ngModelChange)="onOptionsChange()">
@@ -18,7 +18,7 @@
         </select>
       </div>
     </div>
-    <div class="row">
+    <div class="control-row">
       <div class="control-group">
         <label for="binSize">Group by:</label>
         <select id="binSize" [(ngModel)]="selectedBinSize" (ngModelChange)="onOptionsChange()">
@@ -41,7 +41,7 @@
   </div>
 
   @if (isLoading) {
-    <div class="d-flex align-items-center justify-content-center h-100">
+    <div class="d-flex align-items-center justify-content-center flex-grow-1">
       Loading...
     </div>
   } @else {
