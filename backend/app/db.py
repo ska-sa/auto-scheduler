@@ -141,3 +141,16 @@ def replace_timetable(timetable_id: int, new_timetable: TimetableModel):
         replacement=timetable_model_to_document(new_timetable),
         return_document=ReturnDocument.AFTER,
     )
+
+def default_resources(configuration: ResourcesAvailibility):
+    timetable_collection.resource_defaults.insertOne({
+    _id: "default",
+    instrument_pool_resources: [
+        "APSUSE", "BLUSE", "CBF", "FBFUSE",
+        "TUSE", "PTUSE", "SDP",
+        "X089", "E017", "E018", "E107", "E110",
+        "E115", "E116", "E117", "E118", "E119", "E121"
+    ],
+    minimum_antennas: 58,
+    instrument_band: ["l", "s", "u"]
+})

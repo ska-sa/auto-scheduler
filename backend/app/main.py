@@ -216,7 +216,7 @@ def get_resource_defaults():
     status_code=status.HTTP_202_ACCEPTED,
 )
 def update_resource_defaults_route(configuration: ResourceAvailability):
-    return update_resource_defaults
+    return update_resource_defaults(configuration)
 
 @app.post(
     router_url_prefix,

@@ -255,10 +255,7 @@ export function getProposalSchedulability(
     );
 
     const availableBands = new Set(
-      (Array.isArray(resources_availability.instrument_band)
-        ? resources_availability.instrument_band
-        : resources_availability.instrument_band.split(',')
-      )
+      (resources_availability.instrument_band ?? [])
         .map(band => band.toLowerCase().trim())
         .filter(band => band.length > 0)
     );

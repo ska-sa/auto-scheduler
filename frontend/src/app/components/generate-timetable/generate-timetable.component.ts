@@ -61,7 +61,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
   resourceDefaults: ResourceAvailability = {
     instrument_pool_resources: [],
     minimum_antennas: 58,
-    instrument_band: 'l'
+    instrument_band: ['l']
   }
 
   useRunOverrides = false;
@@ -432,13 +432,13 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
     this.useRunOverrides = enabled;
 
     const controls = [
-      'minimumAntennas',
-      'instrumentPoolResources',
-      'instrumentBand'
+      'minimum_antennas',
+      'instrument_pool_resources',
+      'instrument_band'
     ];
 
     controls.forEach(controlName => {
-      const control = this.generateTimetableForm.get(controlName);
+      const control = this.resourceForm.get(controlName);
 
       if (enabled) {
         control?.enable();
@@ -835,7 +835,7 @@ export class GenerateTimetableComponent implements OnInit, OnDestroy {
       status: "pending",
       resource_availability: this.useRunOverrides
         ? this.resourceForm.getRawValue()
-        : this.saveResourceDefaults
+        : this.saveResourceDefaults()
         };
 
     // call backend

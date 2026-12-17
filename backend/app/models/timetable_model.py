@@ -2,6 +2,8 @@ from enum import Enum
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
+
+from .resources import ResourceAvailability
 from .proposal_model import ProposalModel
 from .unavailable_time_model import UnavailableTimeModel
 
@@ -40,6 +42,7 @@ class TimetableModel(CreateTimetableModel):
     name: str
     status: TimetableStatus = TimetableStatus.PENDING
     info: str = ""
+    resource_availability: ResourceAvailability
 
     model_config = ConfigDict(from_attributes=True)
 

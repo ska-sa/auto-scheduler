@@ -36,7 +36,4 @@ def update_resource_defaults(configuration) -> ResourceAvailability:
         upsert=True,
     )
 
-    return {
-        "message": "Resource defaults saved successfully",
-        "configuration": configuration,
-    }
+    return configuration    
