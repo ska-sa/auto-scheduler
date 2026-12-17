@@ -2,3 +2,19 @@
   width: auto;
   height: 40px;
 }
+
+.utc-badge {
+  animation: utc-blink 2s ease-in-out infinite;
+}
+
+@keyframes utc-blink {
+  0%, 100% { background-color: #6c757d; }
+  50% { background-color: #0d6efd; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .utc-badge {
+    animation: none;
+    background-color: #0d6efd;
+  }
+}
